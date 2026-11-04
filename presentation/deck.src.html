@@ -502,7 +502,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 <!-- 12b a real attic from Revit -->
 <section class="slide" data-step="4" id="s15b">
   <div class="tag">Existing data: a real attic, read from Revit</div>
-  <h2 class="pop" style="font-size: 88px; max-width: 1730px">Golden Nugget: the top floor of the rear building</h2>
+  <h2 class="pop" style="font-size: 88px; max-width: 1730px">Test case: one pitched-roof storey from a Revit architecture sample</h2>
   <svg class="abs" id="sec15" style="left: 96px; top: 330px" width="860" height="560" viewBox="0 0 860 560"></svg>
   <div class="abs" style="left: 1000px; top: 340px; width: 824px; display: grid; gap: 24px">
     <div class="card stat pop" style="--i:6"><b>47.6°</b><span>roof slope, read from the Revit model</span></div>
@@ -636,7 +636,7 @@ function roofSection(svg, { span, pitch, knee, W, H, ox = 0, oy = 0, show = true
 const sec2 = $('#sec2'); roofSection(sec2, { span: 9, pitch: 40, knee: .9, W: 1500, H: 520, ox: 0 });
 for (const e of sec2.querySelectorAll('g > *')) { e.classList.add('fade'); }
 sec2.querySelectorAll('g > *').forEach((e, i) => e.style.setProperty('--i', 2 + i * 0.3));
-const sec15 = $('#sec15'); roofSection(sec15, { span: 8.2, pitch: 47.6, knee: 0, W: 760, H: 560, ox: 100 }); // Golden Nugget HG_OG 1: slope and span read from the Revit roof
+const sec15 = $('#sec15'); roofSection(sec15, { span: 8.2, pitch: 47.6, knee: 0, W: 760, H: 560, ox: 100 }); // the attic storey of the Revit sample: slope and span read from its roof
 for (const e of sec15.querySelectorAll('g > *')) e.classList.add('fade');
 sec15.querySelectorAll('g > *').forEach((e, i) => e.style.setProperty('--i', 2 + i * 0.3));
 
