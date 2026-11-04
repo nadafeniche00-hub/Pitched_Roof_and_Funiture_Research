@@ -1,4 +1,5 @@
 <title>Usable Space Presentation</title>
+<!-- 4 Nov 2026: the 8-minute run is every slide not marked backup; backup slides stay for questions -->
 <style>
 :root { --ink:#0f1217; --paper:#f3efe6; --hot:#ff4d2e; --moss:#2f7d4f; --sky:#7fb6d9; --sun:#ffc533; --mute:#6b6f76; --line:#d9d2c3; color-scheme: light; }
 * { box-sizing: border-box; margin: 0; }
@@ -181,8 +182,27 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
   </div>
 </section>
 
+<!-- 3b the deliverable -->
+<section class="slide" data-step="1" id="s3b">
+  <div class="tag">What we deliver</div>
+  <h2 class="pop" style="font-size: 88px; max-width: 1730px">A proposal. Ambitiously, a framework.</h2>
+  <div class="abs" style="left: 96px; top: 320px; width: 1730px; display: grid; grid-template-columns: 1fr 90px 1fr 90px 1fr 90px 1fr; align-items: stretch">
+    <div class="card orb  pop" style="--i:2; padding: 40px 14px; "><svg viewBox="0 0 24 24" style="width:170px;height:170px"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg><b style="font-size:42px">Existing architecture data</b><span class="mute" style="font-weight:800; font-size:27px; line-height:1.15">MSD · ResPlan · LoD2 · Revit models</span></div>
+    <svg class="pop" style="--i:3; align-self:center" width="90" height="60" viewBox="0 0 120 60"><path d="M8 30h96M80 10l24 20-24 20" fill="none" stroke="#0f1217" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="card orb hot pop" style="--i:4; padding: 40px 14px; "><svg viewBox="0 0 24 24" style="width:170px;height:170px"><path d="M5 6a2 2 0 1 0 0 .01M19 6a2 2 0 1 0 0 .01M12 19a2 2 0 1 0 0 .01M6.8 7.3L11 17M17.2 7.3L13 17M7 6h10"/></svg><b style="font-size:42px">The framework</b><span class="mute" style="font-weight:800; font-size:27px; line-height:1.15">one format · rules as the judge · a plan generator</span></div>
+    <svg class="pop" style="--i:5; align-self:center" width="90" height="60" viewBox="0 0 120 60"><path d="M8 30h96M80 10l24 20-24 20" fill="none" stroke="#0f1217" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="card orb  pop" style="--i:6; padding: 40px 14px; "><svg viewBox="0 0 24 24" style="width:170px;height:170px"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><b style="font-size:42px">Machine-learning material for roofs</b><span class="mute" style="font-weight:800; font-size:27px; line-height:1.15">datasets · tensors · weights</span></div>
+    <svg class="pop" style="--i:7; align-self:center" width="90" height="60" viewBox="0 0 120 60"><path d="M8 30h96M80 10l24 20-24 20" fill="none" stroke="#0f1217" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="card orb  pop" style="--i:8; padding: 40px 14px; background:#0f1217; color:#fff"><svg viewBox="0 0 24 24" style="width:170px;height:170px"><path d="M3 5h18v11H3zM9 8.5v4.5l4-2.25zM8 20h8M12 16v4"/></svg><b style="font-size:42px">Interactive in Unreal Engine</b><span class="mute" style="font-weight:800; font-size:27px; line-height:1.15">walk it, reshape the roof, see the usable area live</span></div>
+  </div>
+  <div class="abs pop" style="--i:10; left: 96px; top: 840px; width: 1730px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px">
+    <div class="card" style="padding: 24px 30px; border-color:#ff4d2e; box-shadow: 14px 14px 0 #ff4d2e"><div class="tag" style="font-size:22px">The app is our lab</div><p style="font-weight:800; font-size:34px; line-height:1.2">It is where we build and test the framework. It is not the product.</p></div>
+    <div class="card" style="padding: 24px 30px"><div class="tag" style="font-size:22px">Builds upon, does not replace</div><p style="font-weight:800; font-size:34px; line-height:1.2">Real plans, roofs and Revit models stay the source. We add what they lack: roof height and furniture.</p></div>
+  </div>
+</section>
+
 <!-- 4 zoom -->
-<section class="slide dark" data-step="2" id="s4">
+<section class="slide dark backup" data-step="2" id="s4">
   <div class="tag">The data</div>
   <div id="zcap" class="abs" style="left: 96px; top: 150px; width: 640px"></div>
   <div class="abs" style="left: 800px; top: 40px; width: 1030px; height: 1040px; background: #11151b; border: 4px solid #fff; overflow: hidden">
@@ -194,7 +214,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 </section>
 
 <!-- 5 Germany -->
-<section class="slide" data-step="3" id="s5">
+<section class="slide backup" data-step="3" id="s5">
   <div class="tag">Evidence 1: all of Germany</div>
   <h2 class="pop" style="font-size: 88px">Gabled roofs: <span class="hot" id="gshare"></span> of tagged homes</h2>
   <div id="gbars" class="abs" style="left: 96px; top: 330px; width: 1730px"></div>
@@ -202,7 +222,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 </section>
 
 <!-- 6 Detmold -->
-<section class="slide" data-step="3" id="s6">
+<section class="slide backup" data-step="2" id="s6">
   <div class="tag">Evidence 2: one city, surveyed</div>
   <h2 class="pop" style="font-size: 88px">How steep are the roofs in Detmold?</h2>
   <svg class="abs" id="hist" style="left: 96px; top: 330px" width="1200" height="660" viewBox="0 0 1200 660"></svg>
@@ -238,7 +258,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 </section>
 
 <!-- 6c the oracle: found, fixed at the cause, measured again -->
-<section class="slide dark" data-step="3" id="s6c">
+<section class="slide dark backup" data-step="3" id="s6c">
   <div class="tag">Evidence 4: an independent checker</div>
   <h2 class="pop" style="font-size: 88px">Real-plan rules found our own bugs</h2>
   <div class="abs" style="left: 96px; top: 350px; width: 1730px">
@@ -254,7 +274,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 </section>
 
 <!-- 6d reading: ResPlan, MSD and the 2026 paper -->
-<section class="slide" data-step="3" id="s6d">
+<section class="slide backup" data-step="3" id="s6d">
   <div class="tag">Reading, 2024 to 2026</div>
   <h2 class="pop" style="font-size: 88px">What the datasets and the new paper say</h2>
   <div class="abs" style="left: 96px; top: 340px; width: 1730px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px">
@@ -269,7 +289,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 </section>
 
 <!-- 7 decision tree -->
-<section class="slide" data-step="4" id="s7">
+<section class="slide backup" data-step="4" id="s7">
   <div class="tag">Method</div>
   <h2 class="pop" style="font-size: 88px">One question decides the most</h2>
   <svg class="abs" style="left: 0; top: 280px" width="1920" height="780" viewBox="0 0 1920 780" id="tree"></svg>
@@ -288,7 +308,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 </section>
 
 <!-- 9 walk -->
-<section class="slide dark" data-step="4" id="s9">
+<section class="slide dark backup" data-step="4" id="s9">
   <div class="tag">Walk inside</div>
   <h2 class="pop" style="font-size: 88px">Hover a roof, see what it is made of</h2>
   <div class="fadeloop pop" style="--i:3; position:absolute; left: 96px; top: 330px; width: 900px; height: 382px">
@@ -300,7 +320,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 </section>
 
 <!-- 9b roof sculpture -->
-<section class="slide dark" data-step="4" id="s9b">
+<section class="slide dark backup" data-step="4" id="s9b">
   <div class="tag">Roof sculptor</div>
   <h2 class="pop" style="font-size: 88px">Shape the roof, watch the floor change</h2>
   <svg class="abs" id="sculpt" style="left: 60px; top: 300px" width="1100" height="780" viewBox="0 0 1100 780"></svg>
@@ -354,7 +374,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 {{AI_SLIDES_HTML}}
 
 <!-- 10 AI: what the models see -->
-<section class="slide" data-step="4" id="s10">
+<section class="slide backup" data-step="4" id="s10">
   <div class="tag">What the models see</div>
   <h2 class="pop" style="font-size: 88px; max-width: 1730px">Find it. Cut it out. Measure it.</h2>
   <div class="abs" id="aipipe" style="left: 96px; top: 300px; width: 1730px"></div>
@@ -438,7 +458,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 </section>
 
 <!-- 11 server -->
-<section class="slide dark" data-step="4" id="s11">
+<section class="slide dark backup" data-step="4" id="s11">
   <div class="tag">Why a server</div>
   <h2 class="pop" style="font-size: 88px">The laptop is small. The server is big.</h2>
   <div class="abs" style="left: 96px; top: 360px; width: 1730px; display: grid; gap: 54px">
@@ -453,7 +473,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 </section>
 
 <!-- 11b tool test -->
-<section class="slide" data-step="4" id="s11b">
+<section class="slide backup" data-step="4" id="s11b">
   <div class="tag">Lab test</div>
   <h2 class="pop" style="font-size: 88px; max-width: 1730px">One roof, five tools, same answer</h2>
   <div class="abs" id="fwrows" style="left: 96px; top: 330px; width: 1060px"></div>
@@ -462,14 +482,44 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 </section>
 
 <!-- 12 tools -->
-<section class="slide" data-step="4" id="s12">
+<!-- 12a real flats -->
+<section class="slide" data-step="4" id="s15a">
+  <div class="tag">Existing data, read for what roofs need</div>
+  <h2 class="pop" style="font-size: 88px; max-width: 1730px">Real flats tell us who sits next to whom</h2>
+  <svg class="abs fade" style="--i:2; left: 96px; top: 320px" width="1374" height="319" viewBox="0 0 1374 319"><polygon points="0.0,20.0 0.0,145.4 94.2,145.4 94.2,146.9 130.8,146.3 130.8,143.6 138.0,143.6 138.0,90.5 138.0,90.5 138.0,20.0 0.0,20.0" fill="#ff9a7b" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="216.9,110.6 216.9,110.6 214.2,110.6 214.2,110.3 205.8,110.3 205.8,143.9 240.0,144.5 240.0,110.6 216.9,110.6" fill="#5fbf9f" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="36.3,182.3 38.7,182.3 38.7,206.0 91.5,206.0 91.5,149.0 0.0,149.0 0.0,182.3 36.3,182.3 36.3,182.3" fill="#5fbf9f" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="174.0,90.8 173.7,90.8 173.7,91.1 143.1,91.1 143.1,143.6 171.9,143.6 171.9,143.3 202.2,143.6 202.2,107.9 202.8,107.9 202.8,107.6 214.2,107.6 214.2,87.5 174.0,87.5 174.0,90.8" fill="#d9d2c3" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="279.9,148.4 279.9,148.7 279.6,148.7 279.3,148.7 279.0,148.7 245.1,148.7 245.1,148.7 173.4,147.5 173.4,149.0 173.1,149.0 173.1,214.4 321.3,214.4 321.3,133.1 279.9,148.4" fill="#7fb6d9" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="94.2,149.0 93.9,149.0 93.9,214.4 156.0,214.4 156.0,149.0 130.8,149.0 130.8,146.6 94.2,147.5 94.2,149.0" fill="#ffc533" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><line x1="91.1" y1="101.1" x2="182.5" y2="109.0" stroke="#0f1217" stroke-width="3" /><line x1="91.1" y1="101.1" x2="116.0" y2="163.1" stroke="#0f1217" stroke-width="3" stroke-dasharray="8 7"/><line x1="219.0" y1="118.0" x2="182.5" y2="109.0" stroke="#0f1217" stroke-width="3" /><line x1="41.0" y1="180.2" x2="116.0" y2="163.1" stroke="#0f1217" stroke-width="3" /><line x1="182.5" y1="109.0" x2="250.2" y2="156.9" stroke="#0f1217" stroke-width="3" /><circle cx="182.5" cy="109.0" r="10" fill="#ff4d2e" stroke="#0f1217" stroke-width="3"/><text x="0" y="260.4" style="font:900 40px Archivo,sans-serif">45 m² · 1 bedroom</text><polygon points="632.5,98.0 632.2,98.0 632.2,23.0 592.9,23.0 592.9,20.0 587.2,20.0 587.2,77.6 589.6,77.6 589.6,215.6 733.0,215.6 733.0,98.9 632.5,98.3 632.5,98.0" fill="#ff9a7b" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="632.5,97.7 733.0,98.3 733.0,23.0 632.5,23.0 632.5,97.7" fill="#ffc533" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="391.3,215.6 496.6,215.6 496.6,80.9 452.2,80.9 452.2,102.2 448.6,102.2 391.3,102.2 391.3,215.6" fill="#7fb6d9" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="586.0,80.9 500.5,80.9 500.5,215.6 586.0,215.6 586.0,80.9" fill="#7fb6d9" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="586.6,20.0 472.3,20.0 472.3,44.0 452.2,44.0 452.2,77.9 586.0,77.9 586.0,77.6 586.6,77.6 586.6,20.0" fill="#d9d2c3" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="452.2,40.1 469.0,40.1 469.0,20.0 391.3,20.0 391.3,98.9 448.6,98.9 448.6,40.1 452.2,40.1 452.2,40.1" fill="#5fbf9f" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><line x1="628.3" y1="89.5" x2="672.7" y2="67.9" stroke="#0f1217" stroke-width="3" stroke-dasharray="8 7"/><line x1="628.3" y1="89.5" x2="531.2" y2="51.0" stroke="#0f1217" stroke-width="3" stroke-dasharray="8 7"/><line x1="440.0" y1="139.4" x2="531.2" y2="51.0" stroke="#0f1217" stroke-width="3" /><line x1="551.8" y1="134.8" x2="531.2" y2="51.0" stroke="#0f1217" stroke-width="3" /><line x1="531.2" y1="51.0" x2="441.6" y2="48.7" stroke="#0f1217" stroke-width="3" /><circle cx="531.2" cy="51.0" r="10" fill="#ff4d2e" stroke="#0f1217" stroke-width="3"/><text x="391.3" y="261.6" style="font:900 40px Archivo,sans-serif">72 m² · 2 bedrooms</text><polygon points="1268.3,20.9 1151.6,22.1 1152.5,122.3 1269.2,121.4 1268.3,20.9" fill="#7fb6d9" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1120.4,165.2 1077.2,165.8 1077.5,203.9 1060.4,204.2 1061.0,248.9 1121.0,248.6 1120.4,165.2" fill="#d9d2c3" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1372.4,20.0 1272.2,20.9 1273.4,161.0 1373.6,160.1 1372.4,20.0" fill="#7fb6d9" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1172.6,161.9 1269.8,161.0 1269.5,125.0 1133.6,126.2 1133.9,162.2 1172.6,161.9 1172.6,161.9" fill="#d9d2c3" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1166.9,192.8 1165.1,193.1 1165.1,167.3 1128.5,167.6 1129.1,258.5 1167.5,258.2 1166.9,192.8" fill="#5fbf9f" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="994.1,249.5 993.5,167.6 870.2,168.8 871.1,250.7 994.1,249.5" fill="#7fb6d9" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1073.9,124.7 1130.6,124.1 1130.6,122.6 1149.2,122.3 1148.3,22.1 1073.0,22.7 1073.9,124.7" fill="#ffc533" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1002.8,225.8 1002.8,225.8 998.0,225.8 998.3,249.5 1052.9,249.2 1052.6,200.6 1060.4,200.6 1060.4,200.6 1073.9,200.6 1073.6,166.7 1003.7,167.6 1004.3,225.8 1002.8,225.8" fill="#5fbf9f" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="803.0,20.6 805.1,253.4 860.6,252.8 858.5,20.0 803.0,20.6" fill="#a9d27a" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1075.1,163.4 1077.2,163.4 1077.2,165.5 1120.4,165.2 1120.4,162.5 1124.6,162.5 1124.6,162.5 1133.6,162.2 1133.3,126.2 1130.6,126.5 1130.6,124.4 1073.9,125.0 1073.6,125.0 1072.7,22.7 869.0,24.5 870.2,165.2 1075.1,163.4 1075.1,163.4" fill="#ff9a7b" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><line x1="1222.0" y1="61.5" x2="1189.2" y2="151.4" stroke="#0f1217" stroke-width="3" /><line x1="1091.1" y1="200.3" x2="1155.6" y2="204.3" stroke="#0f1217" stroke-width="3" /><line x1="1091.1" y1="200.3" x2="1029.7" y2="212.6" stroke="#0f1217" stroke-width="3" /><line x1="1091.1" y1="200.3" x2="1075.4" y2="137.4" stroke="#0f1217" stroke-width="3" stroke-dasharray="8 7"/><line x1="1332.8" y1="76.4" x2="1189.2" y2="151.4" stroke="#0f1217" stroke-width="3" /><line x1="1189.2" y1="151.4" x2="1075.4" y2="137.4" stroke="#0f1217" stroke-width="3" stroke-dasharray="8 7"/><line x1="944.6" y1="217.2" x2="826.0" y2="113.5" stroke="#0f1217" stroke-width="3" /><line x1="1111.4" y1="94.7" x2="1075.4" y2="137.4" stroke="#0f1217" stroke-width="3" stroke-dasharray="8 7"/><line x1="826.0" y1="113.5" x2="1075.4" y2="137.4" stroke="#0f1217" stroke-width="3" /><circle cx="1091.1" cy="200.3" r="10" fill="#ff4d2e" stroke="#0f1217" stroke-width="3"/><text x="803" y="304.5" style="font:900 40px Archivo,sans-serif">102 m² · 3 bedrooms</text></svg>
+  <div class="abs pop" style="--i:3; left: 1530px; top: 330px; display: grid; gap: 12px; font-weight: 800; font-size: 26px"><div style="display:flex;align-items:center;gap:14px"><i style="width:34px;height:34px;background:#7fb6d9;border:4px solid #0f1217;display:block"></i><span>Bedroom</span></div><div style="display:flex;align-items:center;gap:14px"><i style="width:34px;height:34px;background:#ff9a7b;border:4px solid #0f1217;display:block"></i><span>Living</span></div><div style="display:flex;align-items:center;gap:14px"><i style="width:34px;height:34px;background:#ffc533;border:4px solid #0f1217;display:block"></i><span>Kitchen</span></div><div style="display:flex;align-items:center;gap:14px"><i style="width:34px;height:34px;background:#5fbf9f;border:4px solid #0f1217;display:block"></i><span>Bath</span></div><div style="display:flex;align-items:center;gap:14px"><i style="width:34px;height:34px;background:#d9d2c3;border:4px solid #0f1217;display:block"></i><span>Hall</span></div><div style="display:flex;align-items:center;gap:14px"><i style="width:34px;height:34px;background:#c8b5ff;border:4px solid #0f1217;display:block"></i><span>Storage</span></div><div style="display:flex;align-items:center;gap:14px"><i style="width:34px;height:34px;background:#a9d27a;border:4px solid #0f1217;display:block"></i><span>Balcony</span></div><div style="display:flex;align-items:center;gap:14px;margin-top:8px"><i style="width:34px;height:34px;border-radius:50%;background:#ff4d2e;border:4px solid #0f1217;display:block"></i><span>front door</span></div><div style="font-size:22px;color:#6b6f76;line-height:1.2">line: a door<br>dashed: open</div></div>
+  <div class="abs" style="left: 96px; top: 700px; width: 1730px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px">
+    <div class="card stat pop" style="--i:5"><b>16,744</b><span>real flats read from the 5,372 plans of MSD</span></div>
+    <div class="card stat pop" style="--i:6"><b class="moss">71 %</b><span>of flats: the bath shares a wall with a bedroom</span></div>
+    <div class="card stat pop" style="--i:7"><b class="hot">5 %</b><span>of baths have a door into a bedroom (kitchen: 1 %)</span></div>
+  </div>
+  <div class="abs pop" style="--i:9; left: 96px; top: 920px; width: 1730px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px">
+    <div class="card" style="padding: 20px 28px"><div class="tag" style="font-size:20px">Used as starting layouts</div><p style="font-weight:700; font-size:28px; line-height:1.2">350 real flats start the plan generator. A plan says which real flat inspired it.</p></div>
+    <div class="card" style="padding: 20px 28px; border-color:#ff4d2e; box-shadow: 14px 14px 0 #ff4d2e"><div class="tag" style="font-size:20px">Honest</div><p style="font-weight:700; font-size:28px; line-height:1.2">By score the plans are no better (0.802 against 0.799). They can explain themselves. Swiss flats, not attics.</p></div>
+  </div>
+</section>
+
+<!-- 12b a real attic from Revit -->
+<section class="slide" data-step="4" id="s15b">
+  <div class="tag">Existing data: a real attic, read from Revit</div>
+  <h2 class="pop" style="font-size: 88px; max-width: 1730px">Golden Nugget: the top floor of the rear building</h2>
+  <svg class="abs" id="sec15" style="left: 96px; top: 330px" width="860" height="560" viewBox="0 0 860 560"></svg>
+  <div class="abs" style="left: 1000px; top: 340px; width: 824px; display: grid; gap: 24px">
+    <div class="card stat pop" style="--i:6"><b>47.6°</b><span>roof slope, read from the Revit model</span></div>
+    <div class="card stat pop" style="--i:7"><b class="moss">60 m²</b><span>Büro 34 m² and Galerie 26 m² under the roof</span></div>
+    <div class="card stat pop" style="--i:8"><b class="hot">10 of 56</b><span>real rooms below our minimums: a 1.9 m² tea kitchen, a 1.0 m wide bath</span></div>
+  </div>
+  <div class="abs pop" style="--i:9; left: 96px; top: 950px; width: 1730px; padding: 22px 34px; background: #ffc533; color: #0f1217; font-weight: 800; font-size: 34px; line-height: 1.2">Of three Revit samples only this one has a pitched roof. It is loaded in our lab app as an example.</div>
+</section>
+
+<section class="slide backup" data-step="4" id="s12">
   <div class="tag">Built on open source</div>
   <h2 class="pop" style="font-size: 88px">Tools and frameworks</h2>
   <div class="abs logos" id="logos" style="left: 96px; top: 320px; width: 1730px"></div>
 </section>
 
 <!-- 12b where we are: the milestones of the plan, built by road() below -->
-<section class="slide dark" data-step="5" id="s12b">
+<section class="slide dark backup" data-step="5" id="s12b">
   <div class="tag">Plan vs proof</div>
   <h2 class="pop" style="font-size: 88px">Where we are</h2>
   <div class="abs legend pop" style="--i:3; right: 96px; top: 96px"><span class="dot done"></span>done<span class="dot part"></span>started<span class="dot now"></span>now<span class="dot todo"></span>next</div>
@@ -493,7 +543,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 
 <!-- 13b the vision: a bridge between real plans and real roofs -->
 <section class="slide dark" data-step="6" id="s13b">
-  <div class="tag">The vision</div>
+  <div class="tag">The deliverable: a proposal, ambitiously a framework</div>
   <h2 class="pop" style="font-size: 88px">A bridge between real plans and real roofs</h2>
   <div class="abs" style="left: 96px; top: 330px; width: 1730px; display: grid; grid-template-columns: 1fr 120px 1.05fr 120px 1fr; align-items: stretch">
     <div class="card bcol pop" style="--i:2"><div class="tag">Existing training material</div><h3>Plans</h3>
@@ -525,7 +575,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 <!-- 13c how the bridge gets built, and what is real today -->
 <section class="slide" data-step="6" id="s13c">
   <div class="tag">The vision, step by step</div>
-  <h2 class="pop" style="font-size: 88px">How we would build it</h2>
+  <h2 class="pop" style="font-size: 88px">What is built, what is next</h2>
   <div class="abs" style="left: 96px; top: 330px; width: 1730px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 36px">
     <div class="card stepc pop" style="--i:2"><b class="n">1</b><h3>One format</h3><span class="st design">design</span>
       <p>Plans from MSD, ResPlan and the app in one tensor: rooms, walls, openings, plus a roof height channel and furniture channels.</p></div>
@@ -537,7 +587,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
       <p>Held-out attic plans from office Revit models, judged by the oracle, against the same pipeline without weights. If it does not beat it, we say so.</p></div>
   </div>
   <div class="abs pop" style="--i:7; left: 96px; top: 800px; width: 1730px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px">
-    <div class="card" style="padding: 22px 28px"><div class="tag" style="font-size:20px">Real today</div><p style="font-weight:700; font-size:27px; line-height:1.22">The oracle and its tests, the plan generator, MSD loaded and measured on 127,908 rooms, the Revit exporter, the data on roofs and furniture.</p></div>
+    <div class="card" style="padding: 22px 28px"><div class="tag" style="font-size:20px">Real today</div><p style="font-weight:700; font-size:27px; line-height:1.22">The oracle and its tests, the plan generator with real-flat starts, MSD read into 16,744 flats, a real Revit attic as an example, the Unreal walk-through, the data on roofs and furniture. The app is our lab.</p></div>
     <div class="card" style="padding: 22px 28px; border-color:#ff4d2e; box-shadow: 14px 14px 0 #ff4d2e"><div class="tag" style="font-size:20px">Not yet</div><p style="font-weight:700; font-size:27px; line-height:1.22">Nothing is trained. No weights, no accuracy figures. The licences of the datasets are to be checked before any release.</p></div>
   </div>
 </section>
@@ -592,6 +642,9 @@ function roofSection(svg, { span, pitch, knee, W, H, ox = 0, oy = 0, show = true
 const sec2 = $('#sec2'); roofSection(sec2, { span: 9, pitch: 40, knee: .9, W: 1500, H: 520, ox: 0 });
 for (const e of sec2.querySelectorAll('g > *')) { e.classList.add('fade'); }
 sec2.querySelectorAll('g > *').forEach((e, i) => e.style.setProperty('--i', 2 + i * 0.3));
+const sec15 = $('#sec15'); roofSection(sec15, { span: 8.2, pitch: 47.6, knee: 0, W: 760, H: 560, ox: 100 }); // Golden Nugget HG_OG 1: slope and span read from the Revit roof
+for (const e of sec15.querySelectorAll('g > *')) e.classList.add('fade');
+sec15.querySelectorAll('g > *').forEach((e, i) => e.style.setProperty('--i', 2 + i * 0.3));
 
 /* ---------- slide 4: zoom Germany > NRW > Detmold > one roof */
 const zmap = $('#zmap'), zdet = $('#zdet'), zroof = $('#zroof'), zcap = $('#zcap');
@@ -836,7 +889,7 @@ function road() {
 }
 road();
 
-const slides = [...stage.querySelectorAll('.slide')], STEPS = ['Question', 'Hypothesis', 'Data', 'Evidence', 'Method', 'Limits', 'Next'];
+const slides = [...stage.querySelectorAll('.slide:not(.backup)')], STEPS = ['Question', 'Hypothesis', 'Data', 'Evidence', 'Method', 'Limits', 'Next'];
 const mbox = $('#method'); STEPS.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s; b.onclick = (e) => { e.stopPropagation(); const j = slides.findIndex((x) => +x.dataset.step === i); if (j >= 0) go(j); }; mbox.appendChild(b); });
 const STEPMAP = [0, 1, 2, 3, 3, 4, 4, 4, 4, 4, 5, 5, 6, 6];
 let cur = -1;

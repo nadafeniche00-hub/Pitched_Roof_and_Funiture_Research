@@ -10,6 +10,7 @@
 import { getGrid, mulberry32, stairRect, dormerRect, DEFAULT_RULES } from './engine.js';
 import { ADJACENCY, LBO, WALLS } from './knowledge.js';
 import { defaultLinks } from './links.js';
+import { seedTrees } from './seeds.js';
 import { DOOR_WIDTH, placeDoor, swingConflicts, boundsOf } from './doors.js';
 
 const EPS = 1e-6;
@@ -160,7 +161,7 @@ function layout(n, r, target, stair, out = {}) {
   if (n.leaf !== undefined) { out[n.leaf] = r; return out; }
   const wa = weight(n.a, target), wb = weight(n.b, target);
   const w = r[2] - r[0], d = r[3] - r[1];
-  const along = (w >= d) === (n.flip >= 0.2); // cut across the longer side, most of the time
+  const along = n.axis ? n.axis === 'x' : (w >= d) === (n.flip >= 0.2); // a tree read from a real flat (shared/seeds.js) says its direction; a random one cuts across the longer side, most of the time
   const frac = Math.min(0.85, Math.max(0.15, wa / (wa + wb) + n.t));
   const lo = along ? r[0] : r[1], hi = along ? r[2] : r[3];
   let c = lo + frac * (hi - lo);
@@ -442,6 +443,11 @@ export function generatePlans(room, briefIn, opts = {}) {
     }
   };
   sample(tries);
+  // real flats as starting layouts (shared/seeds.js): their trees compete with the random ones and carry the flat they come from
+  for (const seed of opts.seeds === false ? [] : seedTrees(room, brief, { max: opts.seedMax ?? 10 })) {
+    const rects = place(room, brief, seed.tree, target);
+    if (rects) pool.push({ tree: seed.tree, from: seed.from, ...scorePlan(room, brief, rects, opts) });
+  }
   // no layout without a too-small room or a wall on a window yet: look harder before giving up (a brief that cannot fit stays flagged: the findings say which room)
   if (!pool.some((p) => !(p.narrow > 0 || p.clashes > 0))) sample(opts.hardTries ?? tries * 4);
   pool.sort(byValidity);
@@ -458,10 +464,11 @@ export function generatePlans(room, briefIn, opts = {}) {
       cut.t += (rng() - 0.5) * 0.14;
       const rects = place(room, brief, tree, target);
       if (!rects) continue;
-      const next = { tree, ...scorePlan(room, brief, rects, opts) };
+      const next = { tree, from: cur.from, ...scorePlan(room, brief, rects, opts) };
       if (byValidity(next, cur) < 0) cur = next;
     }
     const fixed = repairWindows(room, brief, cur, opts);
+    if (fixed !== cur) fixed.from = cur.from;
     best[k] = byValidity(fixed, cur) < 0 ? fixed : cur;
   }
   best.sort(byValidity);
@@ -477,7 +484,7 @@ export function generatePlans(room, briefIn, opts = {}) {
   }
   const bad = (p) => p.narrow > 0 || p.clashes > 0;
   const kept = out.some((p) => !bad(p)) ? out.filter((p) => !bad(p)) : out; // when a functional layout exists, the ones that are not are not offered
-  const result = kept.map(({ tree, ...rest }) => ({ ...rest, adjusted: fit.notes })); // eslint-disable-line no-unused-vars
+  const result = kept.map(({ tree, from, ...rest }) => ({ ...rest, inspiredBy: from || null, adjusted: fit.notes })); // eslint-disable-line no-unused-vars
   // still a room too small or a wall on a window after the whole search: a functional plan with a little less is better than a drawn one that is not. First every wanted area 15 % smaller,
   // then the least important room left out, at most three steps; the plan says what was changed. The first valid layout wins; if none is found the best effort stays, with its warnings.
   const depth = opts._depth || 0;
