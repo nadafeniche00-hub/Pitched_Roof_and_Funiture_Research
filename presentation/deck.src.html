@@ -168,6 +168,33 @@ html.print .tdot { display: none; }
 #s13 .orb { padding: 26px 20px; }
 #s13 .orb svg { width: 104px; height: 104px; }
 html.print [class*="mg"] { animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; }
+/* the method timeline: the stages 3 to 8 of the scheme on every method slide; the ring moves from the stage of the slide before to the stage of this one */
+.mtl { position: absolute; left: 170px; top: 14px; width: 1590px; height: 48px; color: #0f1217; --from: 0; --to: 0; pointer-events: none; }
+.slide.dark .mtl { color: #fff; }
+.mtl .trk { position: absolute; left: 15px; width: calc(5 * 100% / 6); top: 22px; height: 4px; background: rgba(127,127,127,.4); }
+.mtl .fil { position: absolute; left: 15px; top: 21px; height: 6px; width: calc(var(--to) * 5 * 100% / 6); background: #ff4d2e; }
+.on .mtl .fil { animation: mtlf 1.2s cubic-bezier(.3,.8,.3,1) .2s both; }
+@keyframes mtlf { from { width: calc(var(--from) * 5 * 100% / 6); } to { width: calc(var(--to) * 5 * 100% / 6); } }
+.mtl .mk { position: absolute; top: 3px; left: calc(15px + var(--to) * 5 * 100% / 6); width: 42px; height: 42px; margin-left: -21px; box-sizing: border-box; border: 4px solid #ff4d2e; border-radius: 50%; box-shadow: 0 0 0 5px rgba(255,77,46,.25); }
+.on .mtl .mk { animation: mtlm 1.2s cubic-bezier(.3,.8,.3,1) .2s both; }
+@keyframes mtlm { from { left: calc(15px + var(--from) * 5 * 100% / 6); } to { left: calc(15px + var(--to) * 5 * 100% / 6); } }
+.mtl .nd { position: absolute; top: 0; left: calc(var(--i) * 100% / 6); width: calc(100% / 6); height: 48px; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: .04em; text-transform: uppercase; opacity: .55; }
+.mtl .nd.act { opacity: 1; }
+.mtl .nd i { flex: none; box-sizing: border-box; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 16px; color: #fff; background: var(--c); border: 3px solid var(--c); }
+.mtl .nd.next i { background: transparent; color: var(--c); border-style: dashed; }
+.mtl .nd span { white-space: nowrap; }
+html.print .mtl * { animation: none !important; }
+/* the takeaway of a slide: one centred sentence; yellow on the dark slides */
+.tk { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 14px 30px; background: #0f1217; color: #fff; border: 4px solid #0f1217; box-shadow: 10px 10px 0 #ff4d2e; font-weight: 800; font-size: 34px; line-height: 1.15; text-align: center; }
+.tk b { flex: none; background: #ff4d2e; color: #fff; font-size: 20px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; padding: 7px 13px; }
+.tk em { font-style: normal; color: #ffc533; }
+.slide.dark .tk { background: #ffc533; color: #0f1217; border-color: #ffc533; }
+.slide.dark .tk b { background: #0f1217; }
+.slide.dark .tk em { color: #c2300f; }
+/* the keywords of the data slide appear one by one while the zoom story runs; in print all of them stand */
+.zk { opacity: 0; transform: translateY(16px) scale(.9); transition: opacity .5s ease, transform .5s cubic-bezier(.2,.9,.3,1.3); }
+.zk.show { opacity: 1; transform: none; }
+html.print .zk { opacity: 1 !important; transform: none !important; }
 /* laser pointer: the cursor is a red dot with a glow while the deck is open; L brings the normal cursor back */
 html.laser, html.laser * { cursor: none !important; }
 #laser { position: fixed; left: 0; top: 0; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; pointer-events: none; z-index: 99999; opacity: 0; transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--s, 1)); transition: opacity .2s, transform .06s linear; background: radial-gradient(circle, #fff 0 12%, #ff2a1a 24%, rgba(255,42,26,.6) 52%, rgba(255,42,26,0) 72%); box-shadow: 0 0 22px 8px rgba(255,42,26,.45); }
@@ -329,6 +356,13 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 <section class="slide dark" data-step="2" id="s4">
   <div class="tag">Data: scraped and surveyed</div>
   <div id="zcap" class="abs" style="left: 96px; top: 150px; width: 640px"></div>
+  <div id="ztk" class="abs tk zk" style="left: 96px; top: 810px; width: 640px; flex-direction: column; align-items: flex-start; gap: 12px; text-align: left; font-size: 30px"><b>Takeaway</b><span>The median gabled roof keeps <em>84 %</em> of its floor usable.</span></div>
+  <div id="zkw" class="abs" style="left: 96px; top: 560px; width: 640px">
+    <div class="tag" style="font-size: 22px; margin-bottom: 20px">Purpose of the scraping</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 14px">
+      <span class="chip zk" style="background:#7fb6d9;color:#0f1217">Real roofs</span><span class="chip zk" style="background:#ff9a3c;color:#0f1217">Roof type</span><span class="chip zk" style="background:#ff4d2e;color:#fff">Pitch</span><span class="chip zk" style="background:#5fbf9f;color:#0f1217">Footprint</span><span class="chip zk" style="background:#ffc533;color:#0f1217">Low wall</span><span class="chip zk" style="background:#2f7d4f;color:#fff">Usable area</span><span class="chip zk" style="background:#c58cff;color:#0f1217">Training data</span>
+    </div>
+  </div>
   <div class="abs" style="left: 800px; top: 40px; width: 1030px; height: 1040px; background: #11151b; border: 4px solid #fff; overflow: hidden">
     <svg id="zmap" width="1030" height="1040" viewBox="0 0 1000 1365" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0"></svg>
     <svg id="zdet" width="1030" height="1040" viewBox="0 0 20400 20000" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0; opacity:0"></svg>
@@ -355,6 +389,7 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     <div class="card pop" style="--i:7; padding: 26px"><div class="tag" style="font-size:20px">Outskirts</div><b style="font-size:92px;line-height:1">38.5°</b><div class="mute" style="font-size:24px;font-weight:700">777 gabled roofs</div></div>
     <p class="big pop" style="--i:8">Lab default roof: <b class="hot">38°</b></p>
   </div>
+  <div class="abs pop tk" style="--i:10; left: 260px; width: 1400px; top: 1004px"><b>Takeaway</b><span>Real roofs cluster near <em>40°</em>, so a 38° default is typical.</span></div>
   <span class="hint-i mute" style="left: 96px; top: 996px" data-tip="Source|3D building models of NRW (LoD2), 11 map squares of 1 km, 10,949 buildings, 1,379 gabled dwellings.">i</span>
 </section>
 
@@ -372,7 +407,7 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     <div class="card pcard pop" style="--i:4" data-tip="Lara et al., Findings of ACL 2026|Llama-3.3-70B-Instruct, LoRA fine-tuning, then GRPO, on RPLAN (80,788 plans from Asia). Reward: a gate for invalid or overlapping output, plus the mean of a connectivity score and a total-area score. 8-room task: Compatibility 0.15 against 2.5 for HouseDiffusion (a 94 % relative reduction); realism from 40 volunteers. Stated limits: one dataset, no multi-seed runs, and the results are no evidence of code compliance."><div class="tag">Paper, May 2026</div><h3>Rewards you can verify</h3>
       <p>An LLM writes the plan; code rewards it.</p><p class="cite">Lara et al. · arXiv:2605.14117</p><p class="mute" style="font-size:24px">Nothing about roofs.</p></div>
   </div>
-  <div class="abs pop" style="--i:6; left: 96px; top: 900px; width: 1730px; padding: 22px 34px; background: var(--ink); color:#fff; font-weight:800; font-size:34px; line-height:1.2">A model proposes, code decides. <span style="color:#ffc533">The rule checker adds roof heights.</span></div>
+  <div class="abs pop tk" style="--i:6; left: 260px; width: 1400px; top: 900px"><b>Takeaway</b><span>A model proposes, code decides: <em>roof heights</em> are added.</span></div>
 </section>
 
 <section class="slide" data-step="3" id="s6b">
@@ -389,8 +424,9 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     <div class="rrow pop" style="--i:4"><span>Kitchens under 2.2 m wide</span><div class="tr"><div class="bar" data-w="31" style="background:#ff4d2e"></div></div><span class="val">31 %</span></div>
     <div class="rrow pop" style="--i:5"><span>Baths under 1.5 m wide</span><div class="tr"><div class="bar" data-w="29" style="background:#ff4d2e"></div></div><span class="val">29 %</span></div>
     <div class="rrow pop" style="--i:7"><span>Bedrooms under 7 m²</span><div class="tr"><div class="bar" data-w="0.1" style="background:#2f7d4f"></div></div><span class="val">0.1 %</span></div>
-    <p class="pop mute" style="--i:9; margin-top:22px; font-size:27px; font-weight:700; line-height:1.25; white-space:normal">Kitchen minimum lowered from 2.2 to 1.8 m, storage from 1.2 to 0.8 m.</p>
+    
   </div>
+  <div class="abs pop tk" style="--i:10; left: 260px; width: 1400px; top: 1004px"><b>Takeaway</b><span>Real rooms lowered the <em>kitchen</em> and <em>storage</em> minimums.</span></div>
   <span class="hint-i mute" style="left: 96px; top: 996px" data-tip="Honest limits|Swiss apartment buildings, not German attics: real rooms set the lower end of what is normal, not a design target. Nothing here is trained on them; they calibrate rules.">i</span>
 </section>
 
@@ -415,13 +451,6 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   <div class="tag">Method</div>
   <h2 class="pop" style="font-size: 88px">One question decides the most</h2>
   <svg class="abs" style="left: 0; top: 280px" width="1920" height="780" viewBox="0 0 1920 780" id="tree"></svg>
-</section>
-
-<!-- 8 product -->
-<section class="slide dark" data-step="4" id="s8">
-  <div class="tag">Method: the app</div>
-  <h2 class="pop" style="font-size: 88px">To describe the rooms in four ways</h2>
-  <svg class="abs" style="left: 96px; top: 240px" width="1730" height="800" viewBox="0 0 1730 800" role="img" aria-label="Four ways to describe the rooms lead to one technical plan, which feeds the 3D preview, Revit and Unreal Engine"><g transform="translate(0,0)"><rect x="12" y="12" width="402" height="330" fill="#ff4d2e"/><rect x="2" y="2" width="398" height="326" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="28" y="304" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; text-transform:uppercase">Bubbles</text><circle class="mg mgb" cx="115" cy="105" r="44" fill="#7fb6d9" stroke="#fff" stroke-width="3" style="--dx:-150px; --dy:-60px; --d:0s"/><circle class="mg mgb" cx="214" cy="115" r="54" fill="#ff9a7b" stroke="#fff" stroke-width="3" style="--dx:160px; --dy:-70px; --d:0.15s"/><circle class="mg mgb" cx="150" cy="175" r="30" fill="#5fbf9f" stroke="#fff" stroke-width="3" style="--dx:-140px; --dy:90px; --d:0.3s"/><circle class="mg mgb" cx="306" cy="170" r="36" fill="#ffc533" stroke="#fff" stroke-width="3" style="--dx:150px; --dy:80px; --d:0.45s"/></g><g transform="translate(436,0)"><rect x="12" y="12" width="402" height="330" fill="#ff4d2e"/><rect x="2" y="2" width="398" height="326" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="28" y="304" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; text-transform:uppercase">Text</text><rect class="mg mgt" x="40" y="62" width="300" height="16" rx="8" fill="#fff" fill-opacity=".9" style="--d:0s"/><rect class="mg mgt" x="40" y="102" width="240" height="16" rx="8" fill="#fff" fill-opacity=".9" style="--d:0.5s"/><rect class="mg mgt" x="40" y="142" width="270" height="16" rx="8" fill="#fff" fill-opacity=".9" style="--d:1s"/><g class="mg mgp" style="--d:0s"><rect x="40" y="190" width="110" height="38" rx="19" fill="#7fb6d9"/><text x="95" y="216" fill="#0f1217" style="font:900 22px Archivo,Arial Black,sans-serif; text-anchor:middle">bedroom</text></g><g class="mg mgp" style="--d:0.25s"><rect x="160" y="190" width="80" height="38" rx="19" fill="#5fbf9f"/><text x="200" y="216" fill="#0f1217" style="font:900 22px Archivo,Arial Black,sans-serif; text-anchor:middle">bath</text></g><g class="mg mgp" style="--d:0.5s"><rect x="250" y="190" width="110" height="38" rx="19" fill="#ffc533"/><text x="305" y="216" fill="#0f1217" style="font:900 22px Archivo,Arial Black,sans-serif; text-anchor:middle">kitchen</text></g></g><g transform="translate(872,0)"><rect x="12" y="12" width="402" height="330" fill="#ff4d2e"/><rect x="2" y="2" width="398" height="326" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="28" y="304" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; text-transform:uppercase">Sketch</text><path class="mgd" pathLength="1" d="M62,52 H340 V212 H62 Z" fill="none" stroke="#ffc533" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="--d:0s"/><path class="mgd" pathLength="1" d="M200,52 V132" fill="none" stroke="#ffc533" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="--d:0.9s"/><path class="mgd" pathLength="1" d="M62,132 H262" fill="none" stroke="#ffc533" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="--d:1.3s"/><path class="mgd" pathLength="1" d="M262,132 V212" fill="none" stroke="#ffc533" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="--d:1.7s"/></g><g transform="translate(1308,0)"><rect x="12" y="12" width="402" height="330" fill="#ff4d2e"/><rect x="2" y="2" width="398" height="326" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="28" y="304" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; text-transform:uppercase">Puzzle</text><rect x="66" y="48" width="268" height="176" fill="none" stroke="#9aa1ab" stroke-width="3" stroke-dasharray="9 7"/><rect class="mg mgs" x="70" y="52" width="120" height="90" fill="#ff9a7b" stroke="#171b22" stroke-width="4" style="--dx:-170px; --dy:-90px; --d:0s"/><rect class="mg mgs" x="194" y="52" width="136" height="90" fill="#7fb6d9" stroke="#171b22" stroke-width="4" style="--dx:190px; --dy:-80px; --d:0.2s"/><rect class="mg mgs" x="70" y="146" width="100" height="74" fill="#5fbf9f" stroke="#171b22" stroke-width="4" style="--dx:-170px; --dy:110px; --d:0.4s"/><rect class="mg mgs" x="174" y="146" width="156" height="74" fill="#ffc533" stroke="#171b22" stroke-width="4" style="--dx:190px; --dy:100px; --d:0.6s"/></g><path class="mgf" d="M201,348 C201,396 640,380 640,430" fill="none" stroke="#9aa1ab" stroke-width="4"/><path class="mgf" d="M637,348 C637,396 640,380 640,430" fill="none" stroke="#9aa1ab" stroke-width="4"/><path class="mgf" d="M1073,348 C1073,396 640,380 640,430" fill="none" stroke="#9aa1ab" stroke-width="4"/><path class="mgf" d="M1509,348 C1509,396 640,380 640,430" fill="none" stroke="#9aa1ab" stroke-width="4"/><text x="0" y="540" fill="#fff" style="font:900 44px Archivo,Arial Black,sans-serif; ">ONE</text><text x="0" y="590" fill="#fff" style="font:900 44px Archivo,Arial Black,sans-serif; ">TECHNICAL</text><text x="0" y="640" fill="#fff" style="font:900 44px Archivo,Arial Black,sans-serif; ">PLAN</text><g transform="translate(300,432)"><g class="mg mgr" style="--d:0.6s"><rect x="8" y="8" width="300" height="200" fill="#7fb6d9"/><text x="158" y="117" fill="#0f1217" style="font:900 26px Archivo,Arial Black,sans-serif; text-anchor:middle">BEDROOM</text></g><g class="mg mgr" style="--d:1.05s"><rect x="312" y="8" width="360" height="200" fill="#ff9a7b"/><text x="492" y="117" fill="#0f1217" style="font:900 26px Archivo,Arial Black,sans-serif; text-anchor:middle">LIVING</text></g><g class="mg mgr" style="--d:1.5s"><rect x="8" y="212" width="200" height="130" fill="#ffc533"/><text x="108" y="286" fill="#0f1217" style="font:900 26px Archivo,Arial Black,sans-serif; text-anchor:middle">KITCHEN</text></g><g class="mg mgr" style="--d:1.9500000000000002s"><rect x="212" y="212" width="110" height="130" fill="#5fbf9f"/><text x="267" y="286" fill="#0f1217" style="font:900 26px Archivo,Arial Black,sans-serif; text-anchor:middle">BATH</text></g><g class="mg mgr" style="--d:2.4s"><rect x="326" y="212" width="346" height="130" fill="#d9d2c3"/><text x="499" y="286" fill="#0f1217" style="font:900 26px Archivo,Arial Black,sans-serif; text-anchor:middle">HALL</text></g><path class="mgd mgw" pathLength="1" d="M0,0 H680 V350 H0 Z" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" style="--d:0.2s"/><path class="mgd mgw" pathLength="1" d="M310,0 V210" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" style="--d:0.35s"/><path class="mgd mgw" pathLength="1" d="M0,210 H680" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" style="--d:0.5s"/><path class="mgd mgw" pathLength="1" d="M210,210 V350" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" style="--d:0.6499999999999999s"/><path class="mgd mgw" pathLength="1" d="M324,210 V350" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" style="--d:0.8s"/></g><text x="1090" y="420" fill="#9aa1ab" style="font:900 28px Archivo,Arial Black,sans-serif; letter-spacing:.06em">ONE PLAN, THREE OUTPUTS</text><path class="mgf" d="M982,606 C1036,606 1036,506 1090,506" fill="none" stroke="#ff4d2e" stroke-width="4"/><g class="mg mgr" style="--d:2.4s"><rect x="1102" y="472" width="560" height="92" fill="#ff4d2e"/><rect x="1090" y="460" width="560" height="92" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="1124" y="521" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; ">3D PREVIEW</text></g><path class="mgf" d="M982,606 C1036,606 1036,626 1090,626" fill="none" stroke="#ff4d2e" stroke-width="4"/><g class="mg mgr" style="--d:2.9s"><rect x="1102" y="592" width="560" height="92" fill="#ff4d2e"/><rect x="1090" y="580" width="560" height="92" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="1124" y="641" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; ">REVIT</text></g><path class="mgf" d="M982,606 C1036,606 1036,746 1090,746" fill="none" stroke="#ff4d2e" stroke-width="4"/><g class="mg mgr" style="--d:3.4s"><rect x="1102" y="712" width="560" height="92" fill="#ff4d2e"/><rect x="1090" y="700" width="560" height="92" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="1124" y="761" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; ">UNREAL ENGINE</text></g></svg>
 </section>
 
 <!-- 9 walk -->
@@ -449,43 +478,6 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 </section>
 
 {{PIPE_HTML}}
-
-<!-- 9c realistic view: the walls of the technical plan, extruded, and two ways to render them -->
-<section class="slide dark" data-step="4" id="s9c">
-  <div class="tag">Method: Unreal Engine</div>
-  <h2 class="pop" style="font-size: 88px">To walk through and render a plan</h2>
-    <figure class="rfig pop" style="--i:2; position: absolute; left: 96px; top: 272px" data-tip="Walls from the technical plan|The walls are extruded from the same wall list as the technical plan: 36.5 cm outside, 11.5 cm inside, door openings where the plan has them. Their cut faces are black, as wall sections are on a drawing. Roof off, plain daylight, half-timbered facade as real geometry.">
-    <img class="shot" src="{{IMG_render_cutaway}}" width="880"><figcaption>Walls from the plan · cuts black</figcaption>
-    <svg id="pplan" class="pinset" width="226" height="274" viewBox="0 0 226 274"></svg>
-  </figure>
-  <div class="abs" style="left: 96px; top: 856px; display: flex; gap: 24px">
-    <figure class="rfig pop" style="--i:3" data-tip="Outside|Blender, Cycles, 160 samples. Red clay tiles, a plinth, white windows with shutters, timber frame."><img class="shot" src="{{IMG_render_exterior}}" width="272" style="box-shadow: 10px 10px 0 var(--hot)"><figcaption style="font-size: 18px; left: 10px; bottom: 10px">Outside</figcaption></figure>
-    <figure class="rfig pop" style="--i:4" data-tip="Cut through the ridge|A clipping plane cuts the house open along the ridge: the timber frame and the inside of the attic."><img class="shot" src="{{IMG_render_section}}" width="272" style="box-shadow: 10px 10px 0 var(--hot)"><figcaption style="font-size: 18px; left: 10px; bottom: 10px">Cut</figcaption></figure>
-    <figure class="rfig pop" style="--i:5" data-tip="Moss and grass|Close-up of the vegetation: particle grass and moss on a rock. The vegetation is the same for every shot."><img class="shot" src="{{IMG_render_detail}}" width="272" style="box-shadow: 10px 10px 0 var(--hot)"><figcaption style="font-size: 18px; left: 10px; bottom: 10px">Detail</figcaption></figure>
-  </div>
-
-  <div class="abs pop ocard" style="--i:2; --c:#7b61ff; left: 1040px; top: 272px; width: 784px; height: 380px">
-    <div class="ohead"><i class="ologo" style="background:#7b61ff"><svg viewBox="0 0 24 24"><path d="M6 4v9a6 6 0 0 0 12 0V4M4 20h16"/></svg></i><b>Unreal</b><s class="free">FREE TO USE</s><s>EPIC · 5.8</s></div>
-    <div class="ometrics">
-      <div data-tip="Live, in a browser tab|Pixel Streaming: Unreal renders on this laptop (RTX 5070, 8 GB) and sends the picture as video to a browser tab. Nothing to install for the viewer; keys and mouse go back."><big>Live</big><span>in a tab</span></div>
-      <div data-tip="Lumen and Nanite|Epic's Electric Dreams jungle with the house standing in a clearing. Real-time light and shadow. The first start takes minutes, and it crashed the GPU once in the first minute."><big>Lumen</big><span>real-time</span></div>
-      <div data-tip="Free to use for this|The same .glb file goes into Unreal. A second renderer that is free to use for this research."><big>.glb</big><span>same file</span></div>
-    </div>
-    <a class="rfig ounreal" href="http://localhost:8080" target="_blank" rel="noopener" onclick="event.stopPropagation()" data-tip="Walk it live|Opens the live stream of the house in the jungle. Works on the presenter's computer while the stream runs (run_stream.ps1, or the Stream button in the app)."><img class="shot" src="{{IMG_render_unreal_jungle}}" width="290" style="border-width: 3px; box-shadow: 8px 8px 0 #7b61ff"><figcaption class="streamcap">&#9654; Walk it live</figcaption></a>
-  </div>
-
-  <div class="abs pop ocard" style="--i:3; --c:#ea7600; left: 1040px; top: 676px; width: 784px; height: 372px">
-    <div class="ohead"><i class="ologo" style="background:#ea7600"><svg viewBox="0 0 24 24"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg></i><b>Blender</b><s class="free">FREE</s><s>OPEN SOURCE</s></div>
-    <div class="ometrics">
-      <div data-tip="One file|The walk view saves the whole scene as one .glb file (glTF): walls, roof, facade, furniture, vegetation. The same file goes to Blender and to Unreal."><big>.glb</big><span>one file</span></div>
-      <div data-tip="Cycles on the laptop GPU|Blender 5.2, Cycles path tracing with OptiX, 160 samples, AgX colour. 24 to 28 seconds a picture at 1920 by 1200."><big>24–28 s</big><span>a picture</span></div>
-      <div data-tip="Plain daylight|Poly Haven textures (CC0), a sun and a sky, no lamps and no exposure tricks."><big>CC0</big><span>textures</span></div>
-    </div>
-    <figure class="rfig ounreal" data-tip="Blender 5.2|The same .glb file rendered by Blender Cycles: path-traced, a still picture."><img class="shot" src="{{IMG_render_exterior}}" width="290" style="border-width: 3px; box-shadow: 8px 8px 0 #ea7600"><figcaption style="font-size: 17px; left: 8px; bottom: 8px">Blender 5.2</figcaption></figure>
-  </div>
-
-  <div class="abs pop onote2" style="--i:4; left: 1040px; top: 1070px; width: 784px" data-tip="Revit, not run yet|A small add-in (pipeline/revit/DemoBuild) builds DEMO.rvt in Revit 2025 from the German template. It compiles but has not been run: that needs Revit open on a licensed machine and one click on Load Once."><b>Revit</b> · add-in built, <span class="warn">not run yet</span></div>
-</section>
 
 {{AI_SLIDES_HTML}}
 
@@ -532,8 +524,47 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   <p class="abs pop mute" style="--i:9; left: 96px; top: 960px; width: 1730px; font-size: 34px; font-weight: 700; line-height: 1.25">Papers and datasets are reference material, not training data: they set the checks and calibrate the numbers. Nothing is trained.</p>
 </section>
 
+<!-- 11 server -->
+<section class="slide dark backup" data-step="4" id="s11">
+  <div class="tag">Why a server</div>
+  <h2 class="pop" style="font-size: 88px">The laptop is small. The server is big.</h2>
+  <div class="abs" style="left: 96px; top: 360px; width: 1730px; display: grid; gap: 54px">
+    <div><p class="big">Laptop graphics memory</p><div style="height:70px;background:rgba(255,255,255,.1);margin-top:12px"><div class="bar" data-w="6.6" style="background:#ffc533;display:flex;align-items:center;justify-content:flex-end;padding-right:16px;font-weight:900;font-size:36px;color:#0f1217;white-space:nowrap">8 GB</div></div></div>
+    <div><p class="big">Office server (GX10)</p><div style="height:70px;background:rgba(255,255,255,.1);margin-top:12px"><div class="bar" data-w="100" style="background:#2f7d4f;display:flex;align-items:center;justify-content:flex-end;padding-right:16px;font-weight:900;font-size:36px;white-space:nowrap">121 GB, shared with the team</div></div></div>
+  </div>
+  <div class="abs pop" style="--i:6; left: 96px; top: 800px; display: flex; gap: 26px; flex-wrap: wrap">
+    <span class="chip" style="background:#ffc533;color:#0f1217" data-tip="27 billion parameters|The language model lives on the server. The laptop only runs the small CLIP model itself.">language model 27 B</span>
+    <span class="chip" style="background:#7fb6d9;color:#0f1217" data-tip="16 map files|All 16 states, counted on the server.">16 map files</span>
+    <span class="chip" style="background:#ff4d2e;color:#fff" data-tip="Overnight|The server keeps working while the laptop sleeps.">overnight</span>
+  </div>
+</section>
+
+<!-- 11b tool test -->
+<section class="slide backup" data-step="4" id="s11b">
+  <div class="tag">Lab test</div>
+  <h2 class="pop" style="font-size: 88px; max-width: 1730px">One roof, five tools, same answer</h2>
+  <div class="abs" id="fwrows" style="left: 96px; top: 330px; width: 1060px"></div>
+  <div class="abs" id="fwcards" style="left: 1240px; top: 330px; width: 584px; display: grid; gap: 26px"></div>
+  <div class="abs pop" style="--i:9; left: 96px; top: 900px"><span class="chip" style="background:#ff4d2e;color:#fff" data-tip="A bug in our own count|Time for one attic, log scale. The comparison also found a bug in our own area count, up to 0.33 m² in a room. Fixed.">bug found in our count: fixed</span></div>
+</section>
+
+<!-- 12 tools -->
+<section class="slide backup" data-step="4" id="s12">
+  <div class="tag">Built on open source</div>
+  <h2 class="pop" style="font-size: 88px">Tools and frameworks</h2>
+  <div class="abs logos" id="logos" style="left: 96px; top: 320px; width: 1730px"></div>
+</section>
+
+<!-- 12b where we are: the milestones of the plan, built by road() below -->
+<section class="slide dark backup" data-step="5" id="s12b">
+  <div class="tag">Plan vs proof</div>
+  <h2 class="pop" style="font-size: 88px">Where we are</h2>
+  <div class="abs legend pop" style="--i:3; right: 96px; top: 96px"><span class="dot done"></span>done<span class="dot part"></span>started<span class="dot now"></span>now<span class="dot todo"></span>next</div>
+  <div id="road" class="abs" style="left: 0; top: 230px; width: 1920px; height: 830px"></div>
+</section>
+
 <!-- 10c what the checker found in our own app -->
-<section class="slide" data-step="4" id="s10c">
+<section class="slide" data-step="4" data-st="3" id="s10c">
   <div class="tag">Method: the rule checker</div>
   <h2 class="pop" style="font-size: 88px; max-width: 1730px">Rules based on the datasets</h2>
   <div class="abs" id="auditrows" style="left: 96px; top: 330px; width: 1730px; display: grid; gap: 26px">
@@ -566,40 +597,11 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       </div>
     </div>
   </div>
-  <div class="abs pop" style="--i:7; left: 96px; top: 1000px; display: flex; gap: 22px; flex-wrap: wrap; width: 1730px">
-    <span class="chip" style="background:#0f1217;color:#fff" data-tip="Same method|Attic plans made by the app from seeded briefs and audited by plain Python rules. Before: 60 plans, every one had an error. After: 120 plans from two seeds, 11 % have one.">Before: 60 plans · after: 120 plans</span>
-    <span class="chip" hidden style="background:#ffc533;color:#0f1217" data-tip="Made to fit|When the brief asks for more than the roof gives, the plan builder scales areas down, then leaves the least important room out, and says so in the plan. 26 of 60 plans were changed.">plans are made to fit, and say so</span>
-    <span class="chip" hidden style="background:#ff4d2e;color:#fff" data-tip="Smaller numbers|Areas are now counted between the walls, as the floor-area ordinance counts them (to verify): the same attic shows a smaller floor. The test attic went from 43 to 34 m².">areas now between the walls</span>
-  </div>
+  <div class="abs pop tk" style="--i:8; left: 260px; width: 1400px; top: 1000px" data-tip="Same method|Attic plans made by the app from seeded briefs and audited by plain Python rules. Before: 60 plans, every one had an error. After: 120 plans from two seeds, 11 % have one."><b>Takeaway</b><span>Rules from the datasets cut errors from <em>75–100 %</em> of plans to <em>0–9 %</em>.</span></div>
 </section>
 
-<!-- 11 server -->
-<section class="slide dark backup" data-step="4" id="s11">
-  <div class="tag">Why a server</div>
-  <h2 class="pop" style="font-size: 88px">The laptop is small. The server is big.</h2>
-  <div class="abs" style="left: 96px; top: 360px; width: 1730px; display: grid; gap: 54px">
-    <div><p class="big">Laptop graphics memory</p><div style="height:70px;background:rgba(255,255,255,.1);margin-top:12px"><div class="bar" data-w="6.6" style="background:#ffc533;display:flex;align-items:center;justify-content:flex-end;padding-right:16px;font-weight:900;font-size:36px;color:#0f1217;white-space:nowrap">8 GB</div></div></div>
-    <div><p class="big">Office server (GX10)</p><div style="height:70px;background:rgba(255,255,255,.1);margin-top:12px"><div class="bar" data-w="100" style="background:#2f7d4f;display:flex;align-items:center;justify-content:flex-end;padding-right:16px;font-weight:900;font-size:36px;white-space:nowrap">121 GB, shared with the team</div></div></div>
-  </div>
-  <div class="abs pop" style="--i:6; left: 96px; top: 800px; display: flex; gap: 26px; flex-wrap: wrap">
-    <span class="chip" style="background:#ffc533;color:#0f1217" data-tip="27 billion parameters|The language model lives on the server. The laptop only runs the small CLIP model itself.">language model 27 B</span>
-    <span class="chip" style="background:#7fb6d9;color:#0f1217" data-tip="16 map files|All 16 states, counted on the server.">16 map files</span>
-    <span class="chip" style="background:#ff4d2e;color:#fff" data-tip="Overnight|The server keeps working while the laptop sleeps.">overnight</span>
-  </div>
-</section>
-
-<!-- 11b tool test -->
-<section class="slide backup" data-step="4" id="s11b">
-  <div class="tag">Lab test</div>
-  <h2 class="pop" style="font-size: 88px; max-width: 1730px">One roof, five tools, same answer</h2>
-  <div class="abs" id="fwrows" style="left: 96px; top: 330px; width: 1060px"></div>
-  <div class="abs" id="fwcards" style="left: 1240px; top: 330px; width: 584px; display: grid; gap: 26px"></div>
-  <div class="abs pop" style="--i:9; left: 96px; top: 900px"><span class="chip" style="background:#ff4d2e;color:#fff" data-tip="A bug in our own count|Time for one attic, log scale. The comparison also found a bug in our own area count, up to 0.33 m² in a room. Fixed.">bug found in our count: fixed</span></div>
-</section>
-
-<!-- 12 tools -->
 <!-- 12a real flats -->
-<section class="slide" data-step="4" id="s15a">
+<section class="slide" data-step="4" data-st="3" id="s15a">
   <div class="tag">Existing data, read for what roofs need</div>
   <h2 class="pop" style="font-size: 88px; max-width: 1730px">To derive neighbour relations from 16,744 real flats</h2>
   <svg class="abs fade" style="--i:2; left: 96px; top: 320px" width="1374" height="319" viewBox="0 0 1374 319"><polygon points="0.0,20.0 0.0,145.4 94.2,145.4 94.2,146.9 130.8,146.3 130.8,143.6 138.0,143.6 138.0,90.5 138.0,90.5 138.0,20.0 0.0,20.0" fill="#ff9a7b" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="216.9,110.6 216.9,110.6 214.2,110.6 214.2,110.3 205.8,110.3 205.8,143.9 240.0,144.5 240.0,110.6 216.9,110.6" fill="#5fbf9f" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="36.3,182.3 38.7,182.3 38.7,206.0 91.5,206.0 91.5,149.0 0.0,149.0 0.0,182.3 36.3,182.3 36.3,182.3" fill="#5fbf9f" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="174.0,90.8 173.7,90.8 173.7,91.1 143.1,91.1 143.1,143.6 171.9,143.6 171.9,143.3 202.2,143.6 202.2,107.9 202.8,107.9 202.8,107.6 214.2,107.6 214.2,87.5 174.0,87.5 174.0,90.8" fill="#d9d2c3" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="279.9,148.4 279.9,148.7 279.6,148.7 279.3,148.7 279.0,148.7 245.1,148.7 245.1,148.7 173.4,147.5 173.4,149.0 173.1,149.0 173.1,214.4 321.3,214.4 321.3,133.1 279.9,148.4" fill="#7fb6d9" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="94.2,149.0 93.9,149.0 93.9,214.4 156.0,214.4 156.0,149.0 130.8,149.0 130.8,146.6 94.2,147.5 94.2,149.0" fill="#ffc533" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><line x1="91.1" y1="101.1" x2="182.5" y2="109.0" stroke="#0f1217" stroke-width="3" /><line x1="91.1" y1="101.1" x2="116.0" y2="163.1" stroke="#0f1217" stroke-width="3" stroke-dasharray="8 7"/><line x1="219.0" y1="118.0" x2="182.5" y2="109.0" stroke="#0f1217" stroke-width="3" /><line x1="41.0" y1="180.2" x2="116.0" y2="163.1" stroke="#0f1217" stroke-width="3" /><line x1="182.5" y1="109.0" x2="250.2" y2="156.9" stroke="#0f1217" stroke-width="3" /><circle cx="182.5" cy="109.0" r="10" fill="#ff4d2e" stroke="#0f1217" stroke-width="3"/><text x="0" y="260.4" style="font:900 40px Archivo,sans-serif">45 m² · 1 bedroom</text><polygon points="632.5,98.0 632.2,98.0 632.2,23.0 592.9,23.0 592.9,20.0 587.2,20.0 587.2,77.6 589.6,77.6 589.6,215.6 733.0,215.6 733.0,98.9 632.5,98.3 632.5,98.0" fill="#ff9a7b" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="632.5,97.7 733.0,98.3 733.0,23.0 632.5,23.0 632.5,97.7" fill="#ffc533" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="391.3,215.6 496.6,215.6 496.6,80.9 452.2,80.9 452.2,102.2 448.6,102.2 391.3,102.2 391.3,215.6" fill="#7fb6d9" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="586.0,80.9 500.5,80.9 500.5,215.6 586.0,215.6 586.0,80.9" fill="#7fb6d9" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="586.6,20.0 472.3,20.0 472.3,44.0 452.2,44.0 452.2,77.9 586.0,77.9 586.0,77.6 586.6,77.6 586.6,20.0" fill="#d9d2c3" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="452.2,40.1 469.0,40.1 469.0,20.0 391.3,20.0 391.3,98.9 448.6,98.9 448.6,40.1 452.2,40.1 452.2,40.1" fill="#5fbf9f" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><line x1="628.3" y1="89.5" x2="672.7" y2="67.9" stroke="#0f1217" stroke-width="3" stroke-dasharray="8 7"/><line x1="628.3" y1="89.5" x2="531.2" y2="51.0" stroke="#0f1217" stroke-width="3" stroke-dasharray="8 7"/><line x1="440.0" y1="139.4" x2="531.2" y2="51.0" stroke="#0f1217" stroke-width="3" /><line x1="551.8" y1="134.8" x2="531.2" y2="51.0" stroke="#0f1217" stroke-width="3" /><line x1="531.2" y1="51.0" x2="441.6" y2="48.7" stroke="#0f1217" stroke-width="3" /><circle cx="531.2" cy="51.0" r="10" fill="#ff4d2e" stroke="#0f1217" stroke-width="3"/><text x="391.3" y="261.6" style="font:900 40px Archivo,sans-serif">72 m² · 2 bedrooms</text><polygon points="1268.3,20.9 1151.6,22.1 1152.5,122.3 1269.2,121.4 1268.3,20.9" fill="#7fb6d9" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1120.4,165.2 1077.2,165.8 1077.5,203.9 1060.4,204.2 1061.0,248.9 1121.0,248.6 1120.4,165.2" fill="#d9d2c3" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1372.4,20.0 1272.2,20.9 1273.4,161.0 1373.6,160.1 1372.4,20.0" fill="#7fb6d9" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1172.6,161.9 1269.8,161.0 1269.5,125.0 1133.6,126.2 1133.9,162.2 1172.6,161.9 1172.6,161.9" fill="#d9d2c3" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1166.9,192.8 1165.1,193.1 1165.1,167.3 1128.5,167.6 1129.1,258.5 1167.5,258.2 1166.9,192.8" fill="#5fbf9f" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="994.1,249.5 993.5,167.6 870.2,168.8 871.1,250.7 994.1,249.5" fill="#7fb6d9" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1073.9,124.7 1130.6,124.1 1130.6,122.6 1149.2,122.3 1148.3,22.1 1073.0,22.7 1073.9,124.7" fill="#ffc533" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1002.8,225.8 1002.8,225.8 998.0,225.8 998.3,249.5 1052.9,249.2 1052.6,200.6 1060.4,200.6 1060.4,200.6 1073.9,200.6 1073.6,166.7 1003.7,167.6 1004.3,225.8 1002.8,225.8" fill="#5fbf9f" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="803.0,20.6 805.1,253.4 860.6,252.8 858.5,20.0 803.0,20.6" fill="#a9d27a" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><polygon points="1075.1,163.4 1077.2,163.4 1077.2,165.5 1120.4,165.2 1120.4,162.5 1124.6,162.5 1124.6,162.5 1133.6,162.2 1133.3,126.2 1130.6,126.5 1130.6,124.4 1073.9,125.0 1073.6,125.0 1072.7,22.7 869.0,24.5 870.2,165.2 1075.1,163.4 1075.1,163.4" fill="#ff9a7b" stroke="#0f1217" stroke-width="4" stroke-linejoin="round"/><line x1="1222.0" y1="61.5" x2="1189.2" y2="151.4" stroke="#0f1217" stroke-width="3" /><line x1="1091.1" y1="200.3" x2="1155.6" y2="204.3" stroke="#0f1217" stroke-width="3" /><line x1="1091.1" y1="200.3" x2="1029.7" y2="212.6" stroke="#0f1217" stroke-width="3" /><line x1="1091.1" y1="200.3" x2="1075.4" y2="137.4" stroke="#0f1217" stroke-width="3" stroke-dasharray="8 7"/><line x1="1332.8" y1="76.4" x2="1189.2" y2="151.4" stroke="#0f1217" stroke-width="3" /><line x1="1189.2" y1="151.4" x2="1075.4" y2="137.4" stroke="#0f1217" stroke-width="3" stroke-dasharray="8 7"/><line x1="944.6" y1="217.2" x2="826.0" y2="113.5" stroke="#0f1217" stroke-width="3" /><line x1="1111.4" y1="94.7" x2="1075.4" y2="137.4" stroke="#0f1217" stroke-width="3" stroke-dasharray="8 7"/><line x1="826.0" y1="113.5" x2="1075.4" y2="137.4" stroke="#0f1217" stroke-width="3" /><circle cx="1091.1" cy="200.3" r="10" fill="#ff4d2e" stroke="#0f1217" stroke-width="3"/><text x="803" y="304.5" style="font:900 40px Archivo,sans-serif">102 m² · 3 bedrooms</text></svg>
@@ -615,8 +617,15 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   </div>
 </section>
 
+<!-- 8 product -->
+<section class="slide dark" data-step="4" data-st="4,5" id="s8">
+  <div class="tag">Method: the app</div>
+  <h2 class="pop" style="font-size: 88px">To describe the rooms in four ways</h2>
+  <svg class="abs" style="left: 96px; top: 240px" width="1730" height="800" viewBox="0 0 1730 800" role="img" aria-label="Four ways to describe the rooms lead to one technical plan, which feeds the 3D preview, Revit and Unreal Engine"><g transform="translate(0,0)"><rect x="12" y="12" width="402" height="330" fill="#ff4d2e"/><rect x="2" y="2" width="398" height="326" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="28" y="304" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; text-transform:uppercase">Bubbles</text><circle class="mg mgb" cx="115" cy="105" r="44" fill="#7fb6d9" stroke="#fff" stroke-width="3" style="--dx:-150px; --dy:-60px; --d:0s"/><circle class="mg mgb" cx="214" cy="115" r="54" fill="#ff9a7b" stroke="#fff" stroke-width="3" style="--dx:160px; --dy:-70px; --d:0.15s"/><circle class="mg mgb" cx="150" cy="175" r="30" fill="#5fbf9f" stroke="#fff" stroke-width="3" style="--dx:-140px; --dy:90px; --d:0.3s"/><circle class="mg mgb" cx="306" cy="170" r="36" fill="#ffc533" stroke="#fff" stroke-width="3" style="--dx:150px; --dy:80px; --d:0.45s"/></g><g transform="translate(436,0)"><rect x="12" y="12" width="402" height="330" fill="#ff4d2e"/><rect x="2" y="2" width="398" height="326" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="28" y="304" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; text-transform:uppercase">Text</text><rect class="mg mgt" x="40" y="62" width="300" height="16" rx="8" fill="#fff" fill-opacity=".9" style="--d:0s"/><rect class="mg mgt" x="40" y="102" width="240" height="16" rx="8" fill="#fff" fill-opacity=".9" style="--d:0.5s"/><rect class="mg mgt" x="40" y="142" width="270" height="16" rx="8" fill="#fff" fill-opacity=".9" style="--d:1s"/><g class="mg mgp" style="--d:0s"><rect x="40" y="190" width="110" height="38" rx="19" fill="#7fb6d9"/><text x="95" y="216" fill="#0f1217" style="font:900 22px Archivo,Arial Black,sans-serif; text-anchor:middle">bedroom</text></g><g class="mg mgp" style="--d:0.25s"><rect x="160" y="190" width="80" height="38" rx="19" fill="#5fbf9f"/><text x="200" y="216" fill="#0f1217" style="font:900 22px Archivo,Arial Black,sans-serif; text-anchor:middle">bath</text></g><g class="mg mgp" style="--d:0.5s"><rect x="250" y="190" width="110" height="38" rx="19" fill="#ffc533"/><text x="305" y="216" fill="#0f1217" style="font:900 22px Archivo,Arial Black,sans-serif; text-anchor:middle">kitchen</text></g></g><g transform="translate(872,0)"><rect x="12" y="12" width="402" height="330" fill="#ff4d2e"/><rect x="2" y="2" width="398" height="326" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="28" y="304" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; text-transform:uppercase">Sketch</text><path class="mgd" pathLength="1" d="M62,52 H340 V212 H62 Z" fill="none" stroke="#ffc533" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="--d:0s"/><path class="mgd" pathLength="1" d="M200,52 V132" fill="none" stroke="#ffc533" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="--d:0.9s"/><path class="mgd" pathLength="1" d="M62,132 H262" fill="none" stroke="#ffc533" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="--d:1.3s"/><path class="mgd" pathLength="1" d="M262,132 V212" fill="none" stroke="#ffc533" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="--d:1.7s"/></g><g transform="translate(1308,0)"><rect x="12" y="12" width="402" height="330" fill="#ff4d2e"/><rect x="2" y="2" width="398" height="326" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="28" y="304" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; text-transform:uppercase">Puzzle</text><rect x="66" y="48" width="268" height="176" fill="none" stroke="#9aa1ab" stroke-width="3" stroke-dasharray="9 7"/><rect class="mg mgs" x="70" y="52" width="120" height="90" fill="#ff9a7b" stroke="#171b22" stroke-width="4" style="--dx:-170px; --dy:-90px; --d:0s"/><rect class="mg mgs" x="194" y="52" width="136" height="90" fill="#7fb6d9" stroke="#171b22" stroke-width="4" style="--dx:190px; --dy:-80px; --d:0.2s"/><rect class="mg mgs" x="70" y="146" width="100" height="74" fill="#5fbf9f" stroke="#171b22" stroke-width="4" style="--dx:-170px; --dy:110px; --d:0.4s"/><rect class="mg mgs" x="174" y="146" width="156" height="74" fill="#ffc533" stroke="#171b22" stroke-width="4" style="--dx:190px; --dy:100px; --d:0.6s"/></g><path class="mgf" d="M201,348 C201,396 640,380 640,430" fill="none" stroke="#9aa1ab" stroke-width="4"/><path class="mgf" d="M637,348 C637,396 640,380 640,430" fill="none" stroke="#9aa1ab" stroke-width="4"/><path class="mgf" d="M1073,348 C1073,396 640,380 640,430" fill="none" stroke="#9aa1ab" stroke-width="4"/><path class="mgf" d="M1509,348 C1509,396 640,380 640,430" fill="none" stroke="#9aa1ab" stroke-width="4"/><text x="0" y="540" fill="#fff" style="font:900 44px Archivo,Arial Black,sans-serif; ">ONE</text><text x="0" y="590" fill="#fff" style="font:900 44px Archivo,Arial Black,sans-serif; ">TECHNICAL</text><text x="0" y="640" fill="#fff" style="font:900 44px Archivo,Arial Black,sans-serif; ">PLAN</text><g transform="translate(300,432)"><g class="mg mgr" style="--d:0.6s"><rect x="8" y="8" width="300" height="200" fill="#7fb6d9"/><text x="158" y="117" fill="#0f1217" style="font:900 26px Archivo,Arial Black,sans-serif; text-anchor:middle">BEDROOM</text></g><g class="mg mgr" style="--d:1.05s"><rect x="312" y="8" width="360" height="200" fill="#ff9a7b"/><text x="492" y="117" fill="#0f1217" style="font:900 26px Archivo,Arial Black,sans-serif; text-anchor:middle">LIVING</text></g><g class="mg mgr" style="--d:1.5s"><rect x="8" y="212" width="200" height="130" fill="#ffc533"/><text x="108" y="286" fill="#0f1217" style="font:900 26px Archivo,Arial Black,sans-serif; text-anchor:middle">KITCHEN</text></g><g class="mg mgr" style="--d:1.9500000000000002s"><rect x="212" y="212" width="110" height="130" fill="#5fbf9f"/><text x="267" y="286" fill="#0f1217" style="font:900 26px Archivo,Arial Black,sans-serif; text-anchor:middle">BATH</text></g><g class="mg mgr" style="--d:2.4s"><rect x="326" y="212" width="346" height="130" fill="#d9d2c3"/><text x="499" y="286" fill="#0f1217" style="font:900 26px Archivo,Arial Black,sans-serif; text-anchor:middle">HALL</text></g><path class="mgd mgw" pathLength="1" d="M0,0 H680 V350 H0 Z" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" style="--d:0.2s"/><path class="mgd mgw" pathLength="1" d="M310,0 V210" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" style="--d:0.35s"/><path class="mgd mgw" pathLength="1" d="M0,210 H680" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" style="--d:0.5s"/><path class="mgd mgw" pathLength="1" d="M210,210 V350" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" style="--d:0.6499999999999999s"/><path class="mgd mgw" pathLength="1" d="M324,210 V350" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" style="--d:0.8s"/></g><text x="1090" y="420" fill="#9aa1ab" style="font:900 28px Archivo,Arial Black,sans-serif; letter-spacing:.06em">ONE PLAN, THREE OUTPUTS</text><path class="mgf" d="M982,606 C1036,606 1036,506 1090,506" fill="none" stroke="#ff4d2e" stroke-width="4"/><g class="mg mgr" style="--d:2.4s"><rect x="1102" y="472" width="560" height="92" fill="#ff4d2e"/><rect x="1090" y="460" width="560" height="92" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="1124" y="521" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; ">3D PREVIEW</text></g><path class="mgf" d="M982,606 C1036,606 1036,626 1090,626" fill="none" stroke="#ff4d2e" stroke-width="4"/><g class="mg mgr" style="--d:2.9s"><rect x="1102" y="592" width="560" height="92" fill="#ff4d2e"/><rect x="1090" y="580" width="560" height="92" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="1124" y="641" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; ">REVIT</text></g><path class="mgf" d="M982,606 C1036,606 1036,746 1090,746" fill="none" stroke="#ff4d2e" stroke-width="4"/><g class="mg mgr" style="--d:3.4s"><rect x="1102" y="712" width="560" height="92" fill="#ff4d2e"/><rect x="1090" y="700" width="560" height="92" fill="#171b22" stroke="#fff" stroke-width="4"/><text x="1124" y="761" fill="#fff" style="font:900 40px Archivo,Arial Black,sans-serif; ">UNREAL ENGINE</text></g></svg>
+</section>
+
 <!-- 12b a real attic from Revit -->
-<section class="slide" data-step="4" id="s15b">
+<section class="slide" data-step="4" data-st="6" id="s15b">
   <div class="tag">Existing data: a real attic, read from Revit</div>
   <h2 class="pop" style="font-size: 88px; max-width: 1730px">To test the evaluation on one real pitched-roof storey</h2>
   <svg class="abs" id="sec15" style="left: 96px; top: 330px" width="860" height="560" viewBox="0 0 860 560"></svg>
@@ -628,18 +637,41 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   <div class="abs pop" style="--i:9; left: 96px; top: 950px; width: 1730px; padding: 22px 34px; background: #ffc533; color: #0f1217; font-weight: 800; font-size: 34px; line-height: 1.2">The Revit template is the real example.</div>
 </section>
 
-<section class="slide backup" data-step="4" id="s12">
-  <div class="tag">Built on open source</div>
-  <h2 class="pop" style="font-size: 88px">Tools and frameworks</h2>
-  <div class="abs logos" id="logos" style="left: 96px; top: 320px; width: 1730px"></div>
-</section>
+<!-- 9c realistic view: the walls of the technical plan, extruded, and two ways to render them -->
+<section class="slide dark" data-step="4" data-st="8" id="s9c">
+  <div class="tag">Method: Unreal Engine</div>
+  <h2 class="pop" style="font-size: 88px">To walk through and render a plan</h2>
+    <figure class="rfig pop" style="--i:2; position: absolute; left: 96px; top: 272px" data-tip="Walls from the technical plan|The walls are extruded from the same wall list as the technical plan: 36.5 cm outside, 11.5 cm inside, door openings where the plan has them. Their cut faces are black, as wall sections are on a drawing. Roof off, plain daylight, half-timbered facade as real geometry.">
+    <img class="shot" src="{{IMG_render_cutaway}}" width="880"><figcaption>Walls from the plan · cuts black</figcaption>
+    <svg id="pplan" class="pinset" width="226" height="274" viewBox="0 0 226 274"></svg>
+  </figure>
+  <div class="abs" style="left: 96px; top: 856px; display: flex; gap: 24px">
+    <figure class="rfig pop" style="--i:3" data-tip="Outside|Blender, Cycles, 160 samples. Red clay tiles, a plinth, white windows with shutters, timber frame."><img class="shot" src="{{IMG_render_exterior}}" width="272" style="box-shadow: 10px 10px 0 var(--hot)"><figcaption style="font-size: 18px; left: 10px; bottom: 10px">Outside</figcaption></figure>
+    <figure class="rfig pop" style="--i:4" data-tip="Cut through the ridge|A clipping plane cuts the house open along the ridge: the timber frame and the inside of the attic."><img class="shot" src="{{IMG_render_section}}" width="272" style="box-shadow: 10px 10px 0 var(--hot)"><figcaption style="font-size: 18px; left: 10px; bottom: 10px">Cut</figcaption></figure>
+    <figure class="rfig pop" style="--i:5" data-tip="Moss and grass|Close-up of the vegetation: particle grass and moss on a rock. The vegetation is the same for every shot."><img class="shot" src="{{IMG_render_detail}}" width="272" style="box-shadow: 10px 10px 0 var(--hot)"><figcaption style="font-size: 18px; left: 10px; bottom: 10px">Detail</figcaption></figure>
+  </div>
 
-<!-- 12b where we are: the milestones of the plan, built by road() below -->
-<section class="slide dark backup" data-step="5" id="s12b">
-  <div class="tag">Plan vs proof</div>
-  <h2 class="pop" style="font-size: 88px">Where we are</h2>
-  <div class="abs legend pop" style="--i:3; right: 96px; top: 96px"><span class="dot done"></span>done<span class="dot part"></span>started<span class="dot now"></span>now<span class="dot todo"></span>next</div>
-  <div id="road" class="abs" style="left: 0; top: 230px; width: 1920px; height: 830px"></div>
+  <div class="abs pop ocard" style="--i:2; --c:#7b61ff; left: 1040px; top: 272px; width: 784px; height: 380px">
+    <div class="ohead"><i class="ologo" style="background:#7b61ff"><svg viewBox="0 0 24 24"><path d="M6 4v9a6 6 0 0 0 12 0V4M4 20h16"/></svg></i><b>Unreal</b><s class="free">FREE TO USE</s><s>EPIC · 5.8</s></div>
+    <div class="ometrics">
+      <div data-tip="Live, in a browser tab|Pixel Streaming: Unreal renders on this laptop (RTX 5070, 8 GB) and sends the picture as video to a browser tab. Nothing to install for the viewer; keys and mouse go back."><big>Live</big><span>in a tab</span></div>
+      <div data-tip="Lumen and Nanite|Epic's Electric Dreams jungle with the house standing in a clearing. Real-time light and shadow. The first start takes minutes, and it crashed the GPU once in the first minute."><big>Lumen</big><span>real-time</span></div>
+      <div data-tip="Free to use for this|The same .glb file goes into Unreal. A second renderer that is free to use for this research."><big>.glb</big><span>same file</span></div>
+    </div>
+    <a class="rfig ounreal" href="http://localhost:8080" target="_blank" rel="noopener" onclick="event.stopPropagation()" data-tip="Walk it live|Opens the live stream of the house in the jungle. Works on the presenter's computer while the stream runs (run_stream.ps1, or the Stream button in the app)."><img class="shot" src="{{IMG_render_unreal_jungle}}" width="290" style="border-width: 3px; box-shadow: 8px 8px 0 #7b61ff"><figcaption class="streamcap">&#9654; Walk it live</figcaption></a>
+  </div>
+
+  <div class="abs pop ocard" style="--i:3; --c:#ea7600; left: 1040px; top: 676px; width: 784px; height: 372px">
+    <div class="ohead"><i class="ologo" style="background:#ea7600"><svg viewBox="0 0 24 24"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg></i><b>Blender</b><s class="free">FREE</s><s>OPEN SOURCE</s></div>
+    <div class="ometrics">
+      <div data-tip="One file|The walk view saves the whole scene as one .glb file (glTF): walls, roof, facade, furniture, vegetation. The same file goes to Blender and to Unreal."><big>.glb</big><span>one file</span></div>
+      <div data-tip="Cycles on the laptop GPU|Blender 5.2, Cycles path tracing with OptiX, 160 samples, AgX colour. 24 to 28 seconds a picture at 1920 by 1200."><big>24–28 s</big><span>a picture</span></div>
+      <div data-tip="Plain daylight|Poly Haven textures (CC0), a sun and a sky, no lamps and no exposure tricks."><big>CC0</big><span>textures</span></div>
+    </div>
+    <figure class="rfig ounreal" data-tip="Blender 5.2|The same .glb file rendered by Blender Cycles: path-traced, a still picture."><img class="shot" src="{{IMG_render_exterior}}" width="290" style="border-width: 3px; box-shadow: 8px 8px 0 #ea7600"><figcaption style="font-size: 17px; left: 8px; bottom: 8px">Blender 5.2</figcaption></figure>
+  </div>
+
+  <div class="abs pop onote2" style="--i:4; left: 1040px; top: 1070px; width: 784px" data-tip="Revit, not run yet|A small add-in (pipeline/revit/DemoBuild) builds DEMO.rvt in Revit 2025 from the German template. It compiles but has not been run: that needs Revit open on a licensed machine and one click on Load Once."><b>Revit</b> · add-in built, <span class="warn">not run yet</span></div>
 </section>
 
 <!-- 13 limits: six icons, the sentence behind each one appears on hover -->
@@ -654,6 +686,7 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     <div class="card orb hot pop" style="--i:6" data-tip="Real plans|Next: test on real plans from architects."><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 11h8V4M12 14h8"/></svg><b>Real plans</b><span class="mute" style="font-weight:800; font-size:27px; line-height:1.15">Next: test on real plans of architects.</span></div>
     <div class="card orb hot pop" style="--i:7" data-tip="Second opinion|Next: plug into the floor-plan generator as a second opinion."><svg viewBox="0 0 24 24"><path d="M3 12h6l2-5 3 10 2-5h5"/></svg><b>Second opinion</b><span class="mute" style="font-weight:800; font-size:27px; line-height:1.15">Next: judge the generator's plans.</span></div>
   </div>
+  <div class="abs pop tk" style="--i:9; left: 260px; width: 1400px; top: 1004px"><b>Takeaway</b><span>The evidence rests on <em>one city</em>; real plans are the next test.</span></div>
 </section>
 
 
@@ -753,28 +786,29 @@ const vb = (svg, a, b, t) => svg.setAttribute('viewBox', a.map((v, i) => v + (b[
 const anim = (ms, f) => new Promise((res, rej) => { const id = run, t0 = performance.now(); (function st(n) { if (id !== run) return rej(); const t = Math.min(1, (n - t0) / ms); f(ease(t)); t < 1 ? requestAnimationFrame(st) : res(); })(t0); });
 const wait = (ms) => new Promise((res, rej) => { const id = run; setTimeout(() => (id === run ? res() : rej()), ms); });
 const caption = (n, t, sub) => { zcap.innerHTML = `<div style="font-weight:900;font-size:110px;line-height:.95;letter-spacing:-.03em">${n}</div><div style="font-weight:800;font-size:44px;margin-top:14px;line-height:1.1">${t}</div><div class="mute" style="font-size:28px;font-weight:700;margin-top:14px">${sub}</div>`; };
+const kw = (n) => { document.querySelectorAll('#zkw .zk').forEach((c, i) => c.classList.toggle('show', i < n)); document.getElementById('ztk').classList.toggle('show', n >= 7); };
 async function zoomPlay() {
   run++; zdet.style.opacity = 0; zroof.style.opacity = 0; zmap.style.opacity = 1; zmap.style.transition = zdet.style.transition = zroof.style.transition = 'opacity .9s';
   zmap.setAttribute('viewBox', '0 0 1000 1365'); zdet.setAttribute('viewBox', '0 0 20400 20000'); zroof.innerHTML = '';
-  caption(SUM.total.toLocaleString('en'), 'tagged homes in Germany', '16 federal states, OpenStreetMap');
+  kw(0); caption(SUM.total.toLocaleString('en'), 'tagged homes in Germany', '16 federal states, OpenStreetMap'); setTimeout(() => kw(1), 700);
   try {
     await wait(2200);
-    caption(SUM.nw.toLocaleString('en'), 'in North Rhine-Westphalia', 'the state with the most data');
+    caption(SUM.nw.toLocaleString('en'), 'in North Rhine-Westphalia', 'the state with the most data'); kw(2);
     await anim(2200, (t) => vb(zmap, [0, 0, 1000, 1365], [0, 440, 420, 410], t));
     await wait(900);
-    caption('Detmold', 'a city of 75,000 people', 'we zoom into its building map');
+    caption('Detmold', 'a city of 75,000 people', 'we zoom into its building map'); kw(3);
     await anim(2200, (t) => vb(zmap, [0, 440, 420, 410], [318, 543, 20, 20], t));
     zmap.style.opacity = 0; zdet.style.opacity = 1;
     zdet.setAttribute('viewBox', '7000 5200 4000 3900');
     await anim(2600, (t) => vb(zdet, [7000, 5200, 4000, 3900], [-67, -404, 20480, 20400], t));
-    caption(DET.buildings.length.toLocaleString('en'), 'buildings in a 2 km square', 'coloured by roof: orange gabled, blue flat, yellow hipped');
+    caption(DET.buildings.length.toLocaleString('en'), 'buildings in a 2 km square', 'coloured by roof: orange gabled, blue flat, yellow hipped'); kw(4);
     await wait(1800);
-    caption('1 roof', 'about 44° steep, 103 m² of footprint', 'surveyed from the air');
+    caption('1 roof', 'about 44° steep, 103 m² of footprint', 'surveyed from the air'); kw(5);
     await anim(2400, (t) => vb(zdet, [-67, -404, 20480, 20400], [7960, 6100, 330, 330], t));
     await wait(300);
     zdet.style.opacity = 0; zroof.style.opacity = 1;
     roofSection(zroof, { span: 9, pitch: 44, knee: .9, W: 1030, H: 1040 });
-    caption('84 %', 'of its floor is usable', 'median of 1,379 gabled roofs, 0.9 m low wall');
+    caption('84 %', 'of its floor is usable', 'median of 1,379 gabled roofs, 0.9 m low wall'); kw(7);
   } catch (e) { /* replaced by a newer run */ }
 }
 $('#zreplay').addEventListener('click', (e) => { e.stopPropagation(); zoomPlay(); });
@@ -991,6 +1025,7 @@ const STEPMAP = [0, 1, 2, 3, 3, 4, 4, 4, 4, 4, 5, 5, 6, 6];
 let cur = -1;
 function go(n) {
   n = Math.max(0, Math.min(slides.length - 1, n)); if (n === cur) return;
+  { const from = cur >= 0 ? slides[cur].querySelector('.mtl') : null, to = slides[n].querySelector('.mtl'); if (to) to.style.setProperty('--from', from ? from.style.getPropertyValue('--to') : '0'); }
   slides.forEach((s, i) => s.classList.toggle('on', i === n)); cur = n; tip.classList.remove('on');
   const dark = slides[n].classList.contains('dark'); $('#count').style.color = dark ? '#9aa1ab' : '#6b6f76'; $('#count').textContent = `${n + 1} / ${slides.length}`;
   const st = +slides[n].dataset.step; mbox.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === st));
@@ -1046,6 +1081,17 @@ document.addEventListener('keydown', (e) => {
   document.addEventListener('mousedown', () => dot.style.setProperty('--s', '1.7'));
   document.addEventListener('mouseup', () => dot.style.setProperty('--s', '1'));
   document.addEventListener('keydown', (e) => { if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) root.classList.toggle('laser'); });
+}
+{
+  const MST = [[3, 'Rule checker', 'done'], [4, 'Plan generator', 'done'], [5, 'Sketch &amp; words', 'part'], [6, 'Real attics', 'part'], [7, 'Tensor format', 'next'], [8, 'Unreal output', 'next']];
+  const COL = { done: '#2f7d4f', part: '#c98a00', next: '#ff4d2e' };
+  for (const sl of slides) {
+    if (!sl.dataset.st) continue;
+    const act = sl.dataset.st.split(',').map(Number), to = MST.findIndex((m) => m[0] === act[0]) / 5;
+    const d = document.createElement('div'); d.className = 'mtl'; d.style.setProperty('--to', to);
+    d.innerHTML = '<div class="trk"></div><div class="fil"></div>' + MST.map((m, i) => `<div class="nd ${m[2]}${act.includes(m[0]) ? ' act' : ''}" style="--i:${i}; --c:${COL[m[2]]}"><i>${m[0]}</i><span>${m[1]}</span></div>`).join('') + '<div class="mk"></div>';
+    sl.appendChild(d);
+  }
 }
 go(Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1));
 </script>
