@@ -137,6 +137,8 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 .onote { position: absolute; left: 22px; right: 22px; bottom: 18px; display: flex; gap: 12px; flex-wrap: wrap; font-weight: 800; font-size: 24px; cursor: help; }
 .onote span { padding: 3px 14px; border: 3px solid #fff; border-radius: 999px; }
 .onote .warn { color: #ffc533; border-color: #ffc533; border-style: dashed; }
+/* one title size for all slides: the titles are sentences now and wrap, so they must stay clear of what lies below them */
+.slide h2 { font-size: 64px !important; line-height: 1; }
 /* print and PDF: every slide of the run on its own page at full size (Ctrl+P in any browser, or deck.html?print) */
 html.print, html.print body { height: auto; overflow: visible; background: #fff; }
 html.print #stage { position: static; width: 1920px; height: auto; transform: none !important; overflow: visible; }
@@ -213,7 +215,7 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 <!-- 4 zoom -->
 <section class="slide dark" data-step="2" id="s4">
-  <div class="tag">Research data: scraped and surveyed</div>
+  <div class="tag">Data: scraped and surveyed</div>
   <div id="zcap" class="abs" style="left: 96px; top: 150px; width: 640px"></div>
   <div class="abs" style="left: 800px; top: 40px; width: 1030px; height: 1040px; background: #11151b; border: 4px solid #fff; overflow: hidden">
     <svg id="zmap" width="1030" height="1040" viewBox="0 0 1000 1365" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0"></svg>
