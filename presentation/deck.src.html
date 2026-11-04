@@ -137,6 +137,10 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 .onote { position: absolute; left: 22px; right: 22px; bottom: 18px; display: flex; gap: 12px; flex-wrap: wrap; font-weight: 800; font-size: 24px; cursor: help; }
 .onote span { padding: 3px 14px; border: 3px solid #fff; border-radius: 999px; }
 .onote .warn { color: #ffc533; border-color: #ffc533; border-style: dashed; }
+/* the 8-minute clock: grey until F starts it, yellow in the last minute, red when over */
+#clock { position: absolute; left: 40px; top: 24px; z-index: 6; padding: 4px 16px; border-radius: 999px; background: rgba(107,111,118,.85); color: #fff; font-weight: 800; font-size: 24px; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+#clock.run { background: #0f1217; } #clock.last { background: #ffc533; color: #0f1217; } #clock.over { background: #ff4d2e; color: #fff; }
+html.print #clock { display: none; }
 /* one title size for all slides: the titles are sentences now and wrap, so they must stay clear of what lies below them */
 .slide h2 { font-size: 64px !important; line-height: 1; }
 /* print and PDF: every slide of the run on its own page at full size (Ctrl+P in any browser, or deck.html?print) */
@@ -248,6 +252,21 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 
 <!-- 6b real plans: MSD -->
+<!-- 6d literature review: ResPlan, MSD and the 2026 paper (before the test on real rooms) -->
+<section class="slide" data-step="3" id="s6d">
+  <div class="tag">Literature review</div>
+  <h2 class="pop" style="font-size: 88px">To review the datasets and the recent literature</h2>
+  <div class="abs" style="left: 96px; top: 340px; width: 1730px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px">
+    <div class="card pcard pop" style="--i:2" data-tip="ResPlan|Abouagour and Garyfallidis, arXiv:2508.14006, v1 Aug 2025, v2 Aug 2026. 17,000 residential plans, vector geometry in metres, a 17-class taxonomy, graphs with four edge types (door 54 %, adjacency 35 %, direct 8 %, window 3 %). CC BY 4.0."><div class="tag">Dataset, 2025</div><h3>ResPlan</h3>
+      <p>17,000 flats as vectors and room graphs.</p><p>Its checks became rules of the checker: windows on a wall band <b>99.98 %</b>.</p><p class="cite">arXiv:2508.14006 · CC BY 4.0</p></div>
+    <div class="card pcard pop" style="--i:3" data-tip="MSD|van Engelenburg et al., ECCV 2024, arXiv:2407.10121. 5,372 plans of building complexes, 18.9k apartments, CC BY 4.0."><div class="tag">Dataset, 2024</div><h3>MSD</h3>
+      <p>5,372 plans of Swiss apartment buildings.</p><p><b>Read into 16,744 flats:</b> rooms, doors, sizes, neighbours.</p><p class="cite">arXiv:2407.10121 · ECCV 2024</p><p class="mute" style="font-size:24px">No roofs, no heights.</p></div>
+    <div class="card pcard pop" style="--i:4" data-tip="Lara et al., Findings of ACL 2026|Llama-3.3-70B-Instruct, LoRA fine-tuning, then GRPO, on RPLAN (80,788 plans from Asia). Reward: a gate for invalid or overlapping output, plus the mean of a connectivity score and a total-area score. 8-room task: Compatibility 0.15 against 2.5 for HouseDiffusion (a 94 % relative reduction); realism from 40 volunteers. Stated limits: one dataset, no multi-seed runs, and the results are no evidence of code compliance."><div class="tag">Paper, May 2026</div><h3>Rewards you can verify</h3>
+      <p>An LLM writes the plan; code checks it and rewards it.</p><p class="cite">Lara et al. · arXiv:2605.14117</p><p class="mute" style="font-size:24px">No code compliance, nothing about roofs.</p></div>
+  </div>
+  <div class="abs pop" style="--i:6; left: 96px; top: 900px; width: 1730px; padding: 22px 34px; background: var(--ink); color:#fff; font-weight:800; font-size:34px; line-height:1.2">Same idea as the paper: a model proposes, code decides. <span style="color:#ffc533">The rule checker adds heights under a roof, ergonomics and circulation.</span></div>
+</section>
+
 <section class="slide" data-step="3" id="s6b">
   <div class="tag">Evidence 3: real plans from Switzerland</div>
   <h2 class="pop" style="font-size: 88px">To test the rules on 127,908 real rooms</h2>
@@ -283,21 +302,6 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     <p class="pop mute" style="--i:9; margin-top:26px; font-size:27px; font-weight:700; line-height:1.25; max-width:1500px">Same 60 plans of the app, checked by a pure-Python rule system that no model writes or judges. Cause: rooms were measured to the wall line, not between the walls. After the real-plan rules and the brief fitting the roof: 11 % of 120 plans still carry an error, each with a warning.</p>
   </div>
   <span class="hint-i" style="left: 96px; top: 996px" data-tip="Source|pipeline/oracle (usable_oracle, standard library only), measured on 3 Nov 2026. Remaining errors are briefs that ask for more than the roof gives: the app says so and does not claim to have solved them.">i</span>
-</section>
-
-<!-- 6d reading: ResPlan, MSD and the 2026 paper -->
-<section class="slide" data-step="3" id="s6d">
-  <div class="tag">Literature review</div>
-  <h2 class="pop" style="font-size: 88px">To review the datasets and the recent literature</h2>
-  <div class="abs" style="left: 96px; top: 340px; width: 1730px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px">
-    <div class="card pcard pop" style="--i:2" data-tip="ResPlan|Abouagour and Garyfallidis, arXiv:2508.14006, v1 Aug 2025, v2 Aug 2026. 17,000 residential plans, vector geometry in metres, a 17-class taxonomy, graphs with four edge types (door 54 %, adjacency 35 %, direct 8 %, window 3 %). CC BY 4.0."><div class="tag">Dataset, 2025</div><h3>ResPlan</h3>
-      <p>17,000 flats as vectors and room graphs, in metres.</p><p>Its own checks became our rules: windows on a wall band <b>99.98 %</b>, walls 10 to 40 cm <b>99.3 %</b>.</p><p class="cite">arXiv:2508.14006 · v2, Aug 2026 · CC BY 4.0</p><p class="mute" style="font-size:24px">The checks are used; the dataset itself is not loaded yet.</p></div>
-    <div class="card pcard pop" style="--i:3" data-tip="MSD|van Engelenburg et al., ECCV 2024, arXiv:2407.10121. 5,372 plans of building complexes, 18.9k apartments, CC BY 4.0."><div class="tag">Dataset, 2024</div><h3>MSD</h3>
-      <p>5,372 plans of Swiss apartment buildings.</p><p><b>Imported:</b> rooms, openings and door graphs, read safely, to calibrate sizes and neighbour rules.</p><p class="cite">arXiv:2407.10121 · ECCV 2024</p><p class="mute" style="font-size:24px">No roofs and no heights in it: it cannot teach what is usable under a slope.</p></div>
-    <div class="card pcard pop" style="--i:4" data-tip="Lara et al., Findings of ACL 2026|Llama-3.3-70B-Instruct, LoRA fine-tuning, then GRPO, on RPLAN (80,788 plans from Asia). Reward: a gate for invalid or overlapping output, plus the mean of a connectivity score and a total-area score. 8-room task: Compatibility 0.15 against 2.5 for HouseDiffusion (a 94 % relative reduction); realism from 40 volunteers. Stated limits: one dataset, no multi-seed runs, and the results are no evidence of code compliance."><div class="tag">Paper, May 2026</div><h3>Rewards you can verify</h3>
-      <p>An LLM writes the plan as text; code checks it and rewards it: <b>0.15</b> against <b>2.5</b> for the diffusion baseline.</p><p class="cite">Lara et al. · arXiv:2605.14117 · Findings of ACL 2026</p><p class="mute" style="font-size:24px">Its limits: no code compliance, nothing about roofs.</p></div>
-  </div>
-  <div class="abs pop" style="--i:6; left: 96px; top: 940px; width: 1730px; padding: 22px 34px; background: var(--ink); color:#fff; font-weight:800; font-size:34px; line-height:1.2">Same idea as the paper: a model proposes, code decides. <span style="color:#ffc533">Ours runs as a check, without training, and covers what their reward leaves out: heights under a roof, ergonomics, circulation.</span></div>
 </section>
 
 <!-- 7 decision tree -->
@@ -927,6 +931,26 @@ function printMode(on) {
 }
 addEventListener('beforeprint', () => printMode(true)); addEventListener('afterprint', () => printMode(false));
 if (/[?&]print\b/.test(location.search)) printMode(true);
-document.addEventListener('keydown', (e) => { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (err) { /* not allowed here */ } } });
+/* ---------- timer: 8 minutes, starts with F (full screen), Escape or leaving full screen resets it */
+const TALK_S = 8 * 60;
+const clock = document.createElement('div'); clock.id = 'clock'; stage.appendChild(clock);
+let clockStart = 0, clockTick = 0;
+function drawClock() {
+  const left = clockStart ? TALK_S - Math.floor((Date.now() - clockStart) / 1000) : TALK_S, a = Math.abs(left);
+  clock.textContent = (left < 0 ? '+' : '') + Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0');
+  clock.className = !clockStart ? '' : left < 0 ? 'over' : left <= 60 ? 'last' : 'run';
+}
+function startClock() { if (clockStart) return; clockStart = Date.now(); drawClock(); clockTick = setInterval(drawClock, 250); }
+function resetClock() { clearInterval(clockTick); clockStart = 0; drawClock(); }
+drawClock();
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) resetClock(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') resetClock();
+  if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (err) { /* already out */ } resetClock(); return; }
+    startClock(); // the clock starts with F even where the browser does not allow full screen (a page inside another page)
+    try { document.documentElement.requestFullscreen(); } catch (err) { /* not allowed here */ }
+  }
+});
 go(Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1));
 </script>
