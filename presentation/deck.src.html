@@ -168,6 +168,11 @@ html.print .tdot { display: none; }
 #s13 .orb { padding: 26px 20px; }
 #s13 .orb svg { width: 104px; height: 104px; }
 html.print [class*="mg"] { animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; }
+/* laser pointer: the cursor is a red dot with a glow while the deck is open; L brings the normal cursor back */
+html.laser, html.laser * { cursor: none !important; }
+#laser { position: fixed; left: 0; top: 0; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; pointer-events: none; z-index: 99999; opacity: 0; transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--s, 1)); transition: opacity .2s, transform .06s linear; background: radial-gradient(circle, #fff 0 12%, #ff2a1a 24%, rgba(255,42,26,.6) 52%, rgba(255,42,26,0) 72%); box-shadow: 0 0 22px 8px rgba(255,42,26,.45); }
+#laser.show { opacity: 1; }
+html:not(.laser) #laser, html.print #laser { display: none; }
 /* the 8-minute clock: grey until F starts it, yellow in the last minute, red when over */
 #clock { position: absolute; left: 40px; top: 24px; z-index: 6; padding: 4px 16px; border-radius: 999px; background: rgba(107,111,118,.85); color: #fff; font-weight: 800; font-size: 24px; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
 #clock.run { background: #0f1217; } #clock.last { background: #ffc533; color: #0f1217; } #clock.over { background: #ff4d2e; color: #fff; }
@@ -1031,5 +1036,16 @@ document.addEventListener('keydown', (e) => {
     try { document.documentElement.requestFullscreen(); } catch (err) { /* not allowed here */ }
   }
 });
+/* the laser pointer follows the mouse (not on touch screens); L switches it on and off, and the dot grows while a button is held */
+{
+  const root = document.documentElement, dot = document.createElement('div');
+  dot.id = 'laser'; document.body.appendChild(dot);
+  if (matchMedia('(pointer: fine)').matches) root.classList.add('laser');
+  document.addEventListener('mousemove', (e) => { dot.style.setProperty('--x', e.clientX + 'px'); dot.style.setProperty('--y', e.clientY + 'px'); dot.classList.add('show'); });
+  document.documentElement.addEventListener('mouseleave', () => dot.classList.remove('show'));
+  document.addEventListener('mousedown', () => dot.style.setProperty('--s', '1.7'));
+  document.addEventListener('mouseup', () => dot.style.setProperty('--s', '1'));
+  document.addEventListener('keydown', (e) => { if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) root.classList.toggle('laser'); });
+}
 go(Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1));
 </script>
