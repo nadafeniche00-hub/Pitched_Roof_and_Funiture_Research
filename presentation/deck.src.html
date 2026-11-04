@@ -313,7 +313,7 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 <!-- 8 product -->
 <section class="slide dark" data-step="4" id="s8">
-  <div class="tag">Research lab: the app</div>
+  <div class="tag">Method: the app</div>
   <h2 class="pop" style="font-size: 88px">To describe the rooms in four ways</h2>
   <div class="abs" style="left: 96px; top: 330px; display: flex; gap: 40px; align-items: flex-start">
     <div class="pop" style="--i:2"><img class="shot" src="{{IMG_app_bubbles}}" width="410"><p class="big" style="margin-top:24px">Bubbles</p></div>
@@ -351,7 +351,7 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 <!-- 9c realistic view: the walls of the technical plan, extruded, and two ways to render them -->
 <section class="slide dark" data-step="4" id="s9c">
-  <div class="tag">Research lab: Unreal Engine</div>
+  <div class="tag">Method: Unreal Engine</div>
   <h2 class="pop" style="font-size: 88px">To walk through and render a plan</h2>
   <div class="abs pop" style="--i:1; left: 96px; top: 212px; font-weight: 800; font-size: 32px; color: #9aa1ab">One scene, two renderers, both free. Revit is the licensed one.</div>
   <figure class="rfig pop" style="--i:2; position: absolute; left: 96px; top: 272px" data-tip="Walls from the technical plan|The walls are extruded from the same wall list as the technical plan: 36.5 cm outside, 11.5 cm inside, door openings where the plan has them. Their cut faces are black, as wall sections are on a drawing. Roof off, plain daylight, half-timbered facade as real geometry.">
@@ -399,7 +399,7 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 <!-- 10b pipeline: a model proposes, rules decide -->
 <section class="slide dark" data-step="4" id="s10b">
-  <div class="tag">Research lab: the pipeline</div>
+  <div class="tag">Method: the pipeline</div>
   <h2 class="pop" style="font-size: 88px; max-width: 1730px">To let a model propose and rules decide</h2>
   <svg class="abs" style="left: 0; top: 0; pointer-events: none" width="1920" height="1200" viewBox="0 0 1920 1200" aria-hidden="true">
     <path class="draw" style="--i:5" d="M620 560 H690 M676 540 L698 560 L676 580" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -434,6 +434,7 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 <!-- 10c what the checker found in our own app -->
 <section class="slide" data-step="4" id="s10c">
+  <div class="tag">Method: the rule checker</div>
   <h2 class="pop" style="font-size: 88px; max-width: 1730px">Rules based on the datasets</h2>
   <div class="abs" id="auditrows" style="left: 96px; top: 330px; width: 1730px; display: grid; gap: 26px">
     <div class="pop" style="--i:2" data-tip="Furniture inside walls|The rooms tile the footprint including its walls, and the outer wall (36.5 cm) lies inside it, so furniture stood in walls. Now everything is judged between the walls.">
@@ -595,7 +596,7 @@ html.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     <div class="card pop" style="--i:3; display:grid; grid-template-columns: 76px 610px 1fr; align-items:center; gap:24px; padding:8px 26px; height:86px"><i style="display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#0f1217;color:#fff;font-style:normal;font-weight:900;font-size:30px">2</i><b style="font-weight:900;font-size:29px;line-height:1.05;text-transform:uppercase">State of the question</b><span style="font-weight:700;font-size:25px;line-height:1.15">Flat-storey plans are generated at scale; no dataset holds plan, roof and furniture together.</span></div>
     <div class="card pop" style="--i:4; display:grid; grid-template-columns: 76px 610px 1fr; align-items:center; gap:24px; padding:8px 26px; height:86px"><i style="display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#0f1217;color:#fff;font-style:normal;font-weight:900;font-size:30px">3</i><b style="font-weight:900;font-size:29px;line-height:1.05;text-transform:uppercase">Literature review</b><span style="font-weight:700;font-size:25px;line-height:1.15">WoFlV area counting, Neufert, space syntax; plan datasets MSD, ResPlan, RPLAN and a 2026 reinforcement-learning paper.</span></div>
     <div class="card pop" style="--i:5; display:grid; grid-template-columns: 76px 610px 1fr; align-items:center; gap:24px; padding:8px 26px; height:86px"><i style="display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#0f1217;color:#fff;font-style:normal;font-weight:900;font-size:30px">4</i><b style="font-weight:900;font-size:29px;line-height:1.05;text-transform:uppercase">Research question and hypothesis</b><span style="font-weight:700;font-size:25px;line-height:1.15">Can the usable height of a roof storey be judged in seconds? Real roofs follow a few patterns that a tool can learn.</span></div>
-    <div class="card pop" style="--i:6; display:grid; grid-template-columns: 76px 610px 1fr; align-items:center; gap:24px; padding:8px 26px; height:86px"><i style="display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#0f1217;color:#fff;font-style:normal;font-weight:900;font-size:30px">5</i><b style="font-weight:900;font-size:29px;line-height:1.05;text-transform:uppercase">Method</b><span style="font-weight:700;font-size:25px;line-height:1.15">Rules as the judge, a plan generator, roofs from OpenStreetMap and LoD2, plans from MSD, Revit samples; the app is the lab.</span></div>
+    <div class="card pop" style="--i:6; display:grid; grid-template-columns: 76px 610px 1fr; align-items:center; gap:24px; padding:8px 26px; height:86px"><i style="display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#0f1217;color:#fff;font-style:normal;font-weight:900;font-size:30px">5</i><b style="font-weight:900;font-size:29px;line-height:1.05;text-transform:uppercase">Method</b><span style="font-weight:700;font-size:25px;line-height:1.15">Rules as the judge, a plan generator, roof and plan data, all run in the app, in Unreal and in the pipeline.</span></div>
     <div class="card pop" style="--i:7; display:grid; grid-template-columns: 76px 610px 1fr; align-items:center; gap:24px; padding:8px 26px; height:86px"><i style="display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#0f1217;color:#fff;font-style:normal;font-weight:900;font-size:30px">6</i><b style="font-weight:900;font-size:29px;line-height:1.05;text-transform:uppercase">Limitations</b><span style="font-weight:700;font-size:25px;line-height:1.15">Swiss flats, not attics; one pitched Revit sample; areas counted by rule, not measured on site.</span></div>
   </div>
   <div class="abs pop" style="--i:9; left: 96px; top: 930px; width: 1730px; display: grid; grid-template-columns: 1fr 1fr; gap: 30px">
