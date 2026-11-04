@@ -147,7 +147,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 
 <!-- 1 hook -->
 <section class="slide dark" data-step="0" id="s1">
-  <div class="tag">Usable Space</div>
+  <div class="tag">Usable Space · MID.Research · research plan · 4 Nov 2026</div>
   <h1 class="pop" style="--i:0; max-width: 1060px; font-size: 128px">How much of your attic can you really live in?</h1>
   <p class="big pop mute" style="--i:3; margin-top: 44px">A second opinion for every attic plan.</p>
   <svg class="abs" style="right: 60px; top: 190px" width="720" height="640" viewBox="0 0 720 640">
@@ -175,6 +175,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
 <section class="slide" data-step="1" id="s3">
   <div class="tag">Our research question</div>
   <h2 class="pop">Can we tell, in seconds, how much of a pitched roof is usable?</h2>
+  <div class="abs pop" style="--i:1; left: 96px; top: 452px; display: flex; gap: 22px; flex-wrap: wrap"><span class="chip" style="background:#0f1217;color:#fff; font-size:26px">Brief 1 · Can the roof storey be planned?</span><span class="chip" style="background:#ff4d2e;color:#fff; font-size:26px">Brief 2 · Does the furniture fit?</span></div>
   <div class="abs" style="left: 96px; top: 560px; width: 1730px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px">
     <div class="card orb pop" style="--i:3; padding: 44px 20px" data-tip="Guess|Real roofs follow a few patterns. A tool can learn them and judge a plan against them."><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg><b>Guess</b></div>
     <div class="card orb pop" style="--i:4; padding: 44px 20px" data-tip="Proof|Real roofs from open maps, then real furniture on the real floor."><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 12.5l3 3 6-7"/></svg><b>Proof</b></div>
@@ -509,7 +510,7 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
     <div class="card stat pop" style="--i:7"><b class="moss">60 m²</b><span>Büro 34 m² and Galerie 26 m² under the roof</span></div>
     <div class="card stat pop" style="--i:8"><b class="hot">10 of 56</b><span>real rooms below our minimums: a 1.9 m² tea kitchen, a 1.0 m wide bath</span></div>
   </div>
-  <div class="abs pop" style="--i:9; left: 96px; top: 950px; width: 1730px; padding: 22px 34px; background: #ffc533; color: #0f1217; font-weight: 800; font-size: 34px; line-height: 1.2">Of three Revit samples only this one has a pitched roof. It is loaded in our lab app as an example.</div>
+  <div class="abs pop" style="--i:9; left: 96px; top: 950px; width: 1730px; padding: 22px 34px; background: #ffc533; color: #0f1217; font-weight: 800; font-size: 34px; line-height: 1.2">The brief asks for a test against real examples: can our evaluation tell a storey that works from one that does not? Of three Revit samples only this one has a pitched roof.</div>
 </section>
 
 <section class="slide backup" data-step="4" id="s12">
@@ -572,24 +573,18 @@ img.shot { display: block; border: 4px solid #fff; box-shadow: 14px 14px 0 var(-
   <div class="abs pop" style="--i:8; left: 96px; top: 930px; width: 1730px; padding: 22px 34px; background: #ffc533; color: #0f1217; font-weight: 800; font-size: 34px; line-height: 1.2">The gap: no dataset holds plan, roof and furniture together. MSD and ResPlan have no heights. That is exactly what the bridge has to supply.</div>
 </section>
 
-<!-- 13c how the bridge gets built, and what is real today -->
+<!-- 13c the five outcomes the brief asks for, and where the project stands -->
 <section class="slide" data-step="6" id="s13c">
-  <div class="tag">The vision, step by step</div>
-  <h2 class="pop" style="font-size: 88px">What is built, what is next</h2>
-  <div class="abs" style="left: 96px; top: 330px; width: 1730px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 36px">
-    <div class="card stepc pop" style="--i:2"><b class="n">1</b><h3>One format</h3><span class="st design">design</span>
-      <p>Plans from MSD, ResPlan and the app in one tensor: rooms, walls, openings, plus a roof height channel and furniture channels.</p></div>
-    <div class="card stepc pop" style="--i:3"><b class="n">2</b><h3>Make the missing pairs</h3><span class="st design">design</span>
-      <p>The app already generates attic plans, furnishes them and scores them. The oracle labels each one: the roof and furniture data real plans lack.</p></div>
-    <div class="card stepc pop" style="--i:4"><b class="n">3</b><h3>Train small</h3><span class="st road">roadmap</span>
-      <p>First on real plans, then on attic pairs. The reward is our oracle, the recipe of the 2026 paper. On the team GPU, in a night the team agrees to.</p></div>
-    <div class="card stepc pop" style="--i:5"><b class="n">4</b><h3>Test on real attics</h3><span class="st road">roadmap</span>
-      <p>Held-out attic plans from office Revit models, judged by the oracle, against the same pipeline without weights. If it does not beat it, we say so.</p></div>
+  <div class="tag">The brief asks for five outcomes</div>
+  <h2 class="pop" style="font-size: 88px; max-width: 1730px">Where we stand against them</h2>
+  <div class="abs" style="left: 96px; top: 330px; width: 1730px; display: grid; gap: 20px">
+    <div class="card pop" style="--i:2; display:grid; grid-template-columns: 96px 600px 1fr; align-items:center; gap:26px; padding:14px 28px; height:112px"><i style="display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:#2f7d4f;color:#fff;font-style:normal;font-weight:900;font-size:46px">✓</i><b style="font-weight:900;font-size:33px;line-height:1.05;text-transform:uppercase">A research question and a documented method</b><span style="font-weight:700;font-size:27px;line-height:1.2">Can usable height, and whether the furniture fits, be judged by rules and data? Method and sources are written down.</span></div>
+    <div class="card pop" style="--i:3; display:grid; grid-template-columns: 96px 600px 1fr; align-items:center; gap:26px; padding:14px 28px; height:112px"><i style="display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:#2f7d4f;color:#fff;font-style:normal;font-weight:900;font-size:46px">✓</i><b style="font-weight:900;font-size:33px;line-height:1.05;text-transform:uppercase">A working prototype</b><span style="font-weight:700;font-size:27px;line-height:1.2">Our lab app: plan generator, furniture fit, rule checker, 3D, Revit export, Unreal walk-through.</span></div>
+    <div class="card pop" style="--i:4; display:grid; grid-template-columns: 96px 600px 1fr; align-items:center; gap:26px; padding:14px 28px; height:112px"><i style="display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:#ffc533;color:#0f1217;font-style:normal;font-weight:900;font-size:46px">◐</i><b style="font-weight:900;font-size:33px;line-height:1.05;text-transform:uppercase">A test against real examples</b><span style="font-weight:700;font-size:27px;line-height:1.2">127,908 real rooms, 16,744 real flats, one real attic from Revit. The rules found four bugs of our own. We need more real attics.</span></div>
+    <div class="card pop" style="--i:5; display:grid; grid-template-columns: 96px 600px 1fr; align-items:center; gap:26px; padding:14px 28px; height:112px"><i style="display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:#ffc533;color:#0f1217;font-style:normal;font-weight:900;font-size:46px">◐</i><b style="font-weight:900;font-size:33px;line-height:1.05;text-transform:uppercase">Findings and limitations</b><span style="font-weight:700;font-size:27px;line-height:1.2">Written down: Swiss flats, not attics; one pitched Revit sample; areas counted by rule, not measured on site.</span></div>
+    <div class="card pop" style="--i:6; display:grid; grid-template-columns: 96px 600px 1fr; align-items:center; gap:26px; padding:14px 28px; height:112px"><i style="display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:#ff4d2e;color:#fff;font-style:normal;font-weight:900;font-size:46px">→</i><b style="font-weight:900;font-size:33px;line-height:1.05;text-transform:uppercase">Models, plans, diagrams, presentation</b><span style="font-weight:700;font-size:27px;line-height:1.2">This talk. Next: the framework, one tensor format and the rule checker as the judge, tested on real attics.</span></div>
   </div>
-  <div class="abs pop" style="--i:7; left: 96px; top: 800px; width: 1730px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px">
-    <div class="card" style="padding: 22px 28px"><div class="tag" style="font-size:20px">Real today</div><p style="font-weight:700; font-size:27px; line-height:1.22">The oracle and its tests, the plan generator with real-flat starts, MSD read into 16,744 flats, a real Revit attic as an example, the Unreal walk-through, the data on roofs and furniture. The app is our lab.</p></div>
-    <div class="card" style="padding: 22px 28px; border-color:#ff4d2e; box-shadow: 14px 14px 0 #ff4d2e"><div class="tag" style="font-size:20px">Not yet</div><p style="font-weight:700; font-size:27px; line-height:1.22">Nothing is trained. No weights, no accuracy figures. The licences of the datasets are to be checked before any release.</p></div>
-  </div>
+  <div class="abs pop" style="--i:9; left: 96px; top: 1000px; width: 1730px; padding: 16px 30px; background: #ffc533; color: #0f1217; font-weight: 800; font-size: 30px; line-height: 1.2">Not yet: nothing is trained, no weights, no accuracy figures. Next milestone, 16 Dec: interim presentation.</div>
 </section>
 
 <!-- 14 ask -->
