@@ -1,0 +1,83 @@
+{
+ "summary": {
+  "model": "grounding-dino-tiny + sam2.1-hiera-tiny (cuda)",
+  "cases": 12,
+  "answered": 0,
+  "raw": {
+   "iou": null,
+   "pass": 0,
+   "count": 0,
+   "type": null
+  },
+  "app": {
+   "iou": null,
+   "pass": 0,
+   "count": 0,
+   "type": null
+  },
+  "meanMs": null,
+  "at": "2026-11-25T12:31:50.405Z"
+ },
+ "rows": [
+  {
+   "case": "case_01",
+   "rooms": 4,
+   "error": "fewer than two rooms found (0 boxes)"
+  },
+  {
+   "case": "case_02",
+   "rooms": 6,
+   "error": "fewer than two rooms found (0 boxes)"
+  },
+  {
+   "case": "case_03",
+   "rooms": 5,
+   "error": "fewer than two rooms found (0 boxes)"
+  },
+  {
+   "case": "case_04",
+   "rooms": 6,
+   "error": "fewer than two rooms found (1 boxes)"
+  },
+  {
+   "case": "case_05",
+   "rooms": 4,
+   "error": "fewer than two rooms found (0 boxes)"
+  },
+  {
+   "case": "case_06",
+   "rooms": 5,
+   "error": "fewer than two rooms found (1 boxes)"
+  },
+  {
+   "case": "case_07",
+   "rooms": 4,
+   "error": "fewer than two rooms found (0 boxes)"
+  },
+  {
+   "case": "case_08",
+   "rooms": 6,
+   "error": "fewer than two rooms found (0 boxes)"
+  },
+  {
+   "case": "case_09",
+   "rooms": 5,
+   "error": "fewer than two rooms found (0 boxes)"
+  },
+  {
+   "case": "case_10",
+   "rooms": 6,
+   "error": "fewer than two rooms found (0 boxes)"
+  },
+  {
+   "case": "case_11",
+   "rooms": 4,
+   "error": "fewer than two rooms found (0 boxes)"
+  },
+  {
+   "case": "case_12",
+   "rooms": 5,
+   "error": "fewer than two rooms found (0 boxes)"
+  }
+ ]
+}

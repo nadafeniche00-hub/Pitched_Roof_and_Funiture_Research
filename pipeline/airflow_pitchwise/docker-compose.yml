@@ -1,0 +1,63 @@
+# Apache Airflow for pitchWise, as its own stack. It touches no other stack.
+# Deploy in Portainer: local > Stacks > Add stack > Web editor, name it  nada-pitchwise , paste this file, Deploy.
+#
+# - Same image and supervisor as the nada-airflow-next stack of Real2Twin: own state volume, the web server restarts if it dies,
+#   DAGs paused when new. SQLite and one task at a time: fine for this project, not for production.
+# - DAGs and data live on the workspace volume of the Real2Twin lab, folder /workspace/pitchWise (upload through JupyterLab).
+#   Check the volume name in Portainer > Volumes, and that host port 8087 is free.
+# - The admin login is made on the first start and its password written to /opt/airflow/admin_password.txt inside the container
+#   (Portainer > Containers > nada-pitchwise > Console > cat /opt/airflow/admin_password.txt). Change it afterwards.
+#   Never paste it into a chat, a file of the repository or a screenshot.
+# - No GPU. Memory is capped because the server is shared: stop Airflow stacks you do not use.
+services:
+  airflow:
+    image: apache/airflow:2.10.5
+    container_name: nada-pitchwise
+    restart: unless-stopped
+    mem_limit: 3g
+    cpus: 2
+    environment:
+      - AIRFLOW__CORE__LOAD_EXAMPLES=false
+      - AIRFLOW__CORE__DAGS_FOLDER=/workspace/pitchWise/dags
+      - AIRFLOW__CORE__DEFAULT_TIMEZONE=Europe/Berlin
+      - AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=true
+      - AIRFLOW__WEBSERVER__EXPOSE_CONFIG=false
+      - AIRFLOW__WEBSERVER__WORKERS=2
+      - PITCHWISE_HOME=/workspace/pitchWise
+      - _PIP_ADDITIONAL_REQUIREMENTS=pyarrow
+    ports:
+      - "8087:8080"
+    volumes:
+      - ws:/workspace
+      - pitchwise-airflow-home:/opt/airflow
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+    command:
+      - bash
+      - -c
+      - |
+        airflow db migrate
+        if ! airflow users list 2>/dev/null | grep -q admin; then
+          PW=$$(python -c "import secrets; print(secrets.token_urlsafe(16))")
+          airflow users create --role Admin --username admin --password "$$PW" --firstname pitchwise --lastname admin --email admin@example.org
+          (umask 077; echo "$$PW" > /opt/airflow/admin_password.txt)
+          echo "first start: admin login created, password in /opt/airflow/admin_password.txt"
+        fi
+        airflow scheduler &
+        S=$$!
+        airflow triggerer &
+        T=$$!
+        ( while true; do airflow webserver --port 8080; echo "web server exited, restarting in 5 s"; sleep 5; done ) &
+        wait -n $$S $$T
+        echo "scheduler or triggerer stopped: exiting so that docker restarts the container"
+        exit 1
+
+volumes:
+  ws:
+    external: true
+    name: nada-r2t_r2t-workspace
+  pitchwise-airflow-home:
