@@ -18,6 +18,7 @@ import { scrapeUrl } from './scrape.js';
 import { guessType } from '../shared/furnitureTypes.js';
 import { aiStatus, briefFromText, planFromSketch, roofFromPhoto } from './ai.js';
 import { devOnly } from './devOnly.js';
+import { runPitchWise, runFixed } from './pitchwise.js';
 
 const app = express();
 app.use(cors());
@@ -109,6 +110,13 @@ app.post('/api/ai/brief', async (req, res) => {
   const text = String(req.body?.text || '').slice(0, 1500);
   if (!text.trim()) return res.status(400).json({ error: 'Describe the flat first, for example: 2 bedrooms, a bath next to them, a study of 6 m2.' });
   res.json(await briefFromText(text));
+});
+
+// pitchWise, the agent: a request and the roof in, the engine's layouts, the steps taken and the model's explanation out
+app.post('/api/pitchwise', async (req, res) => {
+  const text = String(req.body?.text || '').slice(0, 1500);
+  if (!text.trim()) return res.status(400).json({ error: 'Say which rooms you want under the roof.' });
+  try { res.json(req.body?.quick ? runFixed(text, req.body?.room, { note: 'Quick layout: no language model was asked.' }) : await runPitchWise(text, req.body?.room)); } catch (e) { console.error(e); res.status(500).json({ error: e.message || 'pitchWise failed' }); }
 });
 
 const clean = (b) => ({ name: String(b.name || 'Untitled').slice(0, 80), room: sanitizeRoom(b.room), items: sanitizeItems(b.items), site: sanitizeSite(b.site), lph: sanitizeLph(b.lph) });

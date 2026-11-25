@@ -3,6 +3,7 @@
 // Plain extrusions, so the model stays honest; names carry the material (timber, plinth, window_frame, sill, shutter) for the Blender and Unreal import.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { meshHeight } from '@shared/roofMesh.js';
 
 const POST = 0.14, RAIL = 0.13, DEPTH = 0.07; // timber: 14 x 7 cm posts, 13 cm rails, standing 7 cm proud of the plaster
 export const LOWER_WINDOW = { w: 1.1, h: 1.3, at: [0.28, 0.72] }; // the windows of the storey below: width, height, positions as shares of the width
@@ -28,8 +29,11 @@ const merge = (list) => { const l = list.filter(Boolean); return l.length ? merg
  * @returns {{ timber, plinth, frames, sills, shutters }} BufferGeometries in world space (y = 0 is the attic floor), or null where empty
  */
 export function facade(room, { T, STOREY, ROOF_T }) {
-  const W = room.width, D = room.depth, tp = Math.tan((room.pitch * Math.PI) / 180), cp = Math.cos((room.pitch * Math.PI) / 180);
-  const topAt = (x) => Math.min(room.kneeWall + tp * Math.min(x, W - x), room.maxHeight) + ROOF_T / cp; // outer roof surface over the gable plane
+  const W = room.width, D = room.depth, tp = Math.tan((room.pitch * Math.PI) / 180), custom = room.roof || null;
+  // the roof plane as in the shell: the sculpted roof mesh when there is one (it overrides the pitch), else the pitch; the facade follows whichever is there
+  const clamp = (v, hi) => Math.min(hi, Math.max(0, v));
+  const base = (x, y) => Math.min(room.maxHeight, custom ? meshHeight(custom, clamp(x, W), clamp(y, D)) : room.kneeWall + tp * Math.min(clamp(x, W), W - clamp(x, W)));
+  const topAt = (x, y) => base(x, y) + ROOF_T * Math.hypot(1, (base(x + 0.05, y) - base(x - 0.05, y)) / 0.1, (base(x, y + 0.05) - base(x, y - 0.05)) / 0.1); // outer roof surface over the plane of a wall
   const timber = [], frames = [], sills = [], shutters = [];
   const faces = [
     { n: [0, 0, -1], pt: (s, y) => [s, y, -T], s0: -T, s1: W + T, gable: 'N' },
@@ -40,7 +44,7 @@ export function facade(room, { T, STOREY, ROOF_T }) {
   const wy = -STOREY / 2 + 0.1, wTop = wy + LOWER_WINDOW.h / 2, wBot = wy - LOWER_WINDOW.h / 2; // the window openings of the storey below
 
   for (const f of faces) {
-    const { n, pt } = f, b = (s0, y0, s1, y1, w = RAIL, d = DEPTH) => timber.push(beam(pt(s0, y0), pt(s1, y1), n, w, d));
+    const { n, pt } = f, gy = f.gable === 'S' ? D : 0, topG = (x) => topAt(x, gy), edgeX = n[0] < 0 ? 0 : W, b = (s0, y0, s1, y1, w = RAIL, d = DEPTH) => timber.push(beam(pt(s0, y0), pt(s1, y1), n, w, d));
     const yTop = -0.12, yBase = -STOREY + 0.55, wins = f.gable ? LOWER_WINDOW.at.map((k) => W * k) : [];
     // ---- storey below: plate, rails, posts, braces
     b(f.s0 + 0.05, yBase, f.s1 - 0.05, yBase); b(f.s0 + 0.05, yTop, f.s1 - 0.05, yTop);
@@ -69,7 +73,8 @@ export function facade(room, { T, STOREY, ROOF_T }) {
 
     // ---- the knee wall of the attic on the long sides: base rail, a rail under the eaves, a post every 1.5 m
     if (!f.gable) {
-      const yK = Math.max(0.55, topAt(-T) - 0.12), k = Math.max(1, Math.ceil((f.s1 - f.s0) / 1.5));
+      let low = Infinity; for (let z = 0; z <= D + 1e-6; z += 0.25) low = Math.min(low, topAt(edgeX, z));
+      const yK = Math.max(0.55, low - 0.12), k = Math.max(1, Math.ceil((f.s1 - f.s0) / 1.5));
       b(f.s0 + 0.05, 0.06, f.s1 - 0.05, 0.06); b(f.s0 + 0.05, yK, f.s1 - 0.05, yK, 0.1);
       for (let j = 0; j <= k; j++) { const p = f.s0 + 0.07 + ((f.s1 - f.s0 - 0.14) * j) / k; b(p, 0.06, p, yK, POST); }
     }
@@ -78,14 +83,17 @@ export function facade(room, { T, STOREY, ROOF_T }) {
     if (f.gable) {
       const gw = (room.windows || []).filter((o) => o.wall === f.gable).map((o) => [o.pos - o.width / 2 - 0.08, o.pos + o.width / 2 + 0.08]);
       const free = (s) => !gw.some(([a, c]) => s > a && s < c);
-      const span = (y) => { let lo = null, hi = null; for (let s = f.s0; s <= f.s1 + 1e-6; s += 0.04) if (topAt(s) - 0.14 >= y) { if (lo === null) lo = s; hi = s; } return lo === null ? null : [lo + 0.05, hi - 0.05]; };
+      const span = (y) => { let lo = null, hi = null; for (let s = f.s0; s <= f.s1 + 1e-6; s += 0.04) if (topG(s) - 0.14 >= y) { if (lo === null) lo = s; hi = s; } return lo === null ? null : [lo + 0.05, hi - 0.05]; };
       for (const y of [0.06, 0.95, 1.85]) { const sp = span(y); if (sp && sp[1] - sp[0] > 0.3) b(sp[0], y, sp[1], y, y < 0.1 ? RAIL : 0.1); }
       const xs = new Set([f.s0 + 0.07, f.s1 - 0.07, W / 2, ...gw.flat().map((v) => +v.toFixed(2))]);
-      for (const s of xs) { if (s < f.s0 + 0.05 || s > f.s1 - 0.05) continue; if (!free(s) && s !== f.s0 + 0.07 && s !== f.s1 - 0.07) continue; const top = topAt(s) - 0.12; if (top > 0.2) b(s, 0.06, s, top, POST); }
-      for (const [s, dir] of [[f.s0 + 0.07, 1], [f.s1 - 0.07, -1]]) { const s2 = s + dir * 1.05, y2 = Math.min(1.25, topAt(s2) - 0.2); if (y2 > 0.5 && free(s2)) b(s, 0.06, s2, y2, 0.1); }
-      for (const sgn of [-1, 1]) { // the bargeboard (Ortbrett) over each rafter edge
+      for (const s of xs) { if (s < f.s0 + 0.05 || s > f.s1 - 0.05) continue; if (!free(s) && s !== f.s0 + 0.07 && s !== f.s1 - 0.07) continue; const top = topG(s) - 0.12; if (top > 0.2) b(s, 0.06, s, top, POST); }
+      for (const [s, dir] of [[f.s0 + 0.07, 1], [f.s1 - 0.07, -1]]) { const s2 = s + dir * 1.05, y2 = Math.min(1.25, topG(s2) - 0.2); if (y2 > 0.5 && free(s2)) b(s, 0.06, s2, y2, 0.1); }
+      if (custom) { // the bargeboard follows the sculpted outline of the gable
+        let prev = null;
+        for (let t = f.s0 - 0.04; t <= f.s1 + 0.04 + 1e-6; t += 0.2) { const cur = [t, topG(t) - 0.1]; if (prev) timber.push(beam(pt(...prev), pt(...cur), n, 0.22, 0.09)); prev = cur; }
+      } else for (const sgn of [-1, 1]) { // the bargeboard (Ortbrett) over each rafter edge
         const sA = sgn < 0 ? f.s0 - 0.04 : f.s1 + 0.04, sB = W / 2;
-        timber.push(beam(pt(sA, topAt(sA) - 0.1), pt(sB, topAt(sB) - 0.1), n, 0.22, 0.09));
+        timber.push(beam(pt(sA, topG(sA) - 0.1), pt(sB, topG(sB) - 0.1), n, 0.22, 0.09));
       }
     }
   }

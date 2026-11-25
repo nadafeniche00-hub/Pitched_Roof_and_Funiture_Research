@@ -23,7 +23,8 @@ async function call(path, body, { timeout = 60000, method = 'POST' } = {}) {
     return await r.json();
   } finally { clearTimeout(timer); }
 }
-const chat = async (messages, model, timeout) => (await call('/chat/completions', { model, messages, temperature: 0.1, stream: false }, { timeout })).choices?.[0]?.message?.content || '';
+export const modelName = () => cfg().model;
+export const chat = async (messages, model, timeout) =>(await call('/chat/completions', { model, messages, temperature: 0.1, stream: false }, { timeout })).choices?.[0]?.message?.content || '';
 const jsonIn = (text) => { const m = String(text).match(/\{[\s\S]*\}/); if (!m) throw new Error('the model did not answer with JSON'); return JSON.parse(m[0]); };
 
 // CLIP, if a clip service runs (pipeline/services/clip_service.py): fast zero-shot naming of a roof photo, much quicker than asking the chat model
@@ -42,13 +43,42 @@ async function clipRoof(dataUrl) {
   return { pattern: ranked[0].id, pitch: null, confidence: ranked[0].p, scores: ranked.slice(0, 3), reason: ranked.slice(0, 3).map((q) => q.id + ' ' + Math.round(q.p * 100) + ' %').join(', '), model: 'CLIP ' + j.model.split('/').pop() + ' (' + j.device + ')', ms: Date.now() - t0 };
 }
 
+// Grounding DINO + SAM 2 on the GX10 (pipeline/services/plan_segment_service.py): the rooms of a plan picture as pixel boxes. Used for a plan picture only when no language model is set.
+const segUrl = () => (process.env.SEGMENT_URL || 'http://127.0.0.1:5002').replace(/\/+$/, '');
+async function segUp() { try { const r = await fetch(segUrl() + '/health', { signal: AbortSignal.timeout(1200) }); return r.ok ? await r.json() : null; } catch { return null; } }
+const LABEL_TYPES = [['bedroom', /bed|schlaf/i], ['living', /living|wohn/i], ['kitchen', /kitchen|k(ü|ue)che/i], ['bath', /bath|bad/i]];
+
+/** Room boxes in pixels -> the plan JSON of the app (metres, the footprint of the roof storey; the app stretches it the same way). */
+export function planFromBoxes(seg, room) {
+  const rooms = (seg.rooms || []).filter((r) => Array.isArray(r.box) && r.box.every(Number.isFinite) && r.box[2] > r.box[0] && r.box[3] > r.box[1]);
+  if (rooms.length < 2) return null;
+  const x0 = Math.min(...rooms.map((r) => r.box[0])), y0 = Math.min(...rooms.map((r) => r.box[1]));
+  const x1 = Math.max(...rooms.map((r) => r.box[2])), y1 = Math.max(...rooms.map((r) => r.box[3]));
+  const W = room?.width || 9, D = room?.depth || 7.5, sx = W / (x1 - x0), sy = D / (y1 - y0);
+  const r2 = (v) => +v.toFixed(2);
+  return { version: 1, footprint: { w: W, d: D }, rooms: rooms.map((r, i) => {
+    const type = (LABEL_TYPES.find(([, re]) => re.test(r.label)) || [])[0];
+    return { id: `r${i + 1}`, ...(type ? { type } : {}), x: r2((r.box[0] - x0) * sx), y: r2((r.box[1] - y0) * sy), w: r2((r.box[2] - r.box[0]) * sx), d: r2((r.box[3] - r.box[1]) * sy) };
+  }) };
+}
+
+async function segmentSketch(dataUrl, room) {
+  if (!(await segUp())) return null;
+  const t0 = Date.now(), r = await fetch(segUrl() + '/segment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: dataUrl }), signal: AbortSignal.timeout(120000) });
+  if (!r.ok) return null;
+  const seg = await r.json(), plan = planFromBoxes(seg, room ? sanitizeRoom(room) : null);
+  if (!plan) return null;
+  const check = checkSketchPlan(plan, { room: room ? sanitizeRoom(room) : undefined });
+  return { plan, engine: 'segmentation', model: 'Grounding DINO + SAM 2.1', ms: Date.now() - t0, check: { ok: check.ok, rounds: 0, history: [], findings: check.findings } };
+}
+
 export async function aiStatus() {
-  const clip = await clipUp();
-  if (!configured()) return { llm: false, clip: !!clip, hint: 'Set LLM_URL, LLM_API_KEY and LLM_MODEL in server/.env to use the language model. The built-in rules read the brief meanwhile.' };
+  const clip = await clipUp(), segment = !!(await segUp());
+  if (!configured()) return { llm: false, clip: !!clip, segment, hint: 'Set LLM_URL, LLM_API_KEY and LLM_MODEL in server/.env to use the language model. The built-in rules read the brief meanwhile.' };
   try {
     const list = await call('/models', null, { method: 'GET', timeout: 6000 });
     const ids = (list.data || []).map((m) => m.id);
-    return { llm: true, clip: !!clip, model: cfg().model, vision: cfg().vision, served: ids.slice(0, 20), modelFound: ids.length ? ids.includes(cfg().model) : null };
+    return { llm: true, clip: !!clip, segment, model: cfg().model, vision: cfg().vision, served: ids.slice(0, 20), modelFound: ids.length ? ids.includes(cfg().model) : null };
   } catch (e) { return { llm: false, clip: !!clip, error: e.message, hint: 'The model server did not answer; the built-in rules read the brief meanwhile.' }; }
 }
 
@@ -87,6 +117,9 @@ const badAnswer = { ok: false, findings: [{ code: 'format', severity: 'error', m
 
 /** @param opts { rounds: repair rounds (default AI_REPAIR_ROUNDS or 2), room: the roof storey, for the headroom findings } */
 export async function planFromSketch(dataUrl, opts = {}) {
+  if (!configured()) { // no language model: the segmentation models are the fallback, when they run. They are not first: on the 12 drawn plans they read none (server/eval/results_segment.json)
+    if (/^data:image\/(png|jpe?g|webp);base64,/.test(dataUrl || '')) { const seg = await segmentSketch(dataUrl, opts.room).catch(() => null); if (seg) return seg; }
+  }
   if (!configured()) throw Object.assign(new Error('Sketch reading needs the model server: set LLM_URL, LLM_API_KEY and a vision model in LLM_VISION_MODEL (server/.env).'), { status: 501 });
   if (!/^data:image\/(png|jpe?g|webp);base64,/.test(dataUrl || '')) throw Object.assign(new Error('Send a PNG, JPEG or WebP image.'), { status: 400 });
   const t0 = Date.now(), max = repairRounds(opts.rounds);

@@ -28,7 +28,7 @@ export function RevitStep() {
     const t = setInterval(ask, 3000);
     return () => { on = false; clearInterval(t); };
   }, []);
-  const drawing = useMemo(() => techPrimitives(room, layout, items, { project: 'Usable Space' }), [room, layout, items]);
+  const drawing = useMemo(() => techPrimitives(room, layout, items, { project: 'pitchWise' }), [room, layout, items]);
   const svg = useMemo(() => toSheetSvg(drawing), [drawing]);
   const stamp = new Date().toISOString().slice(0, 10);
   const send = async () => {

@@ -14,7 +14,7 @@ export default function PlanExport() {
   const room = useSelector((s) => s.room);
   const items = useSelector((s) => s.items);
   const layout = useSelector((s) => s.layout.plan);
-  const name = useSelector((s) => s.projects?.currentName) || 'Usable Space';
+  const name = useSelector((s) => s.projects?.currentName) || 'pitchWise';
   const drawing = useMemo(() => techPrimitives(room, layout, items, { project: name }), [room, layout, items, name]);
   const svg = useMemo(() => toSheetSvg(drawing), [drawing]);
   const stamp = new Date().toISOString().slice(0, 10);

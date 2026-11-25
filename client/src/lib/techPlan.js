@@ -166,7 +166,7 @@ export function techPrimitives(room, layout, items, meta = {}) {
   const box = (x, y, w, h) => { line('RAHMEN', [x, y], [x + w, y]); line('RAHMEN', [x + w, y], [x + w, y + h]); line('RAHMEN', [x + w, y + h], [x, y + h]); line('RAHMEN', [x, y + h], [x, y]); };
   box(bx, by, bw, bh); line('RAHMEN', [bx, by + 0.7], [bx + bw, by + 0.7]); line('RAHMEN', [bx + 5.4, by + 0.7], [bx + 5.4, by + bh]);
   text('RAHMEN', [bx + 0.15, by + 0.5], 0.3, meta.title || 'Dachgeschoss, Grundriss', 'l');
-  text('RAHMEN', [bx + 0.15, by + 1.1], 0.14, `Projekt: ${meta.project || 'Usable Space'}`, 'l');
+  text('RAHMEN', [bx + 0.15, by + 1.1], 0.14, `Projekt: ${meta.project || 'pitchWise'}`, 'l');
   text('RAHMEN', [bx + 0.15, by + 1.45], 0.14, `Breite x Tiefe: ${num(W)} x ${num(D)} m, Kniestock ${num(room.kneeWall)} m, Neigung ${room.pitch} Grad`, 'l');
   text('RAHMEN', [bx + 0.15, by + 1.8], 0.14, 'Wohnflaeche nach WoFlV: 100 % ab 2,00 m, 50 % von 1,00 bis 2,00 m', 'l');
   text('RAHMEN', [bx + 5.55, by + 1.1], 0.14, 'Massstab 1:50', 'l');

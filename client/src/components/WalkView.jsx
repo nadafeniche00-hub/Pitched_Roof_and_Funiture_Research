@@ -15,7 +15,7 @@ import { demoJson } from '../lib/revitExport.js';
 import { Icon } from './Icon.jsx';
 import Pop from './Pop.jsx';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
-import { partInfo, LAYERS } from '../lib/partInfo.js';
+import { partInfo } from '../lib/partInfo.js';
 import { fmtMm } from '@shared/roofTemplates.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -159,26 +159,8 @@ export default function WalkView() {
     window.addEventListener('mouseup', up);
     window.addEventListener('mousemove', onMove);
     document.addEventListener('pointerlockchange', onLock);
-    // game-style hover: data at the cursor, and an exploded view of the layers behind the thing under it
-    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), xr = new THREE.Group();
-    scene.add(xr);
-    const X = { k: 0, target: 0, kind: null, tipAt: 0 };
-    const clearX = () => { while (xr.children.length) { const c = xr.children.pop(); c.geometry?.dispose(); c.material?.dispose?.(); } };
-    const showX = (kind, point, normal) => {
-      if (X.kind === kind && xr.children.length) { xr.position.copy(point).addScaledVector(normal, 0.45); return; }
-      clearX(); X.kind = kind; X.k = 0;
-      const L = LAYERS[kind]; if (!L) return;
-      L.forEach((l, i) => {
-        const th = 0.02 + Math.sqrt(l.mm) / 650;
-        const slab = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, th), new THREE.MeshBasicMaterial({ color: l.color, transparent: true, opacity: 0.94, depthTest: false }));
-        slab.renderOrder = 20 + i; slab.userData.i = i;
-        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(slab.geometry), new THREE.LineBasicMaterial({ color: 0x14161c, depthTest: false }));
-        edge.renderOrder = 40; slab.add(edge);
-        xr.add(slab);
-      });
-      xr.position.copy(point).addScaledVector(normal, 0.45);
-      xr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
-    };
+    // game-style hover: data at the cursor
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), X = { tipAt: 0 };
     const hover = (e) => {
       if (S.locked || S.drag) return;
       const now = performance.now(); if (now - X.tipAt < 50) return; X.tipAt = now;
@@ -187,22 +169,15 @@ export default function WalkView() {
       ray.setFromCamera(ndc, camera);
       const hit = ray.intersectObjects(T.current.content.children, true).find((h) => h.object.userData.part);
       const tip = tipRef.current;
-      if (!hit || !tip) { X.target = 0; if (tip) tip.style.display = 'none'; return; }
+      if (!hit || !tip) { if (tip) tip.style.display = 'none'; return; }
       const part = hit.object.userData.part, d = dataRef.current;
       const info = partInfo(part, hit, d);
       tip.style.display = 'block';
       tip.style.transform = `translate(${Math.min(e.clientX - r.left + 18, r.width - 270)}px, ${Math.min(e.clientY - r.top + 16, r.height - 40 - (info.layers ? 22 * info.layers.length : 0) - 24 * info.rows.length)}px)`;
       tip.innerHTML = `<b>${info.title}</b>${info.rows.map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join('')}${info.layers ? `<p>Layers, outside to inside (${info.layersNote || 'typical build-up'})</p>${info.layers.map((l) => `<div class="ly"><i style="background:#${l.color.toString(16).padStart(6, '0')}"></i>${l.name}<em>${fmtMm(l.mm)}</em></div>`).join('')}` : ''}`;
-      const kind = info.explode;
-      if (kind && hit.face) {
-        const nrm = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
-        if (nrm.dot(ray.ray.direction) > 0) nrm.negate(); // facing the viewer
-        showX(kind, hit.point, nrm); X.target = 1;
-      } else X.target = 0;
     };
     canvas.addEventListener('pointermove', hover);
-    canvas.addEventListener('pointerleave', () => { X.target = 0; if (tipRef.current) tipRef.current.style.display = 'none'; });
-    T.current.explode = () => { X.k += (X.target - X.k) * 0.14; xr.visible = X.k > 0.01; const sp = 0.115; xr.children.forEach((c) => { c.position.z = (c.userData.i - (xr.children.length - 1) / 2) * sp * X.k; }); };
+    canvas.addEventListener('pointerleave', () => { if (tipRef.current) tipRef.current.style.display = 'none'; });
     canvas.addEventListener('keydown', kd);
     window.addEventListener('keyup', ku);
     canvas.addEventListener('wheel', (e) => { if (S.outside) { e.preventDefault(); S.zoom = Math.max(0.45, Math.min(2.2, S.zoom * (1 + e.deltaY * 0.001))); } }, { passive: false });
@@ -255,7 +230,6 @@ export default function WalkView() {
         if (hudBox.current) hudBox.current.dataset.mode = S.outside ? 'out' : 'in';
         hud.current.textContent = S.outside ? 'exterior' : r ? `${r.id === 'hall' ? 'Stair hall' : r.type + ' · ' + r.id}  ·  ${r.counted.toFixed(1)} m² usable` : 'roof storey';
       }
-      t.explode?.();
       composer.render();
     };
     const loop = (now) => {

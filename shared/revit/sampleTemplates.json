@@ -1,0 +1,301 @@
+[
+ {
+  "id": "revit-bim-projekt-golden-nugget-architektur-und-ingenieurbau-gn-og-5-ok-ffb",
+  "name": "Revit sample: BIM_Projekt_Golden_Nugget-Architektur_und_Ingenieurbau, GN_OG 5_OK FFB",
+  "note": "Read from BIM_Projekt_Golden_Nugget-Architektur_und_Ingenieurbau.rvt by Revit's API: 3 rooms, roof 12.6°, knee wall 2.36 m. The sizes are the real ones of the sample. The app limits a room to 12 x 9.83 m (the sample: 17.55 x 9.83 m), so the example is cut to that.",
+  "source": "BIM_Projekt_Golden_Nugget-Architektur_und_Ingenieurbau.rvt",
+  "room": {
+   "width": 17.55,
+   "depth": 9.83,
+   "kneeWall": 2.36,
+   "pitch": 12.6,
+   "maxHeight": 4.62,
+   "stair": {
+    "x": 5.03,
+    "y": 0.33,
+    "w": 1.83,
+    "d": 4.92
+   },
+   "windows": [
+    {
+     "wall": "S",
+     "pos": 9.36,
+     "width": 2.48
+    },
+    {
+     "wall": "S",
+     "pos": 4.89,
+     "width": 3
+    }
+   ]
+  },
+  "brief": {
+   "rooms": [
+    {
+     "id": "kitchen0",
+     "type": "kitchen",
+     "area": 8
+    },
+    {
+     "id": "living1",
+     "type": "living",
+     "area": 35.2
+    }
+   ],
+   "links": []
+  },
+  "rooms": [
+   {
+    "name": "Küche",
+    "type": "kitchen",
+    "area": 7.97,
+    "polygon": [
+     [
+      6.15,
+      1.31
+     ],
+     [
+      6.03,
+      5.25
+     ],
+     [
+      6.86,
+      5.4
+     ],
+     [
+      6.9,
+      5.19
+     ],
+     [
+      7.62,
+      5.52
+     ],
+     [
+      8.94,
+      2.58
+     ]
+    ]
+   },
+   {
+    "name": "Wohnen/Essen",
+    "type": "living",
+    "area": 35.24,
+    "polygon": [
+     [
+      10.62,
+      9.7
+     ],
+     [
+      12.94,
+      4.39
+     ],
+     [
+      8.94,
+      2.58
+     ],
+     [
+      7.69,
+      5.38
+     ],
+     [
+      7.62,
+      5.52
+     ],
+     [
+      7.34,
+      6.15
+     ],
+     [
+      6.78,
+      5.89
+     ],
+     [
+      6.86,
+      5.4
+     ],
+     [
+      6.03,
+      5.25
+     ],
+     [
+      5.03,
+      5.22
+     ],
+     [
+      4.91,
+      9.25
+     ],
+     [
+      6.21,
+      9.34
+     ],
+     [
+      6.24,
+      8.87
+     ],
+     [
+      7.99,
+      8.98
+     ],
+     [
+      7.96,
+      9.46
+     ],
+     [
+      7.96,
+      9.53
+     ]
+    ]
+   },
+   {
+    "name": "Dachterrasse",
+    "type": null,
+    "area": 21.82,
+    "polygon": [
+     [
+      4.58,
+      9.43
+     ],
+     [
+      4.83,
+      0.93
+     ],
+     [
+      4.75,
+      0.89
+     ],
+     [
+      2.92,
+      0.15
+     ],
+     [
+      2.43,
+      1.23
+     ],
+     [
+      2.32,
+      1.47
+     ],
+     [
+      2.09,
+      9.16
+     ],
+     [
+      2.09,
+      9.25
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "revit-bim-projekt-golden-nugget-architektur-und-ingenieurbau-hg-og-1-ok-ffb",
+  "name": "Revit sample: BIM_Projekt_Golden_Nugget-Architektur_und_Ingenieurbau, HG_OG 1_OK FFB",
+  "note": "Read from BIM_Projekt_Golden_Nugget-Architektur_und_Ingenieurbau.rvt by Revit's API: 2 rooms, roof 47.6°, knee wall 0 m. The sizes are the real ones of the sample. The app limits a room to 8.14 x 14 m (the sample: 8.14 x 18.6 m), so the example is cut to that.",
+  "source": "BIM_Projekt_Golden_Nugget-Architektur_und_Ingenieurbau.rvt",
+  "room": {
+   "width": 8.14,
+   "depth": 18.6,
+   "kneeWall": 0,
+   "pitch": 47.6,
+   "maxHeight": 4.76,
+   "stair": {
+    "x": 3.91,
+    "y": 2.82,
+    "w": 2.67,
+    "d": 3.63
+   },
+   "windows": [
+    {
+     "wall": "N",
+     "pos": 2.38,
+     "width": 2.92
+    },
+    {
+     "wall": "S",
+     "pos": 2.94,
+     "width": 0.6
+    },
+    {
+     "wall": "S",
+     "pos": 4.79,
+     "width": 0.6
+    }
+   ]
+  },
+  "brief": {
+   "rooms": [
+    {
+     "id": "study0",
+     "type": "study",
+     "area": 34.2
+    }
+   ],
+   "links": []
+  },
+  "rooms": [
+   {
+    "name": "Galerie",
+    "type": null,
+    "area": 25.94,
+    "polygon": [
+     [
+      3.66,
+      6.7
+     ],
+     [
+      3.66,
+      1.48
+     ],
+     [
+      2.48,
+      1.52
+     ],
+     [
+      2.48,
+      11.7
+     ],
+     [
+      6.5,
+      11.58
+     ],
+     [
+      6.5,
+      6.7
+     ]
+    ]
+   },
+   {
+    "name": "Büro 1-d",
+    "type": "study",
+    "area": 34.24,
+    "polygon": [
+     [
+      2.48,
+      11.7
+     ],
+     [
+      1.25,
+      11.74
+     ],
+     [
+      1.25,
+      18.25
+     ],
+     [
+      6.5,
+      18.12
+     ],
+     [
+      6.5,
+      18.06
+     ],
+     [
+      6.5,
+      11.58
+     ]
+    ]
+   }
+  ]
+ }
+]

@@ -1,3 +1,4 @@
+import { Wordmark } from './Wordmark.jsx';
 import { useDispatch, useSelector } from 'react-redux';
 import { loadScenario } from '../store/actions.js';
 import { uiActions } from '../store/uiSlice.js';
@@ -25,8 +26,10 @@ export default function Toolbar() {
   return (
     <header className="toolbar">
       <div className="brand">
-        <h1>Usable Space</h1>
+        <h1><Wordmark /></h1>
       </div>
+
+      {view !== 'guided' && <IconBtn icon="wand" className="primary" label="Back to the simple step-by-step mode" cap="Simple mode" onClick={() => dispatch(uiActions.setView('guided'))} />}
 
       <nav className="tabs icontabs" aria-label="Views">
         {['guided', 'planner', 'library', 'ifc', 'lph5', 'knowledge'].map((v) => (

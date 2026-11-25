@@ -4,7 +4,7 @@ import { loadScenario } from './actions.js';
 const slice = createSlice({
   name: 'ui',
   initialState: {
-    view: 'guided', // guided | planner | library | ifc | lph5 | knowledge
+    view: 'pitchwise', // guided | pitchwise | planner | library | ifc | lph5 | knowledge
     guidedStep: 0, // 0 describe | 1 technical plan | 2 3D | 3 Revit | 4 Unreal (the guided view)
     centerTab: 'plan', // plan | 3d | section | site (workspace in the planner view)
     lang: 'en', // en | de

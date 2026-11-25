@@ -14,6 +14,7 @@ import BubbleEditor, { linksFrom, ringPositions } from './BubbleEditor.jsx';
 import PuzzleEditor, { initialPieces } from './PuzzleEditor.jsx';
 import { Plan } from './PlanBuilder.jsx';
 import { askBrief, askSketch } from './AiAssist.jsx';
+import { Wordmark } from './Wordmark.jsx';
 import { PlanStep, ModelStep, RevitStep, UnrealStep } from './GuidedSteps.jsx';
 
 // The guided view: one step per screen, sized to the window (no scrolling), and a bar at the bottom that says what the next step is.
@@ -34,6 +35,18 @@ const MODES = [
 ];
 
 const EXAMPLES = ['2 bedrooms, a bath next to them and a study of 6 m²', 'Wohnzimmer 20 m², Küche, Bad und ein Schlafzimmer', "a kid's room, a bedroom, a kitchen and a bath"];
+
+/** The best generated layout for a brief, as puzzle pieces: the rooms that fit the roof, each with its place. `left` are the rooms that had to be left out. */
+function layoutPieces(room, brief, seed) {
+  const best = generatePlans(room, sanitizeBrief(brief), { seed })[0];
+  if (!best) return null;
+  const keep = new Set(best.rooms.map((r) => r.id));
+  return {
+    brief: { ...brief, rooms: brief.rooms.filter((r) => keep.has(r.id)), links: (brief.links || []).filter((l) => keep.has(l[0]) && keep.has(l[1])) },
+    left: brief.rooms.filter((r) => !keep.has(r.id)),
+    pieces: Object.fromEntries(best.rooms.filter((r) => r.id !== 'hall').map((r) => [r.id, { w: +(r.rect[2] - r.rect[0]).toFixed(2), d: +(r.rect[3] - r.rect[1]).toFixed(2), x: +r.rect[0].toFixed(2), y: +r.rect[1].toFixed(2), area: brief.rooms.find((q) => q.id === r.id)?.area }])),
+  };
+}
 
 /** Everything step 1 knows: how the rooms are described, the layouts made from it, and the one that goes on. */
 function useDescribe(room) {
@@ -74,10 +87,16 @@ function useDescribe(room) {
 
   const importPlan = (data, name, via) => {
     try {
-      const out = roomsFromPlanJson(data, room);
-      setBrief(out.brief); setPos(ringPositions(out.brief.rooms)); setPz(out.pieces); setRead(true);
+      let out = roomsFromPlanJson(data, room);
       const unplaced = Object.values(out.pieces).filter((p) => p.x === null).length;
-      setSay({ ok: true, text: `${via || name}: ${out.brief.rooms.length} rooms read${out.guessed ? `, ${out.guessed} types guessed from the size` : ''}${unplaced ? `, ${unplaced} waiting in the tray (fine-tune them as a puzzle)` : ''}.` });
+      let fitted = null;
+      if (unplaced) { // rooms that clash or sit on the stair hall: the sketch is subdivided into a layout that fits this roof, from the rooms it showed (type and size)
+        const fit = layoutPieces(room, fitBrief(out.brief, capacity(room, out.brief).have), seed);
+        if (fit) { out = { ...out, brief: fit.brief, pieces: fit.pieces }; fitted = fit; }
+      }
+      setBrief(out.brief); setPos(ringPositions(out.brief.rooms)); setPz(out.pieces); setRead(true); setPick(0);
+      const left = Object.values(out.pieces).filter((p) => p.x === null).length;
+      setSay({ ok: true, text: `${via || name}: ${out.brief.rooms.length} rooms read${out.guessed ? `, ${out.guessed} types guessed from the size` : ''}${fitted ? ', fitted into the roof as a layout' : ''}${fitted?.left.length ? `; left out so the rest fits: ${fitted.left.map((r) => r.type).join(', ')}` : ''}${left ? `, ${left} waiting in the tray (fine-tune them as a puzzle)` : ''}.` });
     } catch (e) { setSay({ ok: false, text: e.message }); }
   };
   const describe = async () => {
@@ -94,21 +113,19 @@ function useDescribe(room) {
     if (photo) URL.revokeObjectURL(photo);
     setPhoto(URL.createObjectURL(f)); setBusy(true); setSay(null);
     try {
-      const j = await askSketch(f);
-      importPlan(j.plan, f.name, `Sketch read by ${j.model} in ${(j.ms / 1000).toFixed(1)} s`);
+      const j = await askSketch(f, room);
+      importPlan(j.plan, f.name, `Sketch read by ${j.engine === 'segmentation' ? 'segmentation (' + j.model + ')' : j.model} in ${(j.ms / 1000).toFixed(1)} s`);
     } catch (e) { setSay({ ok: false, text: e.message }); } finally { setBusy(false); }
   };
   const sample = async () => {
     try { importPlan(await (await fetch('/samples/sample-plan.json')).json(), 'sample plan'); } catch { setSay({ ok: false, text: 'The sample plan could not be loaded.' }); }
   };
   const solve = () => { // fill the puzzle with the best generated layout; the person can move the pieces afterwards
-    const best = generatePlans(room, sanitizeBrief(brief), { seed })[0];
-    if (!best) return;
-    const keep = new Set(best.rooms.map((r) => r.id));
-    const left = brief.rooms.filter((r) => !keep.has(r.id));
-    if (left.length) setBrief((b) => ({ rooms: b.rooms.filter((r) => keep.has(r.id)), links: b.links.filter((l) => keep.has(l[0]) && keep.has(l[1])) }));
-    setSay(left.length ? { ok: true, text: `Left out so the rest fits the roof: ${left.map((r) => r.type).join(', ')}.` } : null);
-    setPz(Object.fromEntries(best.rooms.filter((r) => r.id !== 'hall').map((r) => [r.id, { w: +(r.rect[2] - r.rect[0]).toFixed(2), d: +(r.rect[3] - r.rect[1]).toFixed(2), x: +r.rect[0].toFixed(2), y: +r.rect[1].toFixed(2), area: brief.rooms.find((q) => q.id === r.id)?.area }])));
+    const fit = layoutPieces(room, brief, seed);
+    if (!fit) return;
+    if (fit.left.length) setBrief(fit.brief);
+    setSay(fit.left.length ? { ok: true, text: `Left out so the rest fits the roof: ${fit.left.map((r) => r.type).join(', ')}.` } : null);
+    setPz(fit.pieces);
   };
   const furnish = () => {
     const out = furnishPlan(room, plan, { seed });
@@ -260,7 +277,7 @@ export default function Guided() {
   return (
     <div className="gd">
       <header className="gd-top">
-        <h1>Usable Space</h1>
+        <h1><Wordmark /></h1>
         <ol className="gd-steps" aria-label="Steps">
           {STEPS.map((s, i) => (
             <li key={s.id}>
@@ -270,6 +287,7 @@ export default function Guided() {
             </li>
           ))}
         </ol>
+        <button className="mini" onClick={() => dispatch(uiActions.setView('pitchwise'))} title="Ask the pitchWise agent">Ask <Wordmark /></button>
         <IconBtn icon="layers" label="Open the planner with all its panels (rooms, roof, site, results)" cap="Expert tools" onClick={() => dispatch(uiActions.setView('planner'))} />
       </header>
 

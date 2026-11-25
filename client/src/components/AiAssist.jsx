@@ -25,9 +25,9 @@ export async function askBrief(text) {
 }
 
 /** A sketch or photo of a floor plan read by the server's vision model: { plan, model, ms }. Throws with the server's message. */
-export async function askSketch(file) {
+export async function askSketch(file, room) {
   const image = await shrink(file);
-  const r = await fetch('/api/ai/sketch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image }) });
+  const r = await fetch('/api/ai/sketch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image, room }) });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error);
   return j;
