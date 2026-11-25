@@ -1,0 +1,449 @@
+<title>Capture to Dynamic BIM - Research Proposal</title>
+<!-- MID 3020 first presentation, 5 Nov 2026. Content = MID3020_Research_Proposal_APA.docx (22 Oct 2026), the five RQs regrouped into three: before (captures), after (modeling), predictions (4D). White stage, pictograms, minimal text. -->
+<style>
+:root { --ink:#14161c; --b:#3f6fb5; --o:#dd8a4b; --m:#c4504b; --g:#dd8a4b; --v:#c4504b; --mute:#5d626b; --line:#e3e5ea; color-scheme: light; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #07090c; font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1200px; transform-origin: 0 0; background: #fff; overflow: hidden; color: var(--ink); }
+.slide { position: absolute; inset: 0 0 84px 0; padding: 64px 90px 0; background: #fff; opacity: 0; visibility: hidden; transition: opacity .4s; overflow: hidden; isolation: isolate; }
+.slide.on { opacity: 1; visibility: visible; }
+h1 { font-weight: 900; font-size: 124px; line-height: .95; letter-spacing: -.03em; text-transform: uppercase; }
+h2 { font-weight: 900; font-size: 66px; line-height: .98; letter-spacing: -.025em; text-transform: uppercase; max-width: 1700px; }
+h3 { font-weight: 900; font-size: 40px; line-height: 1.04; text-transform: uppercase; letter-spacing: -.01em; }
+.tag { font-weight: 800; font-size: 26px; letter-spacing: .22em; text-transform: uppercase; color: var(--mute); margin-bottom: 14px; }
+.big { font-size: 44px; font-weight: 800; line-height: 1.12; }
+.t { font-size: 32px; font-weight: 800; line-height: 1.15; }
+.small { font-size: 26px; font-weight: 700; color: var(--mute); line-height: 1.22; }
+.cite { font-size: 23px; font-weight: 700; color: var(--mute); margin-top: 8px; line-height: 1.2; }
+.abs { position: absolute; }
+.kb { color: var(--b); } .ko { color: var(--o); } .km { color: var(--m); } .kg { color: var(--g); } .kv { color: var(--v); }
+.card { background: #fff; border: 5px solid var(--ink); box-shadow: 12px 12px 0 var(--c, var(--ink)); padding: 26px 28px; }
+.grid { display: grid; gap: 34px; } .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); } .g5 { grid-template-columns: repeat(5, 1fr); }
+.pc { width: 150px; height: 150px; border-radius: 50%; background: var(--c, var(--b)); color: #fff; display: grid; place-items: center; border: 5px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); flex: none; }
+.pc.s { width: 112px; height: 112px; box-shadow: 6px 6px 0 var(--ink); } .pc.l { width: 200px; height: 200px; box-shadow: 10px 10px 0 var(--ink); }
+.tile { text-align: center; } .tile .pc { margin: 0 auto 18px; }
+.rq { display: inline-block; padding: 4px 20px; font-weight: 900; font-size: 26px; letter-spacing: .08em; text-transform: uppercase; border: 4px solid var(--ink); color: #fff; background: var(--c); }
+.chip { display: inline-block; padding: 6px 20px; border: 4px solid var(--c, var(--ink)); border-radius: 999px; font-weight: 800; font-size: 26px; color: var(--c, var(--ink)); background: #fff; margin: 0 10px 12px 0; }
+.chip.f { background: var(--c); color: #fff; }
+#p11 .chip { font-size: 21px; padding: 2px 12px; margin: 0 6px 6px 0; border-width: 3px; } #p11 .card { padding: 14px 18px; }
+/* before, during, after timeline (slide 4): the line fills phase by phase while a dot travels it and each stage pops as the dot passes */
+#p6 .tile.pop { animation-delay: calc(var(--k) * .9s + .45s) !important; }
+.on .seg { animation: grow linear forwards; } .on .s1 { animation-duration: 2.7s; animation-delay: .5s; } .on .s2 { animation-duration: 2.7s; animation-delay: 3.2s; } .on .s3 { animation-duration: 1.8s; animation-delay: 5.9s; }
+#tdot { position: absolute; left: 0; top: -10px; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; background: #fff; border: 6px solid var(--ink); opacity: 0; }
+.on #tdot { animation: travel 7.2s linear .5s forwards, dotcol 7.2s linear .5s forwards; }
+@keyframes grow { to { transform: scaleX(1); } }
+@keyframes travel { 0% { left: 0; opacity: 1; } 100% { left: 100%; opacity: 1; } }
+@keyframes dotcol { 0%, 37% { box-shadow: 0 0 0 0 rgba(63,111,181,.5), 0 0 22px 6px rgba(63,111,181,.55); } 38%, 74% { box-shadow: 0 0 22px 6px rgba(221,138,75,.6); } 75%, 100% { box-shadow: 0 0 22px 6px rgba(196,80,75,.6); } }
+#plit .pc.s { width: 100px; height: 100px; } #plit .pc svg { width: 54px; height: 54px; } #plit .t { font-size: 26px !important; line-height: 1.12; } #plit .cite { font-size: 21px; margin-top: 4px; } #plit .card.row { padding: 14px 18px !important; gap: 16px !important; }
+#pmo .chip { font-size: 21px; padding: 2px 12px; margin: 0 6px 8px 0; border-width: 3px; } #pmo .lab { font-size: 21px; font-weight: 800; letter-spacing: .12em; color: var(--mute); margin: 14px 0 6px; } #pmo .t2 { font-size: 23px; font-weight: 700; line-height: 1.2; }
+.take { position: absolute; left: 90px; right: 90px; top: 214px; display: flex; align-items: center; gap: 18px; font-size: 24px; font-weight: 800; line-height: 1.2; }
+.take b { background: var(--ink); color: #fff; padding: 6px 16px; font-size: 19px; letter-spacing: .12em; white-space: nowrap; }
+.pop { opacity: 0; }
+.on .pop { animation: pop .65s cubic-bezier(.2, .9, .25, 1.2) forwards; animation-delay: calc(var(--i, 0) * .13s + .1s); }
+.draw { stroke-dasharray: 1800; stroke-dashoffset: 1800; } .on .draw { animation: draw 1.6s ease forwards; animation-delay: .6s; }
+@keyframes pop { from { opacity: 0; transform: translateY(34px) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.arrow { flex: none; width: 90px; height: 40px; }
+.row { display: flex; align-items: center; justify-content: space-between; }
+.lit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; position: absolute; left: 90px; top: 290px; width: 1740px; }
+.lit .card { display: flex; flex-direction: column; gap: 16px; min-height: 330px; }
+.lit .card .top { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+.lit .pc.s { width: 140px; height: 140px; } .lit .pc svg { width: 82px; height: 82px; }
+#p6 .pc.s { width: 150px; height: 150px; } #p6 .pc svg { width: 84px; height: 84px; }
+#p6 .tile .small { font-size: 28px; }
+.open { background: var(--c); color: #fff; border-color: var(--ink); }
+.open .cite { color: #fff; }
+/* laser pointer: the cursor is a red dot with a glow; L switches it on and off */
+html.laser, html.laser * { cursor: none !important; }
+#laser { position: fixed; left: 0; top: 0; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; pointer-events: none; z-index: 99999; opacity: 0; transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--s, 1)); transition: opacity .2s, transform .06s linear; background: radial-gradient(circle, #fff 0 12%, #ff2a1a 24%, rgba(255,42,26,.6) 52%, rgba(255,42,26,0) 72%); box-shadow: 0 0 22px 8px rgba(255,42,26,.45); }
+#laser.show { opacity: 1; }
+html:not(.laser) #laser { display: none; }
+/* 10 minute timer in the bottom strip: starts with the first slide change, T pauses and resumes, R resets */
+#timer { position: absolute; right: 36px; bottom: 0; height: 84px; z-index: 6; display: flex; align-items: center; gap: 14px; color: #fff; font-weight: 900; font-size: 40px; letter-spacing: .04em; font-variant-numeric: tabular-nums; cursor: pointer; }
+#timer small { font-size: 20px; font-weight: 800; letter-spacing: .14em; color: #aab1bb; }
+#timer.warn { color: #f0a468; } #timer.late { color: #e0706a; } #timer.over { color: #e0706a; animation: blink 1s steps(1) infinite; }
+#tbar { position: absolute; left: 0; bottom: 78px; height: 6px; width: 0; background: var(--b); z-index: 6; transition: width .5s linear, background .5s; }
+@keyframes blink { 50% { opacity: .35; } }
+#dots { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; display: flex; justify-content: center; align-items: center; gap: 14px; background: var(--ink); z-index: 5; }
+#dots button { all: unset; cursor: pointer; width: 18px; height: 18px; border-radius: 50%; background: #4a505b; transition: .3s; }
+#dots button.on { background: var(--m); transform: scale(1.5); }
+#count { position: absolute; right: 36px; top: 26px; z-index: 6; font-weight: 800; font-size: 22px; letter-spacing: .1em; color: var(--mute); }
+#foot { position: absolute; left: 90px; bottom: 100px; z-index: 6; font-weight: 700; font-size: 21px; color: var(--mute); letter-spacing: .04em; }
+</style>
+
+<div id="stage">
+<div id="count"></div>
+<div id="foot">Feniche · MID 3020 · first presentation · 5 Nov 2026</div>
+
+<!-- 1 title -->
+<section class="slide" id="p1">
+  <div class="tag pop" style="--i:0">MID 3020 · research proposal · first presentation</div>
+  <h1 class="pop" style="--i:1; margin-top:24px; max-width:1100px">From <span class="kb">captures</span> to <span class="km">dynamic BIM</span></h1>
+  <p class="big pop" style="--i:3; margin-top:40px; max-width:1000px">A systematic review of update workflows and 4D applications</p>
+  <div class="pop" style="--i:4; margin-top:50px"><span class="rq" style="--c:var(--b)">1 Before</span> <span class="rq" style="--c:var(--o)">2 After</span> <span class="rq" style="--c:var(--m)">3 Predictions</span></div>
+  <div class="abs pop" style="--i:5; left:90px; top:850px"><p class="t">Nada Feniche</p><p class="small" style="margin-top:6px">MID 3020 Conference and Communication · Alvaro Balderrama</p><p class="small">Detmold School of Design, TH OWL</p></div>
+  <div class="abs" style="left:1230px; top:200px; width:600px; height:780px">
+    <div class="pc l pop" style="--i:2; --c:var(--b); position:absolute; left:20px; top:0"><i data-ico="camera" data-size="130"></i></div>
+    <div class="pc l pop" style="--i:3; --c:var(--o); position:absolute; left:380px; top:270px"><i data-ico="cube" data-size="130"></i></div>
+    <div class="pc l pop" style="--i:4; --c:var(--m); position:absolute; left:20px; top:560px"><i data-ico="clock" data-size="130"></i></div>
+    <svg class="abs" width="600" height="780" viewBox="0 0 600 780" fill="none" stroke="#14161c" stroke-width="6" stroke-linecap="round" stroke-dasharray="3 16"><path class="" d="M170 210C260 250 320 300 380 340"/><path d="M400 480C320 540 250 580 190 600"/></svg>
+  </div>
+  <div class="take pop" style="--i:20; top:690px; right:auto; width:1100px"><b>KEY TAKEAWAY</b><span>Before, during, after: three questions along one path</span></div>
+</section>
+
+<!-- 4 gap -->
+<section class="slide" id="p4">
+  <div class="tag pop" style="--i:0">1 Introduction · 1.4</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Research gap</span>: a <span class="km">fragmented</span> field</h2>
+  <div class="abs row" style="left:90px; top:340px; width:1740px; align-items:flex-start">
+    <div class="tile pop" style="--i:2; width:240px"><div class="pc" style="--c:var(--b)"><i data-ico="building" data-size="90"></i></div><h3 style="font-size:30px">Construction</h3></div>
+    <div class="tile pop" style="--i:3; width:240px"><div class="pc" style="--c:var(--v)"><i data-ico="brain" data-size="90"></i></div><h3 style="font-size:30px">Vision</h3></div>
+    <div class="tile pop" style="--i:4; width:240px"><div class="pc" style="--c:var(--g)"><i data-ico="globe" data-size="90"></i></div><h3 style="font-size:30px">Geomatics</h3></div>
+    <div class="tile pop" style="--i:5; width:240px"><div class="pc" style="--c:var(--o)"><i data-ico="cube" data-size="90"></i></div><h3 style="font-size:30px">BIM</h3></div>
+    <div class="tile pop" style="--i:6; width:240px"><div class="pc" style="--c:var(--m)"><i data-ico="people" data-size="90"></i></div><h3 style="font-size:30px">Simulation</h3></div>
+  </div>
+  <svg class="abs" style="left:90px; top:300px" width="1740" height="60" viewBox="0 0 1740 60" fill="none" stroke="#14161c" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"><path d="M130 30H300M410 30H540M650 30H780M890 30H1020M1130 30H1260M1370 30H1500" transform="translate(70 0)" opacity="0"/></svg>
+  <div class="abs grid g2" style="left:90px; top:700px; width:1740px; gap:44px">
+    <div class="card row pop" style="--i:8; --c:var(--m); justify-content:flex-start; gap:28px"><div class="pc s" style="--c:var(--m)"><i data-ico="linkbroken" data-size="64"></i></div><p class="t">No review follows the <span class="km">whole path</span></p></div>
+    <div class="card row pop" style="--i:9; --c:var(--v); justify-content:flex-start; gap:28px"><div class="pc s" style="--c:var(--v)"><i data-ico="question" data-size="64"></i></div><p class="t">Does the model keep the <span class="kv">semantics</span> for dynamic use?</p></div>
+  </div>
+  <div class="take pop" style="--i:3"><b>KEY TAKEAWAY</b><span>No review follows the whole path from capture to use</span></div>
+</section>
+
+<!-- 5 research questions -->
+<section class="slide" id="p5">
+  <div class="tag pop" style="--i:0">1 Introduction · 1.5</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Research</span> <span class="km">questions</span></h2>
+  <div class="abs grid g3" style="left:90px; top:300px; width:1740px; gap:40px">
+    <div class="card pop" style="--i:3; --c:var(--b)"><span class="rq" style="--c:var(--b)">RQ1 · Before</span><div class="row" style="margin:30px 0 24px; justify-content:flex-start; gap:26px"><div class="pc" style="--c:var(--b)"><i data-ico="camera" data-size="90"></i></div><h3 class="kb" style="font-size:52px">Captures</h3></div><p class="t">Which route starts a BIM update best: <span class="kb">images</span> or <span class="kb">point clouds</span>?</p></div>
+    <div class="card pop" style="--i:4; --c:var(--o)"><span class="rq" style="--c:var(--o)">RQ2 · After</span><div class="row" style="margin:30px 0 24px; justify-content:flex-start; gap:26px"><div class="pc" style="--c:var(--o)"><i data-ico="cube" data-size="90"></i></div><h3 class="ko" style="font-size:52px">Modeling</h3></div><p class="t">How do captures become <span class="ko">BIM</span>, and stay <span class="ko">updated</span>?</p></div>
+    <div class="card pop" style="--i:5; --c:var(--m)"><span class="rq" style="--c:var(--m)">RQ3 · Predictions</span><div class="row" style="margin:30px 0 24px; justify-content:flex-start; gap:26px"><div class="pc" style="--c:var(--m)"><i data-ico="trending" data-size="90"></i></div><h3 class="km" style="font-size:52px">4D use</h3></div><p class="t">What can the updated BIM <span class="km">predict</span>, and what must it contain?</p></div>
+  </div>
+  <p class="small abs pop" style="--i:8; left:90px; top:850px; width:1700px">Regrouped from the five questions of the written proposal: RQ1 = old 2 + 5 · RQ2 = old 1 + 3 · RQ3 = old 4</p>
+  <div class="take pop" style="--i:3"><b>KEY TAKEAWAY</b><span>Which route, how it becomes BIM, what it can predict</span></div>
+</section>
+
+<!-- 6 nine stages -->
+<section class="slide" id="p6">
+  <div class="tag pop" style="--i:0">Conceptual framework</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Framework</span>: before, <span class="ko">during</span>, <span class="km">after</span></h2>
+  <div class="abs" style="left:90px; top:300px; width:1740px; display:grid; grid-template-columns: repeat(9, 1fr); gap:16px">
+    <div class="pop" style="--i:2; grid-column: span 4; background:var(--b); color:#fff; font-weight:900; font-size:30px; padding:10px 20px; letter-spacing:.06em">BEFORE · RQ1 CAPTURES</div>
+    <div class="pop" style="--i:3; grid-column: span 3; background:var(--o); color:#fff; font-weight:900; font-size:30px; padding:10px 20px; letter-spacing:.06em">DURING · RQ2 MODELING</div>
+    <div class="pop" style="--i:4; grid-column: span 2; background:var(--m); color:#fff; font-weight:900; font-size:30px; padding:10px 20px; letter-spacing:.06em">AFTER · RQ3 USE</div>
+  </div>
+  <div class="abs" style="left:187px; top:382px; width:1547px; height:16px">
+    <div style="position:absolute; inset:0; background:#e3e5ea; border-radius:8px"></div>
+    <div style="position:absolute; left:0; top:0; height:16px; width:37.5%; background:var(--b); border-radius:8px 0 0 8px; transform-origin:left; transform:scaleX(0)" class="seg s1"></div>
+    <div style="position:absolute; left:37.5%; top:0; height:16px; width:37.5%; background:var(--o); transform-origin:left; transform:scaleX(0)" class="seg s2"></div>
+    <div style="position:absolute; left:75%; top:0; height:16px; width:25%; background:var(--m); border-radius:0 8px 8px 0; transform-origin:left; transform:scaleX(0)" class="seg s3"></div>
+    <div id="tdot"></div>
+  </div>
+  <div class="abs" style="left:90px; top:420px; width:1740px; display:grid; grid-template-columns: repeat(9, 1fr); gap:16px">
+    <div class="tile pop" style="--k:0"><div class="pc s" style="--c:var(--b)"><i data-ico="camera" data-size="62"></i></div><p class="small" style="color:var(--b)">1</p><p class="t" style="font-size:27px">Capture</p></div>
+    <div class="tile pop" style="--k:1"><div class="pc s" style="--c:var(--b)"><i data-ico="points" data-size="62"></i></div><p class="small" style="color:var(--b)">2</p><p class="t" style="font-size:27px">Rebuild</p></div>
+    <div class="tile pop" style="--k:2"><div class="pc s" style="--c:var(--b)"><i data-ico="ruler" data-size="62"></i></div><p class="small" style="color:var(--b)">3</p><p class="t" style="font-size:27px">Accuracy</p></div>
+    <div class="tile pop" style="--k:3"><div class="pc s" style="--c:var(--b)"><i data-ico="tag" data-size="62"></i></div><p class="small" style="color:var(--b)">4</p><p class="t" style="font-size:27px">Label</p></div>
+    <div class="tile pop" style="--k:4"><div class="pc s" style="--c:var(--o)"><i data-ico="cube" data-size="62"></i></div><p class="small" style="color:var(--o)">5</p><p class="t" style="font-size:27px">Extract</p></div>
+    <div class="tile pop" style="--k:5"><div class="pc s" style="--c:var(--o)"><i data-ico="compare" data-size="62"></i></div><p class="small" style="color:var(--o)">6</p><p class="t" style="font-size:27px">Compare</p></div>
+    <div class="tile pop" style="--k:6"><div class="pc s" style="--c:var(--o)"><i data-ico="write" data-size="62"></i></div><p class="small" style="color:var(--o)">7</p><p class="t" style="font-size:27px">Write back</p></div>
+    <div class="tile pop" style="--k:7"><div class="pc s" style="--c:var(--m)"><i data-ico="gantt" data-size="62"></i></div><p class="small" style="color:var(--m)">8</p><p class="t" style="font-size:27px">Schedule</p></div>
+    <div class="tile pop" style="--k:8"><div class="pc s" style="--c:var(--m)"><i data-ico="people" data-size="62"></i></div><p class="small" style="color:var(--m)">9</p><p class="t" style="font-size:27px">Dynamics</p></div>
+  </div>
+  <p class="tag abs pop" style="--i:12; left:90px; top:690px">Resources found along the way, cited as sources</p>
+  <div class="abs pop" style="--i:13; left:90px; top:742px; width:1740px">
+    <div><span class="chip f" style="--c:var(--b)">DATASETS</span><span class="chip" style="--c:var(--b)">Modified Swiss Dwellings · van Engelenburg et al., 2024 (Kaggle)</span><span class="chip" style="--c:var(--b)">ResPlan · arXiv:2508.14006</span></div>
+    <div><span class="chip f" style="--c:var(--o)">DOCUMENTATION</span><span class="chip" style="--c:var(--o)">Real2Twin way of searching: numbered notebooks, a findings note per step, every source labelled checked or to verify</span></div>
+    <div><span class="chip f" style="--c:var(--m)">TOOLS</span><span class="chip" style="--c:var(--m)">COLMAP · SAM 2 · Grounding DINO · Depth Anything · IfcOpenShell · COMPAS · NetworkX · PySAL</span></div>
+  </div>
+  <div class="take pop" style="--i:3"><b>KEY TAKEAWAY</b><span>Nine stages in three phases: before, during, after the model update</span></div>
+</section>
+
+<!-- literature review: the three research questions -->
+<section class="slide" id="plit">
+  <div class="tag pop" style="--i:0">1 Introduction · background</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Literature review</span>: known and <span class="km">open</span></h2>
+  <span class="chip abs pop" style="--i:2; --c:var(--g); left:1330px; top:50px; border-width:4px">Sources: ScienceDirect</span>
+  <div class="abs grid g3" style="left:90px; top:290px; width:1740px; gap:36px">
+    <div>
+      <span class="rq pop" style="--i:2; --c:var(--b)">RQ1 · Before</span>
+      <div class="card row pop" style="--i:3; --c:var(--b); margin-top:16px; justify-content:flex-start; gap:20px; padding:18px 20px"><div class="pc s" style="--c:var(--b)"><i data-ico="brain" data-size="56"></i></div><div><p class="t" style="font-size:29px">Foundation models read images</p><p class="cite" style="margin-top:4px">Kirillov 2023 · Oquab 2024</p></div></div>
+      <div class="card row pop" style="--i:4; --c:var(--b); margin-top:16px; justify-content:flex-start; gap:20px; padding:18px 20px"><div class="pc s" style="--c:var(--b)"><i data-ico="splat" data-size="56"></i></div><div><p class="t" style="font-size:29px">Gaussian splatting from photos</p><p class="cite" style="margin-top:4px">Kerbl 2023 · Yu 2024</p></div></div>
+      <div class="card row pop" style="--i:5; --c:var(--b); margin-top:16px; justify-content:flex-start; gap:20px; padding:18px 20px"><div class="pc s" style="--c:var(--b)"><i data-ico="ruler" data-size="56"></i></div><div><p class="t" style="font-size:29px">Accuracy hangs on poses and images</p><p class="cite" style="margin-top:4px">McNally 2026</p></div></div>
+      <div class="card row pop" style="--i:8; --c:var(--b); margin-top:16px; justify-content:flex-start; gap:20px; padding:18px 20px; background:var(--b); color:#fff"><div class="pc s" style="--c:#fff; color:var(--b)"><i data-ico="question" data-size="56"></i></div><p class="t" style="font-size:29px">Images or point clouds?</p></div>
+    </div>
+    <div>
+      <span class="rq pop" style="--i:2; --c:var(--o)">RQ2 · After</span>
+      <div class="card row pop" style="--i:3; --c:var(--o); margin-top:16px; justify-content:flex-start; gap:20px; padding:18px 20px"><div class="pc s" style="--c:var(--o)"><i data-ico="cube" data-size="56"></i></div><div><p class="t" style="font-size:29px">Scan-to-BIM and scan-vs-BIM</p><p class="cite" style="margin-top:4px">Queruel 2024 · Hu &amp; Brilakis 2024</p></div></div>
+      <div class="card row pop" style="--i:4; --c:var(--o); margin-top:16px; justify-content:flex-start; gap:20px; padding:18px 20px"><div class="pc s" style="--c:var(--o)"><i data-ico="drone" data-size="56"></i></div><div><p class="t" style="font-size:29px">Drone to BIM to changes</p><p class="cite" style="margin-top:4px">Perikleous 2026</p></div></div>
+      <div class="card row pop" style="--i:5; --c:var(--o); margin-top:16px; justify-content:flex-start; gap:20px; padding:18px 20px"><div class="pc s" style="--c:var(--o)"><i data-ico="shield" data-size="56"></i></div><div><p class="t" style="font-size:29px">IFC validation, Revit API</p><p class="cite" style="margin-top:4px">Valinejadshoubi 2026 · Zhang 2026</p></div></div>
+      <div class="card row pop" style="--i:8; --c:var(--o); margin-top:16px; justify-content:flex-start; gap:20px; padding:18px 20px; background:var(--o); color:#fff"><div class="pc s" style="--c:#fff; color:var(--o)"><i data-ico="question" data-size="56"></i></div><p class="t" style="font-size:29px">Repeated captures, write-back?</p></div>
+    </div>
+    <div>
+      <span class="rq pop" style="--i:2; --c:var(--m)">RQ3 · Predictions</span>
+      <div class="card row pop" style="--i:3; --c:var(--m); margin-top:16px; justify-content:flex-start; gap:20px; padding:18px 20px"><div class="pc s" style="--c:var(--m)"><i data-ico="gantt" data-size="56"></i></div><div><p class="t" style="font-size:29px">4D progress tracking</p><p class="cite" style="margin-top:4px">Turkan 2012 · Reja 2024</p></div></div>
+      <div class="card row pop" style="--i:4; --c:var(--m); margin-top:16px; justify-content:flex-start; gap:20px; padding:18px 20px"><div class="pc s" style="--c:var(--m)"><i data-ico="facade" data-size="56"></i></div><div><p class="t" style="font-size:29px">Kinetic facades in BIM</p><p class="cite" style="margin-top:4px">Akgün &amp; Özener 2022 · Mallasi 2018</p></div></div>
+      <div class="card row pop" style="--i:5; --c:var(--m); margin-top:16px; justify-content:flex-start; gap:20px; padding:18px 20px"><div class="pc s" style="--c:var(--m)"><i data-ico="people" data-size="56"></i></div><div><p class="t" style="font-size:29px">IFC lacks people-flow data</p><p class="cite" style="margin-top:4px">Siddiqui 2024</p></div></div>
+      <div class="card row pop" style="--i:8; --c:var(--m); margin-top:16px; justify-content:flex-start; gap:20px; padding:18px 20px; background:var(--m); color:#fff"><div class="pc s" style="--c:#fff; color:var(--m)"><i data-ico="question" data-size="56"></i></div><p class="t" style="font-size:29px">Do models keep doors, movable parts?</p></div>
+    </div>
+  </div>
+  <div class="take pop" style="--i:3"><b>KEY TAKEAWAY</b><span>Expected: strong on capture, thin on repeated updates and prediction (hypothesis)</span></div>
+</section>
+
+<!-- methodology at a glance: keywords, research questions, resources, design, outputs -->
+<section class="slide" id="pmo">
+  <div class="tag pop" style="--i:0">2 Methodology · overview</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Methodology</span>: design at a <span class="km">glance</span></h2>
+  <div class="abs grid g3" style="left:90px; top:290px; width:1740px; gap:34px">
+    <div class="card pop" style="--i:2; --c:var(--b); padding:22px 26px">
+      <div class="row" style="justify-content:flex-start; gap:16px; margin-bottom:14px"><div class="pc s" style="--c:var(--b); width:80px; height:80px"><i data-ico="tag" data-size="44"></i></div><h3 class="kb" style="font-size:32px">KEYWORDS</h3></div>
+      <span class="chip" style="--c:var(--b)">point cloud</span><span class="chip" style="--c:var(--b)">Gaussian splatting</span><span class="chip" style="--c:var(--b)">photogrammetry</span><span class="chip" style="--c:var(--b)">foundation models</span>
+      <span class="chip" style="--c:var(--o)">scan-to-BIM</span><span class="chip" style="--c:var(--o)">scan-vs-BIM</span><span class="chip" style="--c:var(--o)">change detection</span><span class="chip" style="--c:var(--o)">IFC</span><span class="chip" style="--c:var(--o)">Revit</span>
+      <span class="chip" style="--c:var(--m)">4D</span><span class="chip" style="--c:var(--m)">dynamic BIM</span><span class="chip" style="--c:var(--m)">digital twin</span><span class="chip" style="--c:var(--m)">progress monitoring</span>
+    </div>
+    <div class="card pop" style="--i:3; --c:var(--o); padding:22px 26px">
+      <div class="row" style="justify-content:flex-start; gap:16px; margin-bottom:14px"><div class="pc s" style="--c:var(--o); width:80px; height:80px"><i data-ico="question" data-size="44"></i></div><h3 class="ko" style="font-size:32px">QUESTIONS</h3></div>
+      <p class="t2" style="margin-bottom:14px"><span class="rq" style="--c:var(--b); font-size:20px">RQ1 BEFORE</span><br>Images or point clouds as the starting point?</p>
+      <p class="t2" style="margin-bottom:14px"><span class="rq" style="--c:var(--o); font-size:20px">RQ2 AFTER</span><br>From captures to BIM, kept updated?</p>
+      <p class="t2"><span class="rq" style="--c:var(--m); font-size:20px">RQ3 PREDICTIONS</span><br>What can the updated BIM predict?</p>
+    </div>
+    <div class="card pop" style="--i:4; --c:var(--m); padding:22px 26px">
+      <div class="row" style="justify-content:flex-start; gap:16px; margin-bottom:6px"><div class="pc s" style="--c:var(--m); width:80px; height:80px"><i data-ico="book" data-size="44"></i></div><h3 class="km" style="font-size:32px">RESOURCES</h3></div>
+      <p class="lab">DATABASES</p><p class="t2">ScienceDirect · arXiv · Google Scholar</p>
+      <p class="lab">OPEN PROCEEDINGS</p><p class="t2">ISARC · CIB W78 · citation searching</p>
+      <p class="lab">STANDARDS</p><p class="t2">PRISMA 2020 · IFC · Revit API</p>
+      <p class="lab">FOUND ALONG THE WAY</p><p class="t2">MSD dataset (Kaggle) · Real2Twin notes</p>
+    </div>
+  </div>
+  <div class="abs" style="left:90px; top:820px; width:1130px">
+    <p class="tag pop" style="--i:6; margin-bottom:8px">Design</p>
+    <div class="pop" style="--i:7"><span class="chip f" style="--c:var(--b)">systematic review</span><span class="chip f" style="--c:var(--b)">PRISMA 2020</span><span class="chip f" style="--c:var(--b)">6 steps</span><span class="chip f" style="--c:var(--b)">9 stages</span><span class="chip" style="--c:var(--o)">2015–2026</span><span class="chip" style="--c:var(--o)">English</span><span class="chip" style="--c:var(--o)">30 to 60 studies</span><span class="chip" style="--c:var(--m)">single reviewer</span></div>
+  </div>
+  <div class="abs" style="left:1280px; top:820px; width:550px">
+    <p class="tag pop" style="--i:8; margin-bottom:8px">Outputs</p>
+    <div class="pop" style="--i:9"><span class="chip f" style="--c:var(--b)">taxonomy</span><span class="chip f" style="--c:var(--o)">route comparison</span><span class="chip f" style="--c:var(--m)">gap map</span></div>
+  </div>
+  <p class="small abs pop" style="--i:10; left:90px; top:1000px; width:1700px; font-size:22px">Sources: papers from ScienceDirect (Elsevier) and arXiv · datasets and documentation found along the way, cited as sources.</p>
+  <div class="take pop" style="--i:3"><b>KEY TAKEAWAY</b><span>A PRISMA review on student-accessible sources, target 30 to 60 studies</span></div>
+</section>
+
+<!-- 10 method -->
+<section class="slide" id="p10">
+  <div class="tag pop" style="--i:0">2 Methodology · design</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Method</span>: six-step <span class="km">systematic</span> review</h2>
+  <div class="abs row" style="left:90px; top:380px; width:1740px; align-items:flex-start">
+    <div class="tile pop" style="--i:2; width:230px"><div class="pc" style="--c:var(--b)"><i data-ico="target" data-size="90"></i></div><h3 class="kb" style="font-size:34px">Define</h3></div>
+    <div class="tile pop" style="--i:3; width:230px"><div class="pc" style="--c:var(--v)"><i data-ico="search" data-size="90"></i></div><h3 class="kv" style="font-size:34px">Search</h3></div>
+    <div class="tile pop" style="--i:4; width:230px"><div class="pc" style="--c:var(--g)"><i data-ico="funnel" data-size="90"></i></div><h3 class="kg" style="font-size:34px">Select</h3></div>
+    <div class="tile pop" style="--i:5; width:230px"><div class="pc" style="--c:var(--o)"><i data-ico="table" data-size="90"></i></div><h3 class="ko" style="font-size:34px">Extract</h3></div>
+    <div class="tile pop" style="--i:6; width:230px"><div class="pc" style="--c:var(--m)"><i data-ico="bulb" data-size="90"></i></div><h3 class="km" style="font-size:34px">Analyze</h3></div>
+    <div class="tile pop" style="--i:7; width:230px"><div class="pc" style="--c:var(--ink)"><i data-ico="pencil" data-size="90"></i></div><h3 style="font-size:34px">Write</h3></div>
+  </div>
+  <svg class="abs" style="left:90px; top:340px" width="1740" height="40" viewBox="0 0 1740 40"><path class="draw" d="M115 20H1625" stroke="#14161c" stroke-width="5" fill="none" stroke-dasharray="3 14" stroke-linecap="round" style="stroke-dasharray:3 14; stroke-dashoffset:0"/></svg>
+  <div class="abs" style="left:90px; top:760px; width:1740px"><span class="chip f pop" style="--i:9; --c:var(--b)">PRISMA 2020</span><span class="chip pop" style="--i:10; --c:var(--m)">protocol before searching</span><span class="chip pop" style="--i:11; --c:var(--g)">every search logged</span></div>
+  <p class="cite abs pop" style="--i:12; left:90px; top:850px">Page et al., 2021 · six steps of the course: Balderrama, 2026</p>
+  <p class="tag abs pop" style="--i:13; left:90px; top:920px">Thematic coding of one row per study gives</p>
+  <div class="abs pop" style="--i:14; left:90px; top:975px; width:1740px"><span class="chip f" style="--c:var(--b)">taxonomy · 9 stages</span><span class="chip f" style="--c:var(--o)">route comparison</span><span class="chip f" style="--c:var(--m)">gap map</span></div>
+  <div class="take pop" style="--i:3"><b>KEY TAKEAWAY</b><span>Six steps: protocol first, every search logged</span></div>
+</section>
+
+<!-- 11 search -->
+<section class="slide" id="p11">
+  <div class="tag pop" style="--i:0">2 Methodology · 2.2</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Search strategy</span> and <span class="km">databases</span></h2>
+  <div class="abs row pop" style="--i:2; left:90px; top:290px; width:1740px; gap:16px">
+    <div class="card row" style="--c:var(--b); padding:14px 22px; gap:14px"><i data-ico="database" data-size="48" style="color:var(--b)"></i><b style="font-size:27px">ScienceDirect</b></div>
+    <div class="card row" style="--c:var(--b); padding:14px 22px; gap:14px"><i data-ico="database" data-size="48" style="color:var(--b)"></i><b style="font-size:27px">arXiv</b></div>
+    <div class="card row" style="--c:var(--b); padding:14px 22px; gap:14px"><i data-ico="database" data-size="48" style="color:var(--b)"></i><b style="font-size:27px">Google Scholar</b></div>
+    <div class="card row" style="--c:var(--b); padding:14px 22px; gap:14px"><i data-ico="database" data-size="48" style="color:var(--b)"></i><b style="font-size:27px">ISARC</b></div>
+    <div class="card row" style="--c:var(--b); padding:14px 22px; gap:14px"><i data-ico="database" data-size="48" style="color:var(--b)"></i><b style="font-size:27px">CIB W78</b></div>
+  </div>
+  <p class="small abs pop" style="--i:3; left:90px; top:388px">student-accessible sources only · every run logged · every source labelled checked or to verify</p>
+  <div class="abs" style="left:90px; top:425px; width:1740px">
+    <p class="tag pop" style="--i:4">String A · stages 1–8</p>
+    <div class="row pop" style="--i:5; align-items:stretch; gap:14px">
+      <div class="card" style="--c:var(--b); flex:1.3"><div class="row" style="justify-content:flex-start; gap:14px; margin-bottom:12px"><i data-ico="camera" data-size="52" style="color:var(--b)"></i><b class="kb" style="font-size:28px">CAPTURE</b></div><span class="chip" style="--c:var(--b)">scan-to-BIM</span><span class="chip" style="--c:var(--b)">point cloud</span><span class="chip" style="--c:var(--b)">photogrammetry</span><span class="chip" style="--c:var(--b)">Gaussian splatting</span><span class="chip" style="--c:var(--b)">NeRF</span></div>
+      <b style="align-self:center; font-size:30px">AND</b>
+      <div class="card" style="--c:var(--o); flex:.8"><div class="row" style="justify-content:flex-start; gap:14px; margin-bottom:12px"><i data-ico="cube" data-size="52" style="color:var(--o)"></i><b class="ko" style="font-size:28px">BIM</b></div><span class="chip" style="--c:var(--o)">BIM</span><span class="chip" style="--c:var(--o)">IFC</span><span class="chip" style="--c:var(--o)">Revit</span></div>
+      <b style="align-self:center; font-size:30px">AND</b>
+      <div class="card" style="--c:var(--m); flex:1.1"><div class="row" style="justify-content:flex-start; gap:14px; margin-bottom:12px"><i data-ico="clock" data-size="52" style="color:var(--m)"></i><b class="km" style="font-size:28px">TIME</b></div><span class="chip" style="--c:var(--m)">4D</span><span class="chip" style="--c:var(--m)">change detection</span><span class="chip" style="--c:var(--m)">digital twin</span></div>
+    </div>
+    <p class="tag pop" style="--i:6; margin-top:20px">String B · stage 9</p>
+    <div class="row pop" style="--i:7; align-items:stretch; gap:14px">
+      <div class="card" style="--c:var(--v); flex:2.2"><div class="row" style="justify-content:flex-start; gap:14px; margin-bottom:12px"><i data-ico="people" data-size="52" style="color:var(--v)"></i><b class="kv" style="font-size:28px">DYNAMIC USE</b></div><span class="chip" style="--c:var(--v)">kinetic</span><span class="chip" style="--c:var(--v)">dynamic facade</span><span class="chip" style="--c:var(--v)">pedestrian simulation</span><span class="chip" style="--c:var(--v)">game engine</span><span class="chip" style="--c:var(--v)">virtual reality</span></div>
+      <b style="align-self:center; font-size:30px">AND</b>
+      <div class="card" style="--c:var(--o); flex:.8"><div class="row" style="justify-content:flex-start; gap:14px; margin-bottom:12px"><i data-ico="cube" data-size="52" style="color:var(--o)"></i><b class="ko" style="font-size:28px">BIM</b></div><span class="chip" style="--c:var(--o)">IFC</span><span class="chip" style="--c:var(--o)">Revit</span></div>
+    </div>
+  </div>
+  <div class="take pop" style="--i:3"><b>KEY TAKEAWAY</b><span>Two strings, open sources, every source labelled checked or to verify</span></div>
+</section>
+
+<!-- 13 screening -->
+<section class="slide" id="p13">
+  <div class="tag pop" style="--i:0">2 Methodology · 2.3 to 2.4</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Screening</span>: <span class="km">PRISMA 2020</span> flow</h2>
+  <div class="abs" style="left:90px; top:300px; width:1000px">
+    <div class="pop" style="--i:2; width:1000px; background:var(--b); color:#fff; padding:18px 30px; display:flex; align-items:center; gap:20px; font-weight:900; font-size:34px"><i data-ico="database" data-size="56"></i> Identified <span style="margin-left:auto">n = [ ]</span></div>
+    <div class="pop" style="--i:3; width:820px; margin:14px 90px; background:var(--v); color:#fff; padding:18px 30px; display:flex; align-items:center; gap:20px; font-weight:900; font-size:34px"><i data-ico="search" data-size="56"></i> Title, abstract <span style="margin-left:auto">n = [ ]</span></div>
+    <div class="pop" style="--i:4; width:640px; margin:14px 180px; background:var(--o); color:#fff; padding:18px 30px; display:flex; align-items:center; gap:20px; font-weight:900; font-size:34px"><i data-ico="doc" data-size="56"></i> Full text <span style="margin-left:auto">n = [ ]</span></div>
+    <div class="pop" style="--i:5; width:460px; margin:14px 270px; background:var(--g); color:#fff; padding:18px 30px; display:flex; align-items:center; gap:20px; font-weight:900; font-size:34px"><i data-ico="check" data-size="56"></i> Included <span style="margin-left:auto">n = [ ]</span></div>
+    <p class="small pop" style="--i:6; margin-top:26px; text-align:center">Target: 30 to 60 studies · counts follow the logged searches</p>
+  </div>
+  <div class="abs" style="left:1230px; top:300px; width:600px">
+    <p class="tag pop" style="--i:7">Quality appraisal</p>
+    <div class="card row pop" style="--i:8; --c:var(--g); justify-content:flex-start; gap:20px; margin-bottom:20px"><i data-ico="database" data-size="52" style="color:var(--g)"></i><p class="t" style="font-size:30px">Real data</p></div>
+    <div class="card row pop" style="--i:9; --c:var(--g); justify-content:flex-start; gap:20px; margin-bottom:20px"><i data-ico="ruler" data-size="52" style="color:var(--g)"></i><p class="t" style="font-size:30px">Ground truth</p></div>
+    <div class="card row pop" style="--i:10; --c:var(--g); justify-content:flex-start; gap:20px; margin-bottom:20px"><i data-ico="refresh" data-size="52" style="color:var(--g)"></i><p class="t" style="font-size:30px">Reproducible</p></div>
+    <div class="card row pop" style="--i:11; --c:var(--g); justify-content:flex-start; gap:20px"><i data-ico="code" data-size="52" style="color:var(--g)"></i><p class="t" style="font-size:30px">Code or data</p></div>
+  </div>
+  <div class="abs pop" style="--i:12; left:90px; top:850px; width:1740px"><p class="tag">Eligibility</p><span class="chip f" style="--c:var(--g)">✓ 2015–2026 · English · BIM link · validated</span><br><span class="chip f" style="--c:var(--m)">✗ hardware only · no BIM link · duplicates · no full text</span></div>
+  <div class="take pop" style="--i:3"><b>KEY TAKEAWAY</b><span>Every count comes from the logged searches, so it can be repeated</span></div>
+</section>
+
+<!-- 15 paper structure -->
+<section class="slide" id="p15">
+  <div class="tag pop" style="--i:0">Course format (MID 3020)</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Paper structure</span>: <span class="km">six parts</span></h2>
+  <div class="abs" style="left:90px; top:310px; width:1740px; display:grid; grid-template-columns: repeat(7, 1fr); gap:18px">
+    <div class="card tile pop" style="--i:2; --c:var(--ink); padding:20px 14px"><div class="pc s" style="--c:var(--ink)"><i data-ico="doc" data-size="62"></i></div><h3 style="font-size:28px">Abstract</h3><p class="small" style="margin-top:8px; font-size:24px">purpose, result</p></div>
+    <div class="card tile pop" style="--i:3; --c:var(--b); padding:20px 14px"><div class="pc s" style="--c:var(--b)"><i data-ico="bulb" data-size="62"></i></div><h3 class="kb" style="font-size:28px">1 Intro</h3><p class="small" style="margin-top:8px; font-size:24px">gap, 3 RQs</p></div>
+    <div class="card tile pop" style="--i:4; --c:var(--v); padding:20px 14px"><div class="pc s" style="--c:var(--v)"><i data-ico="search" data-size="62"></i></div><h3 class="kv" style="font-size:28px">2 Method</h3><p class="small" style="margin-top:8px; font-size:24px">PRISMA</p></div>
+    <div class="card tile pop" style="--i:5; --c:var(--o); padding:20px 14px"><div class="pc s" style="--c:var(--o)"><i data-ico="table" data-size="62"></i></div><h3 class="ko" style="font-size:28px">3 Results</h3><p class="small" style="margin-top:8px; font-size:24px">taxonomy</p></div>
+    <div class="card tile pop" style="--i:6; --c:var(--m); padding:20px 14px"><div class="pc s" style="--c:var(--m)"><i data-ico="map" data-size="62"></i></div><h3 class="km" style="font-size:28px">4 Discuss</h3><p class="small" style="margin-top:8px; font-size:24px">gaps, limits</p></div>
+    <div class="card tile pop" style="--i:7; --c:var(--g); padding:20px 14px"><div class="pc s" style="--c:var(--g)"><i data-ico="flag" data-size="62"></i></div><h3 class="kg" style="font-size:28px">5 Conclude</h3><p class="small" style="margin-top:8px; font-size:24px">per RQ</p></div>
+    <div class="card tile pop" style="--i:8; --c:var(--ink); padding:20px 14px"><div class="pc s" style="--c:var(--ink)"><i data-ico="book" data-size="62"></i></div><h3 style="font-size:28px">6 Refs</h3><p class="small" style="margin-top:8px; font-size:24px">APA 7</p></div>
+  </div>
+  <p class="tag abs pop" style="--i:9; left:90px; top:630px">Which question each part answers</p>
+  <div class="abs" style="left:90px; top:690px; width:1740px; display:grid; grid-template-columns: repeat(7, 1fr); gap:18px; text-align:center">
+    <div></div>
+    <div class="pop" style="--i:10"><span class="rq" style="--c:var(--b); padding:2px 12px">1</span> <span class="rq" style="--c:var(--o); padding:2px 12px">2</span> <span class="rq" style="--c:var(--m); padding:2px 12px">3</span></div>
+    <div></div>
+    <div class="pop" style="--i:11"><span class="rq" style="--c:var(--b); padding:2px 12px">1</span> <span class="rq" style="--c:var(--o); padding:2px 12px">2</span></div>
+    <div class="pop" style="--i:12"><span class="rq" style="--c:var(--m); padding:2px 12px">3</span></div>
+    <div class="pop" style="--i:13"><span class="rq" style="--c:var(--b); padding:2px 12px">1</span> <span class="rq" style="--c:var(--o); padding:2px 12px">2</span> <span class="rq" style="--c:var(--m); padding:2px 12px">3</span></div>
+    <div></div>
+  </div>
+  <p class="small abs pop" style="--i:14; left:90px; top:800px">The proposal’s background moves into the introduction.</p>
+  <div class="take pop" style="--i:3"><b>KEY TAKEAWAY</b><span>Six parts of the course format, each answering a question</span></div>
+</section>
+
+<!-- 17 timeline -->
+<section class="slide" id="p17">
+  <div class="tag pop" style="--i:0">Work plan</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Timeline</span> and <span class="km">feedback</span></h2>
+  <svg class="abs" style="left:90px; top:420px" width="1740" height="40" viewBox="0 0 1740 40"><path d="M110 20H1630" stroke="#14161c" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
+  <div class="abs" style="left:90px; top:340px; width:1740px; display:grid; grid-template-columns: repeat(7, 1fr); gap:10px; text-align:center">
+    <div class="pop" style="--i:2"><div class="pc s" style="--c:var(--ink); margin:0 auto"><i data-ico="doc" data-size="58"></i></div><p class="t kb" style="margin-top:34px; font-size:34px">22 Oct</p><p class="small" style="font-size:25px">Proposal</p></div>
+    <div class="pop" style="--i:3"><div class="pc s" style="--c:var(--ink); margin:0 auto"><i data-ico="pencil" data-size="58"></i></div><p class="t kb" style="margin-top:34px; font-size:34px">29 Oct</p><p class="small" style="font-size:25px">Feedback</p></div>
+    <div class="pop" style="--i:4"><div class="pc" style="--c:var(--m); margin:-19px auto -19px; width:150px; height:150px"><i data-ico="flag" data-size="80"></i></div><p class="t km" style="margin-top:34px; font-size:38px">5 Nov</p><p class="small" style="font-size:25px"><b>Today</b></p></div>
+    <div class="pop" style="--i:5"><div class="pc s" style="--c:var(--ink); margin:0 auto"><i data-ico="write" data-size="58"></i></div><p class="t kb" style="margin-top:34px; font-size:34px">19 Nov</p><p class="small" style="font-size:25px">First draft</p></div>
+    <div class="pop" style="--i:6"><div class="pc s" style="--c:var(--ink); margin:0 auto"><i data-ico="people" data-size="58"></i></div><p class="t kb" style="margin-top:34px; font-size:34px">3 Dec</p><p class="small" style="font-size:25px">Peer review</p></div>
+    <div class="pop" style="--i:7"><div class="pc s" style="--c:var(--ink); margin:0 auto"><i data-ico="book" data-size="58"></i></div><p class="t kb" style="margin-top:34px; font-size:34px">14 Jan</p><p class="small" style="font-size:25px">Final paper</p></div>
+    <div class="pop" style="--i:8"><div class="pc s" style="--c:var(--ink); margin:0 auto"><i data-ico="stage" data-size="58"></i></div><p class="t kb" style="margin-top:34px; font-size:34px">4 Feb</p><p class="small" style="font-size:25px">Talk</p></div>
+  </div>
+  <div class="abs card pop" style="--i:10; --c:var(--m); left:90px; top:630px; width:1740px; display:flex; align-items:center; gap:26px"><div class="pc s" style="--c:var(--m)"><i data-ico="search" data-size="62"></i></div><p class="t"><span class="km">5 Nov</span> · protocol final, searches logged, first PRISMA counts</p></div>
+  <p class="tag abs pop" style="--i:11; left:90px; top:830px">Feedback wanted</p>
+  <div class="abs pop" style="--i:12; left:90px; top:885px; width:1740px"><span class="chip" style="--c:var(--m)">Dynamic behavior in scope?</span><span class="chip" style="--c:var(--o)">“Predictions” the right frame?</span><span class="chip" style="--c:var(--v)">Databases and strings enough?</span></div>
+  <p class="small abs pop" style="--i:13; left:90px; top:1010px">Dates follow the MID 3020 course plan · 20 hours a week next to the studies</p>
+  <div class="take pop" style="--i:3"><b>KEY TAKEAWAY</b><span>First draft 19 Nov, final paper 14 Jan, final talk 4 Feb</span></div>
+</section>
+
+<div id="tbar"></div>
+<div id="dots"></div>
+<div id="timer" title="T: pause or resume · R: reset"><small>10 MIN</small><span id="tt">10:00</span></div>
+</div>
+
+<script>
+const ICON = {
+  camera: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="14" r="3.5"/>',
+  drone: '<circle cx="4.5" cy="5.5" r="2.5"/><circle cx="19.5" cy="5.5" r="2.5"/><circle cx="4.5" cy="18.5" r="2.5"/><circle cx="19.5" cy="18.5" r="2.5"/><path d="M6.3 7.3L9.5 10.5M17.7 7.3L14.5 10.5M6.3 16.7L9.5 13.5M17.7 16.7L14.5 13.5"/><rect x="9" y="10" width="6" height="4" rx="1"/>',
+  points: '<g fill="currentColor" stroke="none"><circle cx="5" cy="6" r="1.4"/><circle cx="11" cy="4" r="1.4"/><circle cx="17" cy="7" r="1.4"/><circle cx="20" cy="12" r="1.4"/><circle cx="8" cy="11" r="1.4"/><circle cx="14" cy="12" r="1.4"/><circle cx="4" cy="16" r="1.4"/><circle cx="10" cy="17" r="1.4"/><circle cx="16" cy="17" r="1.4"/><circle cx="8" cy="21" r="1.4"/><circle cx="14" cy="21" r="1.4"/><circle cx="20" cy="19" r="1.4"/></g>',
+  splat: '<ellipse cx="9" cy="10" rx="6" ry="4" transform="rotate(-25 9 10)"/><ellipse cx="15" cy="9" rx="5" ry="3" transform="rotate(30 15 9)"/><ellipse cx="12" cy="16" rx="7" ry="3.5"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>',
+  brain: '<path d="M12 4v16M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3z"/><path d="M6 12h3M15 12h3"/>',
+  ruler: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M8 12l2 2M11 9l2 2M14 6l2 2"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2" fill="currentColor"/>',
+  cube: '<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/>',
+  building: '<path d="M5 21V4h9v17M14 9h5v12M3 21h18"/><path d="M8 8h3M8 12h3M8 16h3M17 13h.01M17 17h.01"/>',
+  compare: '<rect x="3" y="4" width="12" height="12"/><rect x="9" y="8" width="12" height="12" fill="none"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',
+  write: '<path d="M6 3h9l4 4v14H6zM15 3v4h4"/><path d="M12 18v-7M9 14l3-3 3 3"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  calendar: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',
+  gantt: '<path d="M3 5h8M7 10h10M12 15h9M5 20h8"/>',
+  person: '<circle cx="12" cy="7" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>',
+  people: '<circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 0 1 4 5v1"/>',
+  facade: '<path d="M4 5l16 2M4 10l16 2M4 15l16 2M4 20l16 2" transform="translate(0 -2)"/>',
+  vr: '<path d="M2 8h20v9h-6l-2-3h-4l-2 3H2z"/>',
+  search: '<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>',
+  database: '<path d="M4 6c0-3 16-3 16 0v12c0 3-16 3-16 0z"/><path d="M4 6c0 3 16 3 16 0M4 12c0 3 16 3 16 0"/>',
+  funnel: '<path d="M3 4h18l-7 9v7l-4-2v-5z"/>',
+  doc: '<path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/>',
+  book: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/>',
+  flag: '<path d="M5 21V4M5 4h13l-3 4 3 4H5"/>',
+  question: '<path d="M9 9a3 3 0 1 1 4.5 2.6C12.5 12.2 12 13 12 14.5M12 18h.01"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 0 0-4-10z"/>',
+  linkbroken: '<path d="M10 14a4 4 0 0 1 0-6l2-2a4 4 0 0 1 5 0M14 10a4 4 0 0 1 0 6l-2 2a4 4 0 0 1-5 0M4 4l3 3M20 20l-3-3"/>',
+  check: '<path d="M4 12l5 5L20 6"/>', cross: '<path d="M5 5l14 14M19 5L5 19"/>',
+  pencil: '<path d="M4 20l1-5 11-11 4 4L9 19zM14 6l4 4"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  table: '<path d="M3 4h18v16H3zM3 10h18M3 15h18M9 4v16"/>',
+  network: '<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M12 7v5M12 12L6 17.5M12 12l6 5.5"/>',
+  map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  trending: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
+  stage: '<path d="M3 5h18v10H3zM12 15v5M7 20h10"/>',
+};
+const ico = (n, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[n] || ''}</svg>`;
+document.querySelectorAll('[data-ico]').forEach((e) => { const s = document.createElement('span'); s.style.cssText = 'display:inline-flex;' + (e.getAttribute('style') || ''); s.innerHTML = ico(e.dataset.ico, +e.dataset.size || 48); e.replaceWith(s); });
+const $ = (s, r = document) => r.querySelector(s);
+const stage = $('#stage');
+function fit() { const k = Math.min(innerWidth / 1920, innerHeight / 1200); stage.style.transform = `scale(${k}) translate(-50%, -50%)`; }
+addEventListener('resize', fit); fit();
+const slides = [...stage.querySelectorAll('.slide')], dots = $('#dots');
+slides.forEach((s, i) => { const b = document.createElement('button'); b.title = 'Slide ' + (i + 1); b.onclick = (e) => { e.stopPropagation(); go(i); }; dots.appendChild(b); });
+let cur = -1;
+var go = function go(n) {
+  n = Math.max(0, Math.min(slides.length - 1, n)); if (n === cur) return;
+  slides.forEach((s, i) => s.classList.toggle('on', i === n)); cur = n;
+  [...dots.children].forEach((b, i) => b.classList.toggle('on', i === n));
+  $('#count').textContent = `${n + 1} / ${slides.length}`;
+  history.replaceState(null, '', '#' + (n + 1));
+}
+document.addEventListener('keydown', (e) => { if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(cur + 1); } if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(cur - 1); } if (e.key === 'Home') go(0); if (e.key === 'End') go(slides.length - 1); });
+stage.addEventListener('click', (e) => { const r = stage.getBoundingClientRect(); go(cur + (e.clientX - r.left < r.width * 0.2 ? -1 : 1)); });
+let tx = 0; addEventListener('touchstart', (e) => (tx = e.touches[0].clientX)); addEventListener('touchend', (e) => { const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) go(cur + (d < 0 ? 1 : -1)); });
+go(Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1));
+
+/* laser pointer (not on touch screens); L switches it on and off, the dot grows while a button is held */
+{
+  const root = document.documentElement, dot = document.createElement('div');
+  dot.id = 'laser'; document.body.appendChild(dot);
+  if (matchMedia('(pointer: fine)').matches) root.classList.add('laser');
+  document.addEventListener('mousemove', (e) => { dot.style.setProperty('--x', e.clientX + 'px'); dot.style.setProperty('--y', e.clientY + 'px'); dot.classList.add('show'); });
+  root.addEventListener('mouseleave', () => dot.classList.remove('show'));
+  document.addEventListener('mousedown', () => dot.style.setProperty('--s', '1.7'));
+  document.addEventListener('mouseup', () => dot.style.setProperty('--s', '1'));
+  document.addEventListener('keydown', (e) => { if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) root.classList.toggle('laser'); });
+}
+/* F switches full screen on and off */
+document.addEventListener('keydown', (e) => { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); } });
+/* 10 minute timer: starts when you leave the title slide, T pauses and resumes, R resets */
+{
+  const TOTAL = 600, tt = $('#tt'), box = $('#timer'), bar = $('#tbar'); let left = TOTAL, run = false, last = 0;
+  const show = () => {
+    const a = Math.abs(left), m = Math.floor(a / 60), s = Math.floor(a % 60);
+    tt.textContent = (left < 0 ? '+' : '') + m + ':' + String(s).padStart(2, '0');
+    box.className = left < 0 ? 'over' : left <= 30 ? 'late' : left <= 120 ? 'warn' : '';
+    bar.style.width = Math.min(100, 100 * (TOTAL - left) / TOTAL) + '%'; bar.style.background = left < 0 ? '#c4504b' : left <= 120 ? '#dd8a4b' : '#3f6fb5';
+  };
+  setInterval(() => { if (run) { const n = Date.now(); left -= (n - last) / 1000; last = n; show(); } }, 250);
+  const toggle = (on) => { run = on ?? !run; last = Date.now(); box.style.opacity = run ? 1 : .6; };
+  document.addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 't' || e.key === 'T') toggle(); if (e.key === 'r' || e.key === 'R') { left = TOTAL; show(); toggle(false); } });
+  box.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
+  const g = go; go = function (n) { const was = cur; g(n); if (!run && left === TOTAL && was === 0 && cur > 0) toggle(true); };
+  show(); toggle(false);
+}
+</script>
