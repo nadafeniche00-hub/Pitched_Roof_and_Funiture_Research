@@ -1,0 +1,227 @@
+<title>pitchWise Review</title>
+<style>
+{{BASE_CSS}}
+.wm { text-transform: none; letter-spacing: -.02em; } .wm b { color: #ff4d2e; }
+.svc b .wm, .nx b .wm { display: inline; font: inherit; color: inherit; text-transform: none; } .svc b .wm b, .nx b .wm b { display: inline; font: inherit; color: #ff4d2e; }
+.ic { width: 74px; height: 74px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.take { position: absolute; left: 96px; width: 1728px; padding: 22px 34px; background: #ffc533; color: #0f1217; font-weight: 800; font-size: 34px; line-height: 1.2; }
+/* the drawings of the app */
+.pw-svg { display: block; width: 100%; height: 100%; }
+.pw-lbl { font: 800 .27px Archivo, sans-serif; fill: #14161c; paint-order: stroke; stroke: #fff; stroke-width: .07px; }
+.pw-sub { font: 700 .23px Archivo, sans-serif; fill: #14161c; paint-order: stroke; stroke: #fff; stroke-width: .06px; }
+.pw-tag { font-family: Archivo, sans-serif; font-weight: 800; fill: #14161c; }
+.view { height: 560px; padding: 14px 16px; display: flex; flex-direction: column; } .view b { font-weight: 900; font-size: 28px; text-transform: uppercase; } .view div { flex: 1; min-height: 0; }
+.flow { padding: 30px 22px 34px; text-align: center; height: 420px; } .flow h3, .box h3 { font-weight: 900; font-size: 44px; text-transform: uppercase; letter-spacing: -.02em; margin: 22px 0 14px; } .flow p { font-weight: 700; font-size: 28px; line-height: 1.22; }
+.dot { display: grid; place-items: center; width: 140px; height: 140px; margin: 0 auto; border-radius: 50%; color: #fff; background: var(--c); }
+.arr { stroke: currentColor; stroke-width: 7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.packet { offset-rotate: 0deg; } .on .packet { animation: travel 2.4s linear infinite; animation-delay: calc(var(--i, 0) * .8s); }
+@keyframes travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+.svc { display: grid; grid-template-columns: 84px 1fr 250px; align-items: center; gap: 20px; height: 122px; padding: 0 24px; background: #171b22; border: 4px solid #fff; }
+.svc .ic { width: 64px; height: 64px; } .svc b { display: block; font-weight: 900; font-size: 36px; text-transform: uppercase; } .svc span { font-weight: 700; font-size: 25px; color: #b9c0ca; }
+.state { justify-self: end; padding: 6px 18px; border-radius: 999px; font-style: normal; font-weight: 900; font-size: 21px; letter-spacing: .1em; text-transform: uppercase; }
+.state.use { background: #2f7d4f; color: #fff; } .state.wait { background: #ffc533; color: #0f1217; }
+.li { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 18px; font-weight: 800; font-size: 31px; margin-top: 24px; } .li .ic { width: 56px; height: 56px; }
+.call { position: absolute; width: 360px; height: 150px; padding: 20px 10px; text-align: center; } .call b { display: block; font-weight: 900; font-size: 34px; text-transform: uppercase; line-height: 1.05; } .call span { font-weight: 700; font-size: 23px; color: #6b6f76; }
+.res { padding: 24px 28px 28px; height: 330px; } .res .tag { font-size: 20px; margin-bottom: 12px; } .res b { display: block; font-weight: 900; font-size: 96px; line-height: 1; } .res p { font-weight: 700; font-size: 27px; line-height: 1.22; margin-top: 14px; }
+.nx { display: grid; grid-template-columns: 96px 1fr 300px; align-items: center; gap: 24px; height: 112px; padding: 0 28px; } .nx i { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 50%; background: #0f1217; color: #fff; font-style: normal; font-weight: 900; font-size: 34px; } .nx b { font-weight: 900; font-size: 36px; text-transform: uppercase; } .nx span { justify-self: end; font-weight: 800; font-size: 26px; color: #6b6f76; }
+html.print .packet { display: none; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12.5h5"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/><path d="M9.5 12.5l2 2 3.500-4.500"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M3 20 20 3v17z"/><path d="M13 20v-3M16.500 20v-5M9.500 20v-1.5"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><path d="M12 4v7h9M3 13h6v7"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2 19h20"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 3h13v18H5zM8 3v18M11 8h4M11 12h4"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 21 8v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.500"/><circle cx="19" cy="12" r="2.500"/><circle cx="5" cy="18" r="2.500"/><path d="M7.500 6c6 0 4 6 9 6M7.500 18c6 0 4-6 9-6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M21 12v3"/></symbol>
+</svg>
+
+<div id="stage">
+<div id="count"></div>
+
+<section class="slide dark" data-step="0">
+  <div class="tag">Progress review · 25 Nov 2026</div>
+  <h1 class="pop wm" style="--i:0; font-size: 210px">pitch<b>W</b>ise</h1>
+  <p class="pop" style="--i:2; margin-top: 40px; max-width: 1000px; font-weight: 900; font-size: 62px; line-height: 1.08; text-transform: uppercase">An agent for plans under a <span style="color:#ffc533">pitched roof</span></p>
+  <p class="big pop mute" style="--i:4; margin-top: 40px">The model proposes. The engine measures.</p>
+  <svg class="abs" style="right: 70px; top: 210px" width="660" height="620" viewBox="0 0 720 640" aria-hidden="true">
+    <path class="draw" style="--i:1" d="M30 590 H690 M70 590 V360 L360 120 L650 360 V590" fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>
+    <path class="draw" style="--i:4" d="M170 300 L265 480 L360 300 L455 480 L550 300" fill="none" stroke="#ff4d2e" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>
+</section>
+
+<section class="slide" data-step="0">
+  <div class="tag">The pitch</div>
+  <h2 class="pop">From one sentence to a checked layout</h2>
+  <div class="abs" style="left: 96px; top: 330px; width: 1728px; display: grid; grid-template-columns: repeat(4, 390px); justify-content: space-between">
+    <div class="card flow pop" style="--i:2"><div class="dot" style="--c:#0f1217"><svg class="ic"><use href="#i-chat"/></svg></div><h3>Ask</h3><p>The rooms, in English or German</p></div>
+    <div class="card flow pop" style="--i:4"><div class="dot" style="--c:#ff4d2e"><svg class="ic"><use href="#i-brain"/></svg></div><h3>Qwen</h3><p>Chooses the next tool</p></div>
+    <div class="card flow pop" style="--i:6"><div class="dot" style="--c:#2f7d4f"><svg class="ic"><use href="#i-ruler"/></svg></div><h3>Engine</h3><p>Layouts, furniture, fit under the slope</p></div>
+    <div class="card flow pop" style="--i:8"><div class="dot" style="--c:#0f1217"><svg class="ic"><use href="#i-plan"/></svg></div><h3>See</h3><p>Plan, 3D, exploded axo, warnings</p></div>
+  </div>
+  <div class="take pop" style="--i:10; top: 880px">A roof storey is not just floor area: furniture has to fit under the slope.</div>
+</section>
+
+<section class="slide" data-step="1">
+  <div class="tag">One real run · median Detmold roof</div>
+  <h2 class="pop">One request, one checked layout</h2>
+  <p class="abs pop" style="--i:1; left: 96px; top: 222px; font-weight: 700; font-size: 31px">“{{REQUEST}}”</p>
+  <div class="abs" style="left: 96px; top: 300px; width: 1728px; display: grid; grid-template-columns: 500px 1fr 1fr; gap: 34px">
+    <div class="card view pop" style="--i:2"><b>Plan</b><div>{{PLAN}}</div></div>
+    <div class="card view pop" style="--i:4"><b>3D</b><div>{{AXO}}</div></div>
+    <div class="card view pop" style="--i:6"><b>Exploded axo</b><div>{{EXPLODED}}</div></div>
+  </div>
+  <div class="abs" style="left: 96px; top: 905px; display: flex; gap: 22px">
+    <span class="chip pop" style="--i:8; background:#0f1217; color:#fff">{{SECONDS}} s</span>
+    <span class="chip pop" style="--i:9; background:#0f1217; color:#fff">score {{SCORE}}</span>
+    <span class="chip pop" style="--i:10; background:#ffc533">{{PLACED}} pieces placed</span>
+    <span class="chip pop" style="--i:11; background:#ff4d2e; color:#fff">{{PASSED}} pass the fit check</span>
+  </div>
+  <p class="abs mute" style="left: 96px; top: 996px; font-weight: 700; font-size: 25px">Red furniture fails or has a warning. Unplaced pieces are not drawn. Concept layout, not a permit drawing.</p>
+</section>
+
+<section class="slide dark" data-step="2">
+  <div class="tag">How the server is used</div>
+  <h2 class="pop">The model runs on the server. The measuring stays on the laptop.</h2>
+  <div class="abs card pop" style="--i:2; left: 96px; top: 320px; width: 520px; height: 640px; padding: 30px 34px">
+    <svg class="ic"><use href="#i-laptop"/></svg>
+    <h3 style="font-weight:900; font-size:52px; text-transform:uppercase; margin-top:6px">Laptop</h3>
+    <div class="li"><svg class="ic" style="color:#ffc533"><use href="#i-plan"/></svg>The pitchWise app</div>
+    <div class="li"><svg class="ic" style="color:#ffc533"><use href="#i-flow"/></svg>The agent loop and API</div>
+    <div class="li"><svg class="ic" style="color:#ffc533"><use href="#i-ruler"/></svg>The engine and 3D</div>
+    <div class="li"><svg class="ic" style="color:#ffc533"><use href="#i-key"/></svg>The API key, in a local file kept out of Git</div>
+  </div>
+  <svg class="abs" style="left: 640px; top: 400px; color:#fff" width="260" height="450" viewBox="0 0 260 450" aria-hidden="true">
+    <path class="arr" d="M8 90 H245 M218 66 L247 90 L218 114"/><path class="arr" d="M252 330 H15 M42 306 L13 330 L42 354" style="color:#ffc533"/>
+    <circle class="packet" r="15" fill="#ff4d2e" style="offset-path: path('M8 90 H236')"/><circle class="packet" r="15" fill="#ffc533" style="--i:1; offset-path: path('M252 330 H24')"/>
+    <g fill="#fff" font-weight="800" font-size="24" text-anchor="middle"><text x="130" y="38">request, roof,</text><text x="130" y="66">tool results</text><text x="130" y="390" fill="#ffc533">next tool,</text><text x="130" y="420" fill="#ffc533">explanation</text></g>
+    <g fill="#9aa1ab" font-weight="800" font-size="19" text-anchor="middle" letter-spacing="1"><text x="130" y="200">TAILSCALE</text><text x="130" y="226">OR CAMPUS</text></g>
+  </svg>
+  <div class="abs pop" style="--i:4; left: 924px; top: 320px; width: 900px">
+    <div class="tag" style="color:#ffc533; margin-bottom:16px">Team server · NVIDIA GB10 · shared</div>
+    <div style="display:grid; gap:22px">
+      <div class="svc"><svg class="ic"><use href="#i-brain"/></svg><div><b>Open WebUI</b><span>serves Qwen 3.8 27B to the agent</span></div><i class="state use">used</i></div>
+      <div class="svc"><svg class="ic"><use href="#i-book"/></svg><div><b>JupyterLab</b><span>the pitchWise folder, files, data step</span></div><i class="state use">used</i></div>
+      <div class="svc"><svg class="ic"><use href="#i-box"/></svg><div><b>Portainer</b><span>starts and checks the containers</span></div><i class="state use">used</i></div>
+      <div class="svc" style="border-style:dashed"><svg class="ic"><use href="#i-flow"/></svg><div><b>Airflow <span class="wm">pitch<b>W</b>ise</span></b><span>its own stack for the data pipeline</span></div><i class="state wait">not deployed</i></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-step="3">
+  <div class="tag">How the server is used · one run</div>
+  <h2 class="pop">Four times to the model and back</h2>
+  <svg class="abs" style="left: 96px; top: 270px; color:#0f1217" width="1728" height="380" viewBox="0 0 1728 380" aria-hidden="true">
+    <rect x="0" y="0" width="1728" height="86" fill="#0f1217"/><text x="864" y="55" fill="#fff" font-weight="900" font-size="34" text-anchor="middle" letter-spacing="3">SERVER · QWEN CHOOSES</text>
+    <rect x="0" y="294" width="1728" height="86" fill="#2f7d4f"/><text x="864" y="349" fill="#fff" font-weight="900" font-size="34" text-anchor="middle" letter-spacing="3">LAPTOP · THE ENGINE RUNS THE TOOL</text>
+    <path class="draw arr" style="--i:2" d="M120 294 L216 96 L312 294 L552 294 L648 96 L744 294 L984 294 L1080 96 L1176 294 L1416 294 L1512 96 L1608 294"/>
+    <circle class="packet" r="17" fill="#ff4d2e" style="animation-duration:7s; offset-path: path('M120 294 L216 96 L312 294 L552 294 L648 96 L744 294 L984 294 L1080 96 L1176 294 L1416 294 L1512 96 L1608 294')"/>
+    <g fill="#ffc533" stroke="#0f1217" stroke-width="4"><circle cx="216" cy="96" r="30"/><circle cx="648" cy="96" r="30"/><circle cx="1080" cy="96" r="30"/><circle cx="1512" cy="96" r="30"/></g>
+    <g fill="#0f1217" font-weight="900" font-size="32" text-anchor="middle"><text x="216" y="107">1</text><text x="648" y="107">2</text><text x="1080" y="107">3</text><text x="1512" y="107">4</text></g>
+  </svg>
+  <div class="card call pop" style="--i:3; left:132px; top:670px"><b>Record rooms</b><span>and check the roof holds them</span></div>
+  <div class="card call pop" style="--i:5; left:564px; top:670px"><b>Make layouts</b><span>scored under this roof</span></div>
+  <div class="card call pop" style="--i:7; left:996px; top:670px"><b>Furnish</b><span>and run the fit check</span></div>
+  <div class="card call pop" style="--i:9; left:1428px; top:670px"><b>Explain</b><span>from the tool results</span></div>
+  <div class="take pop" style="--i:11; top: 880px">Agent run: {{SECONDS}} s. Without the model, the quick layout took 0.4 s in an earlier check: most of the wait is the model.</div>
+</section>
+
+<section class="slide dark" data-step="4">
+  <div class="tag">How the server is used · data</div>
+  <h2 class="pop">Test the readers, keep the results as data</h2>
+  <div class="abs" style="left: 96px; top: 300px; width: 1728px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px">
+    <div class="card res pop" style="--i:2"><div class="tag">Qwen · on the server · 3 Nov</div><b style="color:#2f7d4f">11 / 12</b><p>drawn plans read, mean overlap 0.94 on those</p></div>
+    <div class="card res pop" style="--i:4"><div class="tag">DINO + SAM tiny · laptop · today</div><b style="color:#ff4d2e">0 / 12</b><p>so the app reads drawn plans with Qwen first</p></div>
+    <div class="card res pop" style="--i:6"><div class="tag">Parquet · run on the server</div><b style="color:#ffc533">48 rows</b><p>4 scoring methods × 12 plans, tested into a temporary folder</p></div>
+  </div>
+  <div class="abs pop" style="--i:8; left: 96px; top: 700px; width: 1728px; display: flex; align-items: center; justify-content: space-between; font-weight: 900; font-size: 36px; text-transform: uppercase">
+    <span>Model tests</span><span style="color:#ff4d2e">→</span><span>Result files</span><span style="color:#ff4d2e">→</span><span style="padding:12px 24px; border:4px dashed #ffc533; color:#ffc533">Airflow: load · check · store</span><span style="color:#ff4d2e">→</span><span>Parquet</span>
+  </div>
+  <p class="abs mute pop" style="--i:9; left: 96px; top: 800px; font-weight: 700; font-size: 26px">Dashed: written and syntax-checked, not yet run in Airflow. Clean synthetic drawings: not evidence about real sketches or photos.</p>
+  <div class="take pop" style="--i:10; top: 880px">Shared machine: this Airflow stack asks for no GPU and is capped at 3 GB of memory.</div>
+</section>
+
+<section class="slide" data-step="5">
+  <div class="tag">Next features · planned, not built</div>
+  <h2 class="pop">From a small agent to a stronger one</h2>
+  <div class="abs" style="left: 96px; top: 330px; width: 1728px; display: grid; grid-template-columns: repeat(4, 390px); justify-content: space-between">
+    <div class="card flow pop" style="--i:2; height: 480px"><div class="dot" style="--c:#0f1217"><svg class="ic"><use href="#i-chat"/></svg></div><h3>Follow up</h3><p>“Make the bathroom bigger”: the current plan is remembered</p></div>
+    <div class="card flow pop" style="--i:4; height: 480px"><div class="dot" style="--c:#ff4d2e"><svg class="ic"><use href="#i-box"/></svg></div><h3>Repair</h3><p>Move furniture or resize a room, then check again</p></div>
+    <div class="card flow pop" style="--i:6; height: 480px"><div class="dot" style="--c:#2f7d4f"><svg class="ic"><use href="#i-ruler"/></svg></div><h3>Goal</h3><p>Keep every room and fix failed checks, or say why not</p></div>
+    <div class="card flow pop" style="--i:8; height: 480px"><div class="dot" style="--c:#0f1217"><svg class="ic"><use href="#i-flow"/></svg></div><h3>Prove it</h3><p>Agent against a fixed pipeline on the same 20 requests</p></div>
+  </div>
+  <div class="take pop" style="--i:10; top: 880px">Today: a minimal tool-using agent, not yet compared with a fixed pipeline.</div>
+</section>
+
+<section class="slide" data-step="5">
+  <div class="tag">Next</div>
+  <h2 class="pop">What the server is for next</h2>
+  <div class="abs" style="left: 96px; top: 290px; width: 1728px; display: grid; gap: 28px">
+    <div class="card nx pop" style="--i:2"><i>1</i><b>Deploy the <span class="wm">pitch<b>W</b>ise</span> Airflow stack</b><span>prepared</span></div>
+    <div class="card nx pop" style="--i:4"><i>2</i><b>Test DINO + SAM on roof photos</b><span>not tested here</span></div>
+    <div class="card nx pop" style="--i:6"><i>3</i><b>Label real attic plans and measure</b><span>needs data</span></div>
+    <div class="card nx pop" style="--i:8"><i>4</i><b>First learning: rank layouts with PyTorch</b><span>needs ratings</span></div>
+  </div>
+  <div class="take pop" style="--i:10; top: 880px">Request: one real attic plan to test pitchWise on.</div>
+</section>
+
+<div id="method"></div>
+</div>
+
+<script>
+const stage = document.getElementById('stage'), $ = (s) => document.querySelector(s);
+function fit() { const de = document.documentElement; if (de.classList.contains('print')) return; const k = Math.min((de.clientWidth || innerWidth) / 1920, (de.clientHeight || innerHeight) / 1200); stage.style.transformOrigin = '0 0'; stage.style.transform = `scale(${k}) translate(-50%, -50%)`; }
+addEventListener('resize', fit);
+const slides = [...stage.querySelectorAll('.slide')], STEPS = ['Pitch', 'Run', 'Server', 'Calls', 'Data', 'Next'];
+const mbox = $('#method');
+STEPS.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s; b.onclick = (e) => { e.stopPropagation(); go(slides.findIndex((x) => +x.dataset.step === i)); }; mbox.appendChild(b); });
+let cur = -1;
+function go(n) {
+  n = Math.max(0, Math.min(slides.length - 1, n)); if (n === cur) return;
+  slides.forEach((s, i) => s.classList.toggle('on', i === n)); cur = n;
+  $('#count').style.color = slides[n].classList.contains('dark') ? '#9aa1ab' : '#6b6f76'; $('#count').textContent = `${n + 1} / ${slides.length}`;
+  mbox.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === +slides[n].dataset.step));
+  history.replaceState(null, '', '#' + (n + 1));
+}
+document.addEventListener('keydown', (e) => {
+  if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+  if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+  if (e.key === 'Home') go(0); if (e.key === 'End') go(slides.length - 1);
+});
+stage.addEventListener('click', (e) => { const r = stage.getBoundingClientRect(); go(cur + (e.clientX - r.left < r.width * 0.25 ? -1 : 1)); });
+let tx = 0; addEventListener('touchstart', (e) => (tx = e.touches[0].clientX)); addEventListener('touchend', (e) => { const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) go(cur + (d < 0 ? 1 : -1)); });
+function printMode(on) { document.documentElement.classList.toggle('print', on); if (!on) fit(); else stage.style.transform = 'none'; }
+addEventListener('beforeprint', () => printMode(true)); addEventListener('afterprint', () => printMode(false));
+/* timer: 5 minutes, starts with F (full screen); Escape or leaving full screen resets it */
+const TALK_S = 5 * 60;
+const clock = document.createElement('div'); clock.id = 'clock'; stage.appendChild(clock);
+let clockStart = 0, clockTick = 0;
+function drawClock() { const left = clockStart ? TALK_S - Math.floor((Date.now() - clockStart) / 1000) : TALK_S, a = Math.abs(left); clock.textContent = (left < 0 ? '+' : '') + Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0'); clock.className = !clockStart ? '' : left < 0 ? 'over' : left <= 60 ? 'last' : 'run'; }
+function resetClock() { clearInterval(clockTick); clockStart = 0; drawClock(); }
+drawClock();
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) resetClock(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') resetClock();
+  if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); resetClock(); return; }
+    if (!clockStart) { clockStart = Date.now(); clockTick = setInterval(drawClock, 250); drawClock(); }
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+});
+/* laser pointer: L switches it off and on */
+{
+  const root = document.documentElement, dot = document.createElement('div');
+  dot.id = 'laser'; document.body.appendChild(dot);
+  if (matchMedia('(pointer: fine)').matches) root.classList.add('laser');
+  document.addEventListener('mousemove', (e) => { dot.style.setProperty('--x', e.clientX + 'px'); dot.style.setProperty('--y', e.clientY + 'px'); dot.classList.add('show'); });
+  root.addEventListener('mouseleave', () => dot.classList.remove('show'));
+  document.addEventListener('mousedown', () => dot.style.setProperty('--s', '1.7'));
+  document.addEventListener('mouseup', () => dot.style.setProperty('--s', '1'));
+  document.addEventListener('keydown', (e) => { if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) root.classList.toggle('laser'); });
+}
+fit(); go(Math.max(0, (+location.hash.slice(1) || 1) - 1));
+if (/[?&]print\b/.test(location.search)) printMode(true);
+</script>

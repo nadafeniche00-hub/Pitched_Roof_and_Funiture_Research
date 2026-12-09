@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attic Zoning Sketch</title>
+<style>
+  body { margin: 0; padding: 16px; background: #fff; color: #1d2430; font: 14px/1.45 "JetBrains Mono", Consolas, monospace; }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 20px; } h2 { font-size: 15px; margin: 24px 0 8px; }
+  .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 20px; }
+  label { display: block; } input { width: 100%; accent-color: #3d6288; }
+  svg { width: 100%; height: auto; display: block; }
+  .verdict { padding: 10px 14px; border-left: 5px solid #c8763f; background: #f6f3ef; }
+  table { border-collapse: collapse; width: 100%; } td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #ddd; vertical-align: top; }
+  .key { display: inline-block; width: 12px; height: 12px; margin-right: 6px; }
+  small { color: #5b6573; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Attic zoning: symmetrical gable roof</h1>
+  <small>Geometric pre-check only. It does not check stairs, guard rails, fire escape, daylight or structure. How building rules treat a gallery or loft is not confirmed.</small>
+  <h2>Interior dimensions</h2>
+  <div class="inputs" id="inputs"></div>
+  <h2>Result</h2>
+  <div class="verdict" id="verdict" aria-live="polite"></div>
+  <h2>Section</h2>
+  <svg id="section" role="img" aria-label="Cross section of the attic"></svg>
+  <h2>Plan by headroom</h2>
+  <svg id="plan" role="img" aria-label="Floor plan split into headroom bands"></svg>
+  <h2>Starter ideas per band</h2>
+  <table id="ideas"></table>
+</main>
+<script src="attic.js"></script>
+<script>
+const A = globalThis.Attic;
+const COLORS = ['#b5524a', '#d89a6a', '#a9bfd4', '#4f769c'];
+const FIELDS = [
+  ['width', 'Width across roof (m)', 4, 14, 0.1, 10],
+  ['length', 'Length along ridge (m)', 3, 20, 0.5, 8],
+  ['pitch', 'Roof pitch (°)', 20, 60, 1, 45],
+  ['knee', 'Knee wall height (m)', 0, 2, 0.05, 0.5],
+  ['under', 'Clear height under mezzanine (m)', 1.8, 2.6, 0.05, 2.2],
+  ['slab', 'Mezzanine floor build-up (m)', 0.1, 0.5, 0.01, 0.25],
+  ['cover', 'Share of length covered', 0, 1, 0.05, 0.4],
+];
+const $ = (id) => document.getElementById(id);
+$('inputs').innerHTML = FIELDS.map(([id, text, min, max, step, value]) =>
+  `<label for="${id}">${text}: <b id="${id}-out"></b><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"></label>`).join('');
+
+const rect = (x, y, w, h, fill, extra = '') =>
+  `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" fill="${fill}" ${extra}/>`;
+const text = (x, y, s, anchor = 'middle') =>
+  `<text x="${x}" y="${y}" font-size="13" text-anchor="${anchor}" fill="#1d2430">${s}</text>`;
+const bandName = (b) => b.to === Infinity ? `over ${b.from.toFixed(1)} m` : `${b.from.toFixed(1)} to ${b.to.toFixed(1)} m`;
+
+function draw() {
+  const p = Object.fromEntries(FIELDS.map(([id]) => [id, Number($(id).value)]));
+  FIELDS.forEach(([id]) => { $(`${id}-out`).textContent = p[id]; });
+  const m = A.mezzanine(p), H = A.ridge(p), list = A.bands(p);
+
+  const pct = (t) => `${Math.floor(t.share * 100)} % ${t.pass ? '✔' : '✘'}`;
+  $('verdict').innerHTML = `<b>${A.OPTIONS[m.option]}</b><br>Ridge ${H.toFixed(2)} m` +
+    (p.cover > 0 ? ` · peak headroom above deck ${Math.max(0, m.peak).toFixed(2)} m` +
+      `<br>Share at 2.20 m or more (needs 50 %): below ${pct(m.lower)} · above ${pct(m.upper)}` +
+      (m.option === 'none' ? '' : `<br>Deck about ${m.deckWidth.toFixed(2)} × ${m.deckLength.toFixed(2)} m (to the 1.0 m headroom line)`) : '');
+
+  // Section, in a 960-wide view box
+  const s = Math.min(900 / p.width, 380 / H), x0 = (960 - p.width * s) / 2, base = H * s + 20;
+  const X = (x) => x0 + x * s, Y = (z) => base - z * s;
+  // Coloured floor-to-roof slices show which band each position falls in.
+  let out = '';
+  const N = 240, dx = p.width / N;
+  for (let i = 0; i < N; i++) {
+    const x = (i + 0.5) * dx;
+    const h = p.knee + Math.min(x, p.width - x) * Math.tan(p.pitch * Math.PI / 180);
+    const band = list.findIndex((b) => h < b.to);
+    out += rect(X(i * dx), Y(h), dx * s + 0.6, h * s, COLORS[band], 'opacity="0.45"');
+  }
+  out += `<polyline points="${X(0)},${Y(0)} ${X(0)},${Y(p.knee)} ${X(p.width / 2)},${Y(H)} ${X(p.width)},${Y(p.knee)} ${X(p.width)},${Y(0)} ${X(0)},${Y(0)}" fill="none" stroke="#1d2430" stroke-width="3"/>`;
+  if (m.option !== 'none') {
+    const left = (p.width - m.deckWidth) / 2;
+    out += rect(X(left), Y(m.floor), m.deckWidth * s, p.slab * s, '#1d2430');
+    out += text(X(p.width / 2), Y(m.floor) - 6, `deck floor +${m.floor.toFixed(2)} m`);
+  }
+  out += text(X(p.width / 2), base + 20, `${p.width.toFixed(1)} m`);
+  $('section').setAttribute('viewBox', `0 0 960 ${base + 28}`);
+  $('section').innerHTML = out;
+
+  // Plan: ridge runs left to right, bands mirror on both sides
+  const k = Math.min(900 / p.length, 340 / p.width), px = (960 - p.length * k) / 2;
+  let plan = '', offset = 0;
+  list.forEach((b, i) => {
+    const half = b.width / 2;
+    plan += rect(px, 10 + offset * k, p.length * k, half * k, COLORS[i]);
+    plan += rect(px, 10 + (p.width - offset - half) * k, p.length * k, half * k, COLORS[i]);
+    offset += half;
+  });
+  if (m.option !== 'none') {
+    plan += rect(px, 10 + ((p.width - m.deckWidth) / 2) * k, m.deckLength * k, m.deckWidth * k, 'none', 'stroke="#1d2430" stroke-width="3" stroke-dasharray="8 5"');
+    plan += text(px + (m.deckLength * k) / 2, 10 + (p.width / 2) * k, 'deck above');
+  }
+  $('plan').setAttribute('viewBox', `0 0 960 ${p.width * k + 20}`);
+  $('plan').innerHTML = plan;
+
+  $('ideas').innerHTML = '<tr><th>Headroom (without deck)</th><th>Floor area</th><th>Ideas to test</th></tr>' +
+    list.map((b, i) => `<tr><td><span class="key" style="background:${COLORS[i]}"></span>${bandName(b)}</td><td>${b.area.toFixed(1)} m²</td><td>${b.area > 0.05 ? A.IDEAS[i].join(', ') : '-'}</td></tr>`).join('');
+}
+$('inputs').addEventListener('input', draw);
+draw();
+</script>
+</body>
+</html>
