@@ -3,6 +3,9 @@
 // Writes presentation/pitchwise-variants.src.html, .html (stand-alone) and .fragment.html (for the Artifact tool).
 // Every number comes from server/training/out/summary.json, variants.jsonl, pairs.jsonl and shared/lod2Patterns.json; the floor plans are drawn from the stored layouts.
 import fs from 'node:fs';
+import { sanitizeRoom, dormerRect } from '../shared/engine.js';
+import { resolveDormer } from '../shared/params.js';
+import { roofOptions, usableShare } from '../server/training/roof_options.mjs';
 const HOME = new URL('..', import.meta.url), P = (p) => new URL(p, HOME);
 const TEMPLATE = fs.readFileSync('C:/Users/nadaf/.claude/skills/nada_presentations/template.src.html', 'utf8');
 const OUT = P('server/training/out/');
@@ -28,6 +31,38 @@ function planSvg(plan, W, H, { labels = true, sw = 3, fs = 15 } = {}) {
 }
 const chips = (room, brief) => `<span class="chip" style="--c:var(--b)">${room.width} × ${room.depth} m</span><span class="chip" style="--c:var(--o)">${room.pitch}° · knee ${room.kneeWall} m</span><span class="chip" style="--c:var(--m)">${room.dormers.length} dormer${room.dormers.length === 1 ? '' : 's'}</span>${brief.rooms.map((r) => `<span class="chip">${SHORT[r.type]} ${r.area}</span>`).join('')}`;
 const spread = (rows, n) => { const idx = [...new Set(Array.from({ length: n }, (_, k) => Math.round((k * (rows.length - 1)) / (n - 1))))]; return idx.map((i) => ({ ...rows[i], rank: i + 1 })); };
+
+
+// a roof as a small axonometric (isometric, x across the slope, y along the ridge, z up): cut away so that the floor shows its three height zones
+// (blue: 2.0 m and higher, counted in full; orange: 1.0 to 2.0 m, counted half; red: under 1.0 m, not counted: WoFlV), the far slope and gable in grey, the near ones as wire, dormers as boxes.
+function axoSvg(room, W, H, { sw = 2 } = {}) {
+  const w = room.width, d = room.depth, k = room.kneeWall, t = Math.tan((room.pitch * Math.PI) / 180), top = Math.min(room.maxHeight, k + t * (w / 2));
+  const xa = Math.min(w / 2, Math.max(0, (2 - k) / t)), xb = Math.min(xa, Math.max(0, (1 - k) / t));
+  const sh = [];
+  const add = (pts, fill, op = 1, stroke = '#14161c', dash = '', width = sw) => sh.push({ pts, fill, op, stroke, dash, width });
+  add([[0, 0, 0], [0, 0, k], [w / 2, 0, top], [w, 0, k], [w, 0, 0]], '#eef0f4');
+  add([[0, 0, k], [0, d, k], [w / 2, d, top], [w / 2, 0, top]], '#e2e6ee');
+  const strips = [[0, xb, '#efc7c4'], [xb, xa, '#f4d9bf'], [xa, w - xa, '#c9d8ee'], [w - xa, w - xb, '#f4d9bf'], [w - xb, w, '#efc7c4']];
+  for (const [x0, x1, f] of strips) if (x1 - x0 > 0.01) add([[x0, 0, 0], [x1, 0, 0], [x1, d, 0], [x0, d, 0]], f, 1, f === '#c9d8ee' ? '#14161c' : '#14161c', '', 1);
+  add([[w, 0, 0], [w, d, 0], [w, d, k], [w, 0, k]], '#ffffff', 0.35);
+  add([[w, 0, k], [w, d, k], [w / 2, d, top], [w / 2, 0, top]], '#ffffff', 0.12, '#14161c', '6 5', sw * 0.8);
+  add([[0, d, 0], [0, d, k], [w / 2, d, top], [w, d, k], [w, d, 0]], '#ffffff', 0.1, '#14161c', '6 5', sw * 0.8);
+  for (const dm of room.dormers) {
+    const [x0, y0, x1, y1] = dormerRect(room, dm), h = resolveDormer(room, dm).height, z0 = k;
+    add([[x1, y0, z0], [x1, y1, z0], [x1, y1, h], [x1, y0, h]], '#f4d9bf');
+    add([[x0, y1, z0], [x1, y1, z0], [x1, y1, h], [x0, y1, h]], '#f8e6d3');
+    add([[x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]], '#fff7ee');
+  }
+  add([[w / 2, 0, top], [w / 2, d, top]], 'none', 1, '#c4504b', '', sw * 1.6);
+  const c = Math.cos(Math.PI / 6), P = ([x, y, z]) => [(x - y) * c, (x + y) * 0.5 - z];
+  const all = sh.flatMap((q) => q.pts.map(P)), x0 = Math.min(...all.map((a) => a[0])), x1 = Math.max(...all.map((a) => a[0])), y0 = Math.min(...all.map((a) => a[1])), y1 = Math.max(...all.map((a) => a[1]));
+  const sc = Math.min((W - 10) / (x1 - x0), (H - 10) / (y1 - y0)), ox = (W - (x1 - x0) * sc) / 2 - x0 * sc, oy = (H - (y1 - y0) * sc) / 2 - y0 * sc;
+  const body = sh.map((q) => { const pts = q.pts.map(P).map(([a, b]) => `${(a * sc + ox).toFixed(1)},${(b * sc + oy).toFixed(1)}`).join(' '); return q.pts.length === 2 ? `<polyline points="${pts}" fill="none" stroke="${q.stroke}" stroke-width="${q.width}" stroke-linecap="round"/>` : `<polygon points="${pts}" fill="${q.fill}" fill-opacity="${q.op}" stroke="${q.stroke}" stroke-width="${q.width}" stroke-linejoin="round"${q.dash ? ` stroke-dasharray="${q.dash}"` : ''}/>`; }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block">${body}</svg>`;
+}
+const pct = (v) => Math.round(v * 100);
+const dpts = (v) => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + ' pts';
+const dcol = (v, eps = 0.01) => (v > eps ? 'var(--b)' : v < -eps ? 'var(--m)' : 'var(--mute)');
 
 // tasks for the variant sheets: test split, at least 8 layouts, a wide score range, different numbers of rooms
 const test = tasks.filter((t) => t.set === 'test' && t.candidates.length >= 8 && t.candidates[0].score - t.candidates[t.candidates.length - 1].score >= 0.1);
@@ -64,6 +99,34 @@ const stat = (icon, col, big, small) => `<div class="card pop" style="--c:var(--
 const arrow = '<svg class="arrow" viewBox="0 0 90 40" fill="none" stroke="#14161c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20H80M62 6L80 20L62 34"/></svg>';
 const step = (i, icon, col, title, sub) => `<div class="tile pop" style="--i:${i}; width:300px"><div class="pc" style="--c:var(--${col})"><i data-ico="${icon}" data-size="90"></i></div><h3 style="font-size:30px">${title}</h3><p class="small" style="margin-top:8px">${sub}</p></div>`;
 const g = lod;
+
+
+// roof shapes: 12 roofs of the test split from flat to steep, usable share now and after the best change
+const shapeTasks = (() => { const L = tasks.filter((t) => t.set === 'test').sort((a, b) => a.room.pitch - b.room.pitch); return Array.from({ length: 12 }, (_, i) => L[Math.round((i * (L.length - 1)) / 11)]); })();
+const shapes = shapeTasks.map((t) => { const room = sanitizeRoom(t.room), o = roofOptions(room, t.brief), b = o.options.find((x) => x.id === o.bestOption); return { t, room, o, b }; });
+const shapeCells = shapes.map(({ t, o, b }, i) => `<div class="card cell2 pop" style="--i:${i + 2}; --c:${b ? 'var(--b)' : 'var(--mute)'}"><div class="rk">${t.room.width}×${t.room.depth} m · ${t.room.pitch}° · knee ${t.room.kneeWall} · ${t.room.dormers.length} dorm.</div>${axoSvg(sanitizeRoom(t.room), 360, 150)}<div class="nums"><span style="color:var(--o)">${pct(o.base.share)}%</span><i>→</i><span style="color:var(--b)">${b ? pct(b.share) : pct(o.base.share)}%</span><em>usable floor</em></div><div class="sol">${b ? b.label + ' · score ' + o.base.score.toFixed(2) + ' → ' + b.score.toFixed(2) : 'no change helps'}</div></div>`).join('');
+// the two roofs where a roof change helps most (best option: floor share plus layout score), with different numbers of rooms
+const solTasks = (() => { const R = tasks.filter((t) => t.set === 'test' && t.brief.rooms.length >= 3).slice(0, 160).map((t) => { const o = roofOptions(sanitizeRoom(t.room), t.brief), b = o.options.find((x) => x.id === o.bestOption); return { t, gain: b ? b.dShare + b.dScore : 0 }; }).sort((a, b) => b.gain - a.gain); const a = R[0].t, b = R.find((x) => x.t.brief.rooms.length !== a.brief.rooms.length)?.t || R[1].t; return [a, b]; })();
+const solSlide = (t, id) => {
+  const room = sanitizeRoom(t.room), o = roofOptions(room, t.brief), bestId = o.bestOption;
+  const opts = o.options.map((x, i) => `<div class="card opt pop" style="--i:${i + 4}; --c:${x.id === bestId ? 'var(--b)' : 'var(--ink)'}">${x.id === bestId ? '<div class="crown">best</div>' : ''}<div class="rk">${x.label}</div>${axoSvg(sanitizeRoom(x.roof), 330, 135)}<div class="on"><span style="color:${dcol(x.dShare, 0.005)}">${dpts(x.dShare)}</span> floor <span style="color:${dcol(x.dScore)}; margin-left:14px">${x.dScore >= 0 ? '+' : '−'}${Math.abs(x.dScore).toFixed(2)}</span> score</div></div>`).join('');
+  return `<!-- solutions ${id} -->
+<section class="slide" id="${id}">
+  <div class="tag pop" style="--i:0">Solutions · ${t.task} · ${t.brief.rooms.length} rooms · every change re-scored</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Solutions</span>: one roof, <span class="ko">six</span> changes</h2>
+  <div class="abs card pop cl" style="--i:2; --c:var(--o); left:90px; top:240px; width:560px; height:640px; padding:14px 18px"><div class="rk" style="font-size:22px">Now</div><div style="margin-top:10px">${chips(t.room, t.brief).replace(/<span class="chip">[^]*$/, '')}</div>${axoSvg(room, 520, 290)}<div class="nums" style="margin-top:14px"><span style="color:var(--o)">${pct(o.base.share)}%</span><em>usable floor</em></div><div class="sc" style="color:${band(o.base.score)}; font-size:50px">${o.base.score.toFixed(2)}<span style="font-size:24px; color:var(--mute); font-weight:800"> layout score</span></div><p class="cite" style="margin-top:12px">blue: counted in full (≥ 2.0 m) · orange: half (1.0 to 2.0 m) · red: not counted</p></div>
+  <div class="abs sol3" style="left:690px; top:240px; width:1140px">${opts}</div>
+</section>`;
+};
+const axSlides = `<!-- roof shapes -->
+<section class="slide" id="ax">
+  <div class="tag pop" style="--i:0">Roofs · 12 from the test split · usable floor now → after the best change</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Roof shapes</span> and how far they <span class="ko">go</span></h2>
+  <div class="abs sheet3" style="left:90px; top:215px; width:1740px">${shapeCells}</div>
+</section>
+${solSlide(solTasks[0], 'sol1')}
+${solSlide(solTasks[1], 'sol2')}
+`;
 
 const slides = `
 <!-- 1 title -->
@@ -113,6 +176,7 @@ ${sheets.map((t, i) => sheetSlide(t, i + 4, 'v' + (i + 1))).join('\n')}
   <div class="abs pop" style="--i:9; left:90px; top:1040px"><span class="chip" style="--c:var(--b); font-size:20px; padding:0 14px; margin:0 8px 0 0">≥ 0.85</span><span class="chip" style="--c:var(--o); font-size:20px; padding:0 14px; margin:0 8px 0 0">0.70 to 0.85</span><span class="chip" style="--c:var(--m); font-size:20px; padding:0 14px; margin:0 8px 0 0">&lt; 0.70</span><span class="small" style="font-size:20px">dashed red line: the ridge</span></div>
 </section>
 
+${axSlides}
 <!-- score spread -->
 <section class="slide" id="ps">
   <div class="tag pop" style="--i:0">Score spread · all ${fmt(summary.layouts)} layouts</div>
@@ -176,6 +240,16 @@ const css = `
 .cell .sc { position: absolute; right: 16px; bottom: 26px; font-size: 46px; }
 .bar { position: absolute; left: 14px; right: 14px; bottom: 10px; height: 8px; background: #e3e5ea; }
 .cl .chip { font-size: 20px; padding: 2px 14px; margin: 0 8px 0 0; border-width: 3px; white-space: nowrap; }
+.sheet3 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 30px; }
+.cell2 { padding: 8px 12px 10px; box-shadow: 8px 8px 0 var(--c, var(--ink)); height: 262px; }
+.cell2 .rk, .opt .rk { font-weight: 800; font-size: 17px; letter-spacing: .02em; color: var(--mute); height: 24px; white-space: nowrap; overflow: hidden; }
+.nums { display: flex; align-items: baseline; gap: 10px; font-weight: 900; font-size: 36px; line-height: 1; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.nums i { font-style: normal; color: var(--mute); font-size: 28px; } .nums em { font-style: normal; font-weight: 700; font-size: 18px; color: var(--mute); margin-left: 6px; letter-spacing: .04em; }
+.sol { font-weight: 800; font-size: 17px; color: var(--ink); margin-top: 6px; white-space: nowrap; overflow: hidden; }
+.sol3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 30px; }
+.opt { padding: 8px 14px 10px; box-shadow: 8px 8px 0 var(--c, var(--ink)); height: 222px; position: relative; }
+.opt .on { font-weight: 800; font-size: 24px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.crown { position: absolute; right: 10px; top: 8px; background: var(--b); color: #fff; font-weight: 900; font-size: 17px; letter-spacing: .1em; text-transform: uppercase; padding: 1px 12px; }
 .bar i { display: block; height: 8px; }
 .wr { display: flex; align-items: flex-start; gap: 14px; height: 158px; margin-bottom: 6px; }
 .wl { width: 150px; font-weight: 700; font-size: 20px; color: var(--mute); line-height: 1.25; padding-top: 30px; } .wl b { color: var(--ink); font-size: 24px; font-weight: 900; }

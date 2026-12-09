@@ -10,12 +10,14 @@
 //   variants.jsonl  every candidate layout with its score parts, findings and the roof: the space itself
 //   sft.jsonl       chat format: roof + brief -> the best valid plan (the plan JSON of planCheck.js / planImport.js)
 //   pairs.jsonl     preference pairs of one task: the best layout against a worse one (score gap >= 0.08)
+//   solutions.jsonl (with --solutions) per task: the usable share of the floor and the best layout score now, and after each roof change (knee wall, pitch, dormers; roof_options.mjs): what a designer could do to the roof
 //   summary.json    counts, score spread, split sizes
 // Split: by task, 80 % train, 10 % val, 10 % test, so no roof or brief of the test is seen in training.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { DEFAULT_ROOM, sanitizeRoom } from '../../shared/engine.js';
 import { capacity, generatePlans } from '../../shared/plans.js';
 import { checkSketchPlan } from '../../shared/planCheck.js';
+import { roofOptions } from './roof_options.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const N = +arg('n', 1000), SEED = +arg('seed', 1), OUT = new URL(`${arg('out', 'server/training/out').replace(/\/?$/, '/')}`, `file:///${process.cwd().replace(/\\/g, '/')}/`);
@@ -73,7 +75,8 @@ function promptText(room, brief) {
 }
 
 mkdirSync(OUT, { recursive: true });
-const variants = [], sft = [], pairs = [];
+const variants = [], sft = [], pairs = [], solutions = [];
+const WITH_SOL = process.argv.includes('--solutions');
 const split = { train: 0, val: 0, test: 0 };
 let tasks = 0, skipped = 0, noValid = 0;
 const t0 = Date.now();
@@ -92,6 +95,7 @@ for (let i = 0; i < N; i++) {
   }).sort((a, b) => b.score - a.score);
   const valid = rows.filter((r) => r.narrow === 0 && r.clashes === 0 && r.checkOk);
   variants.push({ task: tid, set, room: { width: room.width, depth: room.depth, kneeWall: room.kneeWall, pitch: room.pitch, maxHeight: room.maxHeight, dormers: room.dormers, stair: room.stair }, brief, candidates: rows });
+  if (WITH_SOL) solutions.push({ task: tid, set, roof: variants.at(-1).room, brief, ...roofOptions(room, brief, { seed: 7 }) });
   tasks++; split[set]++;
   if (!valid.length) { noValid++; continue; }
   sft.push({ task: tid, set, score: valid[0].score, messages: [{ role: 'user', content: promptText(room, brief) }, { role: 'assistant', content: JSON.stringify(valid[0].plan) }] });
@@ -103,9 +107,10 @@ const jl = (rows) => rows.map((r) => JSON.stringify(r)).join('\n') + '\n';
 writeFileSync(new URL('variants.jsonl', OUT), jl(variants));
 writeFileSync(new URL('sft.jsonl', OUT), jl(sft));
 writeFileSync(new URL('pairs.jsonl', OUT), jl(pairs));
+if (WITH_SOL) writeFileSync(new URL('solutions.jsonl', OUT), jl(solutions));
 const all = variants.flatMap((v) => v.candidates), sc = all.map((c) => c.score).sort((a, b) => a - b), q = (p) => sc[Math.floor(p * (sc.length - 1))];
 const summary = { seed: SEED, tasks, skipped, tasksWithoutValidLayout: noValid, layouts: all.length, layoutsPerTask: +(all.length / Math.max(tasks, 1)).toFixed(2), validLayouts: all.filter((c) => c.narrow === 0 && c.clashes === 0 && c.checkOk).length,
-  score: { min: q(0), p25: q(0.25), median: q(0.5), p75: q(0.75), max: q(1) }, sft: sft.length, pairs: pairs.length, split, roofs: { pitch: [Math.min(...variants.map((v) => v.room.pitch)), Math.max(...variants.map((v) => v.room.pitch))], width: [Math.min(...variants.map((v) => v.room.width)), Math.max(...variants.map((v) => v.room.width))] },
+  score: { min: q(0), p25: q(0.25), median: q(0.5), p75: q(0.75), max: q(1) }, sft: sft.length, pairs: pairs.length, solutions: solutions.length, split, roofs: { pitch: [Math.min(...variants.map((v) => v.room.pitch)), Math.max(...variants.map((v) => v.room.pitch))], width: [Math.min(...variants.map((v) => v.room.width)), Math.max(...variants.map((v) => v.room.width))] },
   seconds: +((Date.now() - t0) / 1000).toFixed(1), source: 'roof percentiles: ' + LOD2.source };
 writeFileSync(new URL('summary.json', OUT), JSON.stringify(summary, null, 1));
 console.log(JSON.stringify(summary, null, 1));
