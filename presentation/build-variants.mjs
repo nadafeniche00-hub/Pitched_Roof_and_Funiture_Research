@@ -212,15 +212,15 @@ const mezSlide = `<!-- mezzanine possibilities -->
 </section>`;
 const exSlide = `<!-- built examples -->
 <section class="slide" id="mx">
-  <div class="tag pop" style="--i:0">Built examples · from web search, verify before citing</div>
+  <div class="tag pop" style="--i:0">Built examples · pages read on 9 Dec 2026 · only stated facts</div>
   <h2 class="pop" style="--i:1"><span class="kb">Examples</span>: mezzanines under roofs</h2>
   <div class="abs grid g2" style="left:90px; top:215px; width:1740px; gap:36px">
-    ${[['105JON, Vallribera Arquitectes', 'Vallès, Spain · dezeen.com, 2022', 'envelope kept: the only way to add space was a steel mezzanine under the ridge, with bedrooms, bath and study', 'b'],
-       ['Vaulting Loft, Mata Architects', 'Hampstead, London · dezeen.com, 2026', 'an oak block holds storage and a bathroom and carries the skylit mezzanine above', 'o'],
-       ['Apartment with a Mezzanine, Office Ten', 'archdaily.com', 'old roof replaced by an energy-efficient one to gain a mezzanine level', 'm'],
-       ['Mezzanine House, Sergi Pons Architects', 'Spain · archdaily.com', 'timber beams and ceramic fills; the roof height was chosen to fit a mezzanine or attic', 'b']].map(([n, w, d, c], i) => `<div class="card pop" style="--i:${i + 2}; --c:var(--${c}); min-height:290px"><p class="t k${c}" style="font-size:30px">${n}</p><p class="small" style="font-size:22px; margin-top:8px">${w}</p><p class="t" style="font-size:24px; margin-top:14px">${d}</p></div>`).join('')}
+    ${[['105JON · Vallribera Arquitectes', 'Vallès, Spain · 90 m² · Dezeen, 25 Mar 2022', 'envelope kept, so the mezzanine sits beneath the ridge: a blue steel deck over the living area with the children’s bedrooms, a bathroom and a study', 'b'],
+       ['Vaulting Loft · Mata Architects', 'Hampstead, London · Dezeen, 8 Feb 2026', 'new roof fills the valley between two ridges, 4.8 m at its highest; an oak block holds storage and a bathroom and carries the skylit mezzanine', 'o'],
+       ['Apartment with a Mezzanine · Office Ten', 'London · 60 m² · completed 2022 · ArchDaily', 'old roof replaced by an energy-efficient one to gain a mezzanine level; a one-bedroom flat becomes a family home', 'm'],
+       ['Mezzanine House Refurbishment · Sergi Pons', 'Barcelona · 645 ft² · 2019 · ArchDaily', 'top-floor refurbishment; the page text does not describe a mezzanine, only drawings do (not read): weak example', 'b']].map(([n, w, d, c], i) => `<div class="card pop" style="--i:${i + 2}; --c:var(--${c}); min-height:290px"><p class="t k${c}" style="font-size:30px">${n}</p><p class="small" style="font-size:22px; margin-top:8px">${w}</p><p class="t" style="font-size:24px; margin-top:14px">${d}</p></div>`).join('')}
   </div>
-  <p class="cite abs pop" style="--i:8; left:90px; top:900px; width:1700px">Pattern in all four: the sleeping or storage level sits where the roof is highest, under the ridge, and the low eaves stay storage. Details are from search summaries, not from reading the full pages: verify names, places and dates. Also: houzz.com and self-build.co.uk guides on bed-decks and sleeping nooks where the roof is lowest.</p>
+  <p class="cite abs pop" style="--i:8; left:90px; top:900px; width:1700px">None of the four pages states a deck height, headroom or a mezzanine area, so they cannot confirm our 2.1 to 2.6 m deck rule or the 1.0 m free-above rule: those stay engineering assumptions (verify against the Land building code and DIN 18065 for stairs). Sources: dezeen.com and archdaily.com project pages.</p>
 </section>`;
 
 const slides = `
