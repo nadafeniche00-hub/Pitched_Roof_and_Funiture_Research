@@ -19,15 +19,15 @@ const SHORT = { bedroom: 'bed', child: 'child', study: 'study', living: 'living'
 const band = (s) => (s >= 0.85 ? 'var(--b)' : s >= 0.7 ? 'var(--o)' : 'var(--m)');
 
 // one floor plan as inline SVG: rooms by type, the ridge dashed in the middle (x runs across the slope)
-function planSvg(plan, W, H, { labels = true, sw = 3, fs = 15 } = {}) {
+function planSvg(plan, W, H, { labels = true, sw = 3, fs = 15, edge = false } = {}) {
   const w = plan.footprint.w, d = plan.footprint.d, s = Math.min((W - 8) / w, (H - 8) / d), ox = (W - w * s) / 2, oy = (H - d * s) / 2;
   const rooms = plan.rooms.map((r) => {
     const x = ox + r.x * s, y = oy + r.y * s, rw = r.w * s, rh = r.d * s;
     const t = labels && rw > 62 && rh > 26 ? `<text x="${(x + rw / 2).toFixed(1)}" y="${(y + rh / 2 + fs / 3).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#14161c">${SHORT[r.type] || r.type}</text>` : '';
-    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${rw.toFixed(1)}" height="${rh.toFixed(1)}" fill="${FILL[r.type] || '#eee'}" stroke="#14161c" stroke-width="${sw}"/>${t}`;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${rw.toFixed(1)}" height="${rh.toFixed(1)}" fill="${edge ? 'none' : FILL[r.type] || '#eee'}" stroke="${edge ? '#fff' : '#14161c'}" stroke-width="${sw}"/>${edge ? '' : t}`;
   }).join('');
   const rx = (ox + (w * s) / 2).toFixed(1);
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block">${rooms}<line x1="${rx}" y1="${(oy - 3).toFixed(1)}" x2="${rx}" y2="${(oy + d * s + 3).toFixed(1)}" stroke="#c4504b" stroke-width="2" stroke-dasharray="7 6" opacity=".75"/></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block"${edge ? ' shape-rendering="crispEdges"' : ''}>${rooms}<line x1="${rx}" y1="${(oy - 3).toFixed(1)}" x2="${rx}" y2="${(oy + d * s + 3).toFixed(1)}" stroke="${edge ? '#8b93a1' : '#c4504b'}" stroke-width="${edge ? 1 : 2}" stroke-dasharray="7 6" opacity=".75"/></svg>`;
 }
 const chips = (room, brief) => `<span class="chip" style="--c:var(--b)">${room.width} × ${room.depth} m</span><span class="chip" style="--c:var(--o)">${room.pitch}° · knee ${room.kneeWall} m</span><span class="chip" style="--c:var(--m)">${room.dormers.length} dormer${room.dormers.length === 1 ? '' : 's'}</span>${brief.rooms.map((r) => `<span class="chip">${SHORT[r.type]} ${r.area}</span>`).join('')}`;
 const spread = (rows, n) => { const idx = [...new Set(Array.from({ length: n }, (_, k) => Math.round((k * (rows.length - 1)) / (n - 1))))]; return idx.map((i) => ({ ...rows[i], rank: i + 1 })); };
@@ -35,11 +35,13 @@ const spread = (rows, n) => { const idx = [...new Set(Array.from({ length: n }, 
 
 // a roof as a small axonometric (isometric, x across the slope, y along the ridge, z up): cut away so that the floor shows its three height zones
 // (blue: 2.0 m and higher, counted in full; orange: 1.0 to 2.0 m, counted half; red: under 1.0 m, not counted: WoFlV), the far slope and gable in grey, the near ones as wire, dormers as boxes.
-function axoSvg(room, W, H, { sw = 2 } = {}) {
+function axoSvg(room, W, H, { sw = 2, edge = false, creative = null, delay = 0 } = {}) {
   const w = room.width, d = room.depth, k = room.kneeWall, t = Math.tan((room.pitch * Math.PI) / 180), top = Math.min(room.maxHeight, k + t * (w / 2));
   const xa = Math.min(w / 2, Math.max(0, (2 - k) / t)), xb = Math.min(xa, Math.max(0, (1 - k) / t));
   const sh = [];
-  const add = (pts, fill, op = 1, stroke = '#14161c', dash = '', width = sw) => sh.push({ pts, fill, op, stroke, dash, width });
+  const add = (pts, fill, op = 1, stroke = '#14161c', dash = '', width = sw, anim = null) => sh.push({ pts, fill, op, stroke, dash, width, anim });
+  const box = (x0, y0, z0, x1, y1, z1, cs, anim) => { add([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], cs[0], 1, '#14161c', '', sw, anim); add([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], cs[1], 1, '#14161c', '', sw, anim); add([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], cs[2], 1, '#14161c', '', sw, anim); };
+  const ORANGE = ['#f4d9bf', '#f8e6d3', '#fff7ee'], BLUE = ['#b7c9e6', '#c9d8ee', '#e4ecf7'];
   add([[0, 0, 0], [0, 0, k], [w / 2, 0, top], [w, 0, k], [w, 0, 0]], '#eef0f4');
   add([[0, 0, k], [0, d, k], [w / 2, d, top], [w / 2, 0, top]], '#e2e6ee');
   const strips = [[0, xb, '#efc7c4'], [xb, xa, '#f4d9bf'], [xa, w - xa, '#c9d8ee'], [w - xa, w - xb, '#f4d9bf'], [w - xb, w, '#efc7c4']];
@@ -53,12 +55,35 @@ function axoSvg(room, W, H, { sw = 2 } = {}) {
     add([[x0, y1, z0], [x1, y1, z0], [x1, y1, h], [x0, y1, h]], '#f8e6d3');
     add([[x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]], '#fff7ee');
   }
+
+  if (creative) { // storage cabinets slide in, the mezzanine deck rises, then posts, rail, ladder and bed appear (CSS .an, one after the other from `delay` seconds)
+    const cs = creative, W_ = w;
+    cs.storage.forEach((b, i) => { const x0 = b.side === 'left' ? 0 : W_ - b.depth, x1 = b.side === 'left' ? b.depth : W_; box(x0, b.y0, 0, x1, b.y1, b.height, ORANGE, { delta: [b.side === 'left' ? 1.4 : -1.4, 0, 0], d: delay + 0.3 + i * 0.25 }); });
+    const m = cs.mezzanine;
+    if (m) {
+      const dk = m.deckHeight, xc = (m.x0 + m.x1) / 2, t1 = delay + 1.6;
+      box(m.x0, m.y0, dk - 0.15, m.x1, m.y1, dk, BLUE, { delta: [0, 0, -dk], d: t1 });
+      for (const [px, py] of [[m.x0, m.y0], [m.x1, m.y0], [m.x0, m.y1], [m.x1, m.y1]]) add([[px, py, 0], [px, py, dk - 0.15]], 'none', 1, '#14161c', '', sw, { delta: [0, 0, 0], d: t1 + 1.0 });
+      add([[m.x0, m.y0, dk], [m.x0, m.y0, dk + 0.9], [m.x1, m.y0, dk + 0.9], [m.x1, m.y0, dk]], 'none', 1, '#14161c', '', sw, { delta: [0, 0, -0.4], d: t1 + 1.4 });
+      for (const lx of [xc - 0.25, xc + 0.25]) add([[lx, m.y0 - 0.7, 0], [lx, m.y0, dk]], 'none', 1, '#14161c', '', sw, { delta: [0, 0, 0], d: t1 + 1.7 });
+      for (let k = 1; k <= 4; k++) add([[xc - 0.25, m.y0 - 0.7 + (0.7 * k) / 5, (dk * k) / 5], [xc + 0.25, m.y0 - 0.7 + (0.7 * k) / 5, (dk * k) / 5]], 'none', 1, '#14161c', '', sw, { delta: [0, 0, 0], d: t1 + 1.8 });
+      box(Math.max(m.x0 + 0.2, xc - 0.7), Math.min(m.y1 - 0.2, m.y0 + 2.4) - 1.9, dk, Math.min(m.x1 - 0.2, xc + 0.7), Math.min(m.y1 - 0.2, m.y0 + 2.4), dk + 0.4, ORANGE, { delta: [0, 0, 0.7], d: t1 + 2.1 });
+    }
+  }
   add([[w / 2, 0, top], [w / 2, d, top]], 'none', 1, '#c4504b', '', sw * 1.6);
   const c = Math.cos(Math.PI / 6), P = ([x, y, z]) => [(x - y) * c, (x + y) * 0.5 - z];
   const all = sh.flatMap((q) => q.pts.map(P)), x0 = Math.min(...all.map((a) => a[0])), x1 = Math.max(...all.map((a) => a[0])), y0 = Math.min(...all.map((a) => a[1])), y1 = Math.max(...all.map((a) => a[1]));
   const sc = Math.min((W - 10) / (x1 - x0), (H - 10) / (y1 - y0)), ox = (W - (x1 - x0) * sc) / 2 - x0 * sc, oy = (H - (y1 - y0) * sc) / 2 - y0 * sc;
-  const body = sh.map((q) => { const pts = q.pts.map(P).map(([a, b]) => `${(a * sc + ox).toFixed(1)},${(b * sc + oy).toFixed(1)}`).join(' '); return q.pts.length === 2 ? `<polyline points="${pts}" fill="none" stroke="${q.stroke}" stroke-width="${q.width}" stroke-linecap="round"/>` : `<polygon points="${pts}" fill="${q.fill}" fill-opacity="${q.op}" stroke="${q.stroke}" stroke-width="${q.width}" stroke-linejoin="round"${q.dash ? ` stroke-dasharray="${q.dash}"` : ''}/>`; }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block">${body}</svg>`;
+  const vec = ([a, b, cz]) => { const [xa, ya] = P([0, 0, 0]), [xb, yb] = P([a, b, cz]); return [(xb - xa) * sc, (yb - ya) * sc]; };
+  const body = sh.map((q) => {
+    const pts = q.pts.map(P).map(([a, b]) => `${(a * sc + ox).toFixed(1)},${(b * sc + oy).toFixed(1)}`).join(' ');
+    const fill = edge ? 'none' : q.fill, stroke = edge ? (q.stroke === '#c4504b' ? '#8b93a1' : '#fff') : q.stroke;
+    const el = q.pts.length === 2 || q.fill === 'none' && q.pts.length > 4 ? `<polyline points="${pts}" fill="none" stroke="${stroke}" stroke-width="${q.width}" stroke-linecap="round"/>` : `<polygon points="${pts}" fill="${fill}" fill-opacity="${q.op}" stroke="${stroke}" stroke-width="${q.width}" stroke-linejoin="round"${q.dash ? ` stroke-dasharray="${q.dash}"` : ''}/>`;
+    if (!q.anim) return el;
+    const [tx, ty] = vec(q.anim.delta);
+    return `<g class="an" style="--tx:${tx.toFixed(1)}px; --ty:${ty.toFixed(1)}px; --d:${q.anim.d.toFixed(2)}s">${el}</g>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block"${edge ? ' shape-rendering="geometricPrecision"' : ''}>${body}</svg>`;
 }
 const pct = (v) => Math.round(v * 100);
 const dpts = (v) => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + ' pts';
@@ -128,6 +153,48 @@ ${solSlide(solTasks[0], 'sol1')}
 ${solSlide(solTasks[1], 'sol2')}
 `;
 
+// proposals made by the language model (server/training/llm_generate.mjs: Qwen as it comes, reasoning off, not fine-tuned) and measured by the engine; drawn Canny-edge style (white edges on black)
+const readJl = (f) => { try { return fs.readFileSync(new URL(f, OUT), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; } };
+const llmCre = readJl('llm_creative.jsonl'), llmPlans = readJl('llm_plans.jsonl');
+const short = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+const creCells = llmCre.map((r, i) => { const f = r.final, ok = f && f.ok, m = ok ? f.measured : null, room = sanitizeRoom(r.roof);
+  return `<div class="cell3 pop" style="--i:${i + 2}; --c:${ok && m.mezzanine ? 'var(--b)' : ok ? 'var(--o)' : 'var(--m)'}"><div class="edge">${axoSvg(room, 390, 168, { sw: 1.3, edge: true, creative: m, delay: i * 0.15 })}</div>
+    <div class="nums">${ok && m.mezzanine ? `<span style="color:var(--b)">${m.mezzM2} m²</span><em>mezzanine</em>` : ok ? `<span style="color:var(--mute)">no mezzanine</span>` : `<span style="color:var(--m)">rejected</span>`}</div>
+    <div class="sol">${ok ? `storage ${m.storageM3} m³ · ${m.storage.length} cabinet${m.storage.length === 1 ? '' : 's'} · ${r.attempts.length} ${r.attempts.length === 1 ? 'try' : 'tries'}` : short(f?.errors?.[0] || f?.error || 'no answer', 46)}</div></div>`; }).join('');
+const planCells = llmPlans.map((r, i) => { const f = r.final, pl = f && f.plan && Array.isArray(f.plan.rooms) && f.plan.footprint ? f.plan : null, ok = f && f.ok, sc = f?.score;
+  return `<div class="cell3 pop" style="--i:${i + 2}; --c:${ok ? band(sc ?? 0) : 'var(--m)'}"><div class="edge">${pl ? planSvg(pl, 390, 168, { labels: false, sw: 1.4, edge: true }) : ''}</div>
+    <div class="nums">${sc != null ? `<span style="color:${ok ? band(sc) : 'var(--m)'}">${sc.toFixed(2)}</span><em>layout score${ok ? '' : ' · not valid'}</em>` : `<span style="color:var(--m)">no score</span>`}</div>
+    <div class="sol">${ok ? `${r.roof.width}×${r.roof.depth} m · ${r.roof.pitch}° · checker ok` : short(f?.errors?.[0] || f?.error || 'no answer', 46)}</div></div>`; }).join('');
+const bestCre = llmCre.filter((r) => r.final?.ok && r.final.measured.mezzanine).sort((a, b) => b.final.measured.mezzM2 - a.final.measured.mezzM2)[0];
+const croSlide = bestCre ? (() => { const f = bestCre.final, m = f.measured, room = sanitizeRoom(bestCre.roof), mz = m.mezzanine;
+  return `<!-- creative space, animated -->
+<section class="slide" id="cr1">
+  <div class="tag pop" style="--i:0">Creative space · Qwen proposes, the engine measures · ${bestCre.task}</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Creative space</span>: storage, <span class="ko">mezzanine</span></h2>
+  <div class="abs edge pop" style="--i:2; left:90px; top:215px; width:1080px; height:690px; box-shadow:12px 12px 0 var(--b)">${axoSvg(room, 1070, 680, { sw: 1.8, edge: true, creative: m, delay: 0.5 })}</div>
+  <div class="abs" style="left:1230px; top:215px; width:600px; display:grid; gap:26px">
+    <div class="card pop" style="--i:3; --c:var(--ink)"><p class="small" style="font-size:22px">Qwen's idea</p><p class="t" style="font-size:26px; margin-top:6px">“${short(m.idea || f.idea || '', 120)}”</p></div>
+    <div class="card pop" style="--i:7; --c:var(--o)"><div class="row" style="justify-content:flex-start; gap:20px"><div class="pc s" style="--c:var(--o)"><i data-ico="cube" data-size="64"></i></div><div><div class="big ko" style="font-size:46px">${m.storageM3} m³</div><p class="small" style="font-size:22px">${m.storage.length} eaves cabinets · ${m.storageM2} m²</p></div></div></div>
+    <div class="card pop" style="--i:19; --c:var(--b)"><div class="row" style="justify-content:flex-start; gap:20px"><div class="pc s" style="--c:var(--b)"><i data-ico="building" data-size="64"></i></div><div><div class="big kb" style="font-size:46px">${m.mezzM2} m²</div><p class="small" style="font-size:22px">mezzanine · deck ${mz.deckHeight} m · ${mz.freeAbove} m above</p></div></div></div>
+    <div class="card pop" style="--i:27; --c:var(--ink)"><p class="small" style="font-size:22px">Engine check</p><p class="t" style="font-size:26px; margin-top:6px">${f.ok ? 'passed' : 'failed'} after ${bestCre.attempts.length} ${bestCre.attempts.length === 1 ? 'try' : 'tries'}${bestCre.attempts.length > 1 ? ' (first answer repaired)' : ''}</p></div>
+  </div>
+  <p class="cite abs pop" style="--i:30; left:90px; top:950px; width:1700px">Geometry and ergonomics only: fire, stair and guard-rail rules differ by Land and are not checked (verify). The edge look follows a Canny edge map: white edges on black.</p>
+</section>`; })() : '';
+const llmN = (arr, f) => arr.filter(f).length;
+const llmSlides = bestCre ? `${croSlide}
+<!-- many roofs -->
+<section class="slide" id="cr2">
+  <div class="tag pop" style="--i:0">${llmCre.length} proposals by Qwen · ${llmN(llmCre, (r) => r.final?.ok)} pass the engine · ${llmN(llmCre, (r) => r.final?.ok && r.final.measured.mezzanine)} with a mezzanine</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Roof models</span>: ${llmCre.length} <span class="ko">proposals</span></h2>
+  <div class="abs sheet3" style="left:90px; top:215px; width:1740px">${creCells}</div>
+</section>
+<!-- many floor plans -->
+<section class="slide" id="cr3">
+  <div class="tag pop" style="--i:0">${llmPlans.length} proposals by Qwen · ${llmN(llmPlans, (r) => r.final?.ok)} pass the checker · same roofs</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Floor plans</span>: ${llmPlans.length} <span class="ko">proposals</span></h2>
+  <div class="abs sheet3" style="left:90px; top:215px; width:1740px">${planCells}</div>
+</section>` : '';
+
 const slides = `
 <!-- 1 title -->
 <section class="slide" id="p1">
@@ -177,6 +244,7 @@ ${sheets.map((t, i) => sheetSlide(t, i + 4, 'v' + (i + 1))).join('\n')}
 </section>
 
 ${axSlides}
+${llmSlides}
 <!-- score spread -->
 <section class="slide" id="ps">
   <div class="tag pop" style="--i:0">Score spread · all ${fmt(summary.layouts)} layouts</div>
@@ -250,6 +318,12 @@ const css = `
 .opt { padding: 8px 14px 10px; box-shadow: 8px 8px 0 var(--c, var(--ink)); height: 222px; position: relative; }
 .opt .on { font-weight: 800; font-size: 24px; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .crown { position: absolute; right: 10px; top: 8px; background: var(--b); color: #fff; font-weight: 900; font-size: 17px; letter-spacing: .1em; text-transform: uppercase; padding: 1px 12px; }
+.edge { background: #0b0d10; border: 5px solid var(--ink); }
+.an { opacity: 0; } .on .an { animation: an .8s cubic-bezier(.2, .9, .25, 1.05) forwards; animation-delay: var(--d, 0s); }
+@keyframes an { from { opacity: 0; transform: translate(var(--tx, 0px), var(--ty, 0px)); } to { opacity: 1; transform: none; } }
+.cell3 { padding: 0 0 8px; background: #fff; border: 5px solid var(--ink); box-shadow: 8px 8px 0 var(--c, var(--ink)); height: 262px; overflow: hidden; }
+.cell3 .edge { border: 0; border-bottom: 5px solid var(--ink); height: 178px; display: grid; place-items: center; }
+.cell3 .nums, .cell3 .sol { padding: 0 12px; }
 .bar i { display: block; height: 8px; }
 .wr { display: flex; align-items: flex-start; gap: 14px; height: 158px; margin-bottom: 6px; }
 .wl { width: 150px; font-weight: 700; font-size: 20px; color: var(--mute); line-height: 1.25; padding-top: 30px; } .wl b { color: var(--ink); font-size: 24px; font-weight: 900; }
