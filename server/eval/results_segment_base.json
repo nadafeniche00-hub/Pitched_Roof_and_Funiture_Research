@@ -1,0 +1,239 @@
+{
+ "summary": {
+  "model": "opencv-walls (cpu)",
+  "cases": 12,
+  "answered": 12,
+  "raw": {
+   "iou": 0.989,
+   "pass": 9,
+   "count": 12,
+   "type": 0
+  },
+  "app": {
+   "iou": 0.989,
+   "pass": 9,
+   "count": 12,
+   "type": 0.318
+  },
+  "meanMs": 3.167,
+  "at": "2026-12-09T08:41:00.528Z"
+ },
+ "rows": [
+  {
+   "case": "case_01",
+   "rooms": 4,
+   "found": 4,
+   "raw": {
+    "iou": 0.9927043421276699,
+    "count": true,
+    "type": 0,
+    "pass": true
+   },
+   "app": {
+    "iou": 0.9927043421276699,
+    "count": true,
+    "type": 0.3333333333333333,
+    "pass": true
+   },
+   "ms": 13
+  },
+  {
+   "case": "case_02",
+   "rooms": 6,
+   "found": 6,
+   "raw": {
+    "iou": 0.9876065432335989,
+    "count": true,
+    "type": 0,
+    "pass": false
+   },
+   "app": {
+    "iou": 0.9876065432335989,
+    "count": true,
+    "type": 0,
+    "pass": false
+   },
+   "ms": 4
+  },
+  {
+   "case": "case_03",
+   "rooms": 5,
+   "found": 5,
+   "raw": {
+    "iou": 0.9898304910702894,
+    "count": true,
+    "type": 0,
+    "pass": true
+   },
+   "app": {
+    "iou": 0.9898304910702894,
+    "count": true,
+    "type": 0.25,
+    "pass": true
+   },
+   "ms": 1
+  },
+  {
+   "case": "case_04",
+   "rooms": 6,
+   "found": 6,
+   "raw": {
+    "iou": 0.9830403949965191,
+    "count": true,
+    "type": 0,
+    "pass": true
+   },
+   "app": {
+    "iou": 0.9830403949965191,
+    "count": true,
+    "type": 0.2,
+    "pass": true
+   },
+   "ms": 2
+  },
+  {
+   "case": "case_05",
+   "rooms": 4,
+   "found": 4,
+   "raw": {
+    "iou": 0.9915217313984921,
+    "count": true,
+    "type": 0,
+    "pass": true
+   },
+   "app": {
+    "iou": 0.9915217313984921,
+    "count": true,
+    "type": 0.6666666666666666,
+    "pass": true
+   },
+   "ms": 2
+  },
+  {
+   "case": "case_06",
+   "rooms": 5,
+   "found": 5,
+   "raw": {
+    "iou": 0.9905214418799175,
+    "count": true,
+    "type": 0,
+    "pass": true
+   },
+   "app": {
+    "iou": 0.9905214418799175,
+    "count": true,
+    "type": 0.25,
+    "pass": true
+   },
+   "ms": 3
+  },
+  {
+   "case": "case_07",
+   "rooms": 4,
+   "found": 4,
+   "raw": {
+    "iou": 0.987373878538065,
+    "count": true,
+    "type": 0,
+    "pass": false
+   },
+   "app": {
+    "iou": 0.987373878538065,
+    "count": true,
+    "type": 0.6666666666666666,
+    "pass": false
+   },
+   "ms": 2
+  },
+  {
+   "case": "case_08",
+   "rooms": 6,
+   "found": 6,
+   "raw": {
+    "iou": 0.9873887434784933,
+    "count": true,
+    "type": 0,
+    "pass": true
+   },
+   "app": {
+    "iou": 0.9873887434784933,
+    "count": true,
+    "type": 0.2,
+    "pass": true
+   },
+   "ms": 2
+  },
+  {
+   "case": "case_09",
+   "rooms": 5,
+   "found": 5,
+   "raw": {
+    "iou": 0.9897430610852102,
+    "count": true,
+    "type": 0,
+    "pass": true
+   },
+   "app": {
+    "iou": 0.9897430610852102,
+    "count": true,
+    "type": 0.25,
+    "pass": true
+   },
+   "ms": 2
+  },
+  {
+   "case": "case_10",
+   "rooms": 6,
+   "found": 6,
+   "raw": {
+    "iou": 0.9802568356382378,
+    "count": true,
+    "type": 0,
+    "pass": false
+   },
+   "app": {
+    "iou": 0.9802568356382378,
+    "count": true,
+    "type": 0,
+    "pass": false
+   },
+   "ms": 2
+  },
+  {
+   "case": "case_11",
+   "rooms": 4,
+   "found": 4,
+   "raw": {
+    "iou": 0.9929355656689339,
+    "count": true,
+    "type": 0,
+    "pass": true
+   },
+   "app": {
+    "iou": 0.9929355656689339,
+    "count": true,
+    "type": 1,
+    "pass": true
+   },
+   "ms": 2
+  },
+  {
+   "case": "case_12",
+   "rooms": 5,
+   "found": 5,
+   "raw": {
+    "iou": 0.9919408845512214,
+    "count": true,
+    "type": 0,
+    "pass": true
+   },
+   "app": {
+    "iou": 0.9919408845512214,
+    "count": true,
+    "type": 0,
+    "pass": true
+   },
+   "ms": 3
+  }
+ ]
+}

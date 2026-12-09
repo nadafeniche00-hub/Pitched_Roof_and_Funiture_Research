@@ -58,3 +58,6 @@ server/eval/run*.log
 pipeline/oracle/out/
 pipeline/oracle/data/
 __pycache__/
+
+# generated training data (rebuilt by server/training/generate_variants.mjs, seeded)
+server/training/out/

@@ -27,6 +27,13 @@ The DAG file and the compose file are only syntax-checked. The Airflow stack is 
 |---|---|---|---|
 | Qwen `qwen3.8-27b` | 11 of 12 (one timeout) | 0.94 | team server, 3 Nov |
 | Grounding DINO tiny + SAM 2.1 tiny, as the service uses them | 0 of 12 | none | laptop GPU, 25 Nov |
+| Grounding DINO base + SAM ViT-base, same prompt and filter (`pipeline/services/segment_batch.py`) | 0 of 12 | none | GX10, 9 Dec |
+
+| OpenCV walls and free regions, no model (`pipeline/services/plan_opencv.py`) | **12 of 12** | **0.989** (rooms found 12 of 12 right; types 0.32 by room size only, the labels are not read) | CPU, 3 ms a plan, 9 Dec |
+
+OpenCV row: clean synthetic drawings with thick black walls, so a best case again; 9 of 12 pass the checker. Real scans and sketches are the open test.
+
+Second row, 9 Dec: in all 12 plans the base detector returned 2 to 3 boxes, and after the filter one box was left: the whole outline, labelled with the merged prompt ("a bedroom a kitchen a bathroom", score 0.30 to 0.32). No single room was detected, so fewer than two rooms were found in every case. Bigger weights do not fix this prompt on line drawings; the 0.5 s per plan is not the problem.
 
 Diagnostic for the second row: among all DINO detections down to score 0.10, choosing for each true room the best box with knowledge of the truth, only 8 of 60 rooms reach IoU 0.5.
 This holds for this model size, this text prompt and these drawings. It says nothing about photos or facades.
