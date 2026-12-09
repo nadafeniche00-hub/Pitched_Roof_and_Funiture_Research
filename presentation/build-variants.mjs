@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import { sanitizeRoom, dormerRect } from '../shared/engine.js';
 import { resolveDormer } from '../shared/params.js';
-import { roofOptions, usableShare } from '../server/training/roof_options.mjs';
+import { roofOptions, usableShare, mezzanineOptions } from '../server/training/roof_options.mjs';
 const HOME = new URL('..', import.meta.url), P = (p) => new URL(p, HOME);
 const TEMPLATE = fs.readFileSync('C:/Users/nadaf/.claude/skills/nada_presentations/template.src.html', 'utf8');
 const OUT = P('server/training/out/');
@@ -195,6 +195,34 @@ const llmSlides = bestCre ? `${croSlide}
   <div class="abs sheet3" style="left:90px; top:215px; width:1740px">${planCells}</div>
 </section>` : '';
 
+// every mezzanine a roof allows, centred on the ridge (server/training/roof_options.mjs mezzanineOptions), Canny-edge style
+const mezAll = tasks.filter((t) => t.set === 'test').map((t) => { const room = sanitizeRoom(t.room), o = mezzanineOptions(room); return { t, room, o, n: o.filter((x) => x.ok).length }; });
+const mezPick = mezAll.filter((x) => x.n === 9).sort((a, b) => a.room.pitch - b.room.pitch)[Math.floor(mezAll.filter((x) => x.n === 9).length / 2)] || mezAll.sort((a, b) => b.n - a.n)[0];
+const mezSome = mezAll.filter((x) => x.n > 0).length, mezTotal = mezAll.length;
+const FR = { 1: 'full run', 0.75: '75 % of run', 0.5: '50 % of run' };
+const mezCells = mezPick.o.map((v, i) => `<div class="cell3 pop" style="--i:${i + 2}; --c:${v.ok ? 'var(--b)' : 'var(--m)'}"><div class="edge">${axoSvg(mezPick.room, 390, 168, { sw: 1.3, edge: true, creative: v.ok ? { storage: [], mezzanine: v.m } : null, delay: i * 0.25 })}</div>
+  <div class="nums">${v.ok ? `<span style="color:var(--b)">${v.area} m²</span><em>deck ${v.deck} m</em>` : `<span style="color:var(--m)">not possible</span>`}</div>
+  <div class="sol">${v.ok ? `${FR[v.frac]} · ${(v.m.x1 - v.m.x0).toFixed(1)} m wide · ${v.m.freeAbove} m above` : short(v.error, 46)}</div></div>`).join('');
+const mezSlide = `<!-- mezzanine possibilities -->
+<section class="slide" id="mz">
+  <div class="tag pop" style="--i:0">${mezPick.t.task} · ${mezPick.room.width}×${mezPick.room.depth} m · ${mezPick.room.pitch}° · always on the ridge · ${mezSome} of ${mezTotal} test roofs allow one</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Mezzanine</span>: all ${mezPick.o.length} <span class="ko">options</span></h2>
+  <div class="abs sheet3" style="left:90px; top:215px; width:1740px">${mezCells}</div>
+  <p class="cite abs pop" style="--i:12; left:90px; top:1030px; width:1740px; white-space:nowrap">Rows: deck 2.1 / 2.3 / 2.6 m. Columns: length along the ridge. At least 1.0 m free above both edges, 4 m² or more. Geometry only.</p>
+</section>`;
+const exSlide = `<!-- built examples -->
+<section class="slide" id="mx">
+  <div class="tag pop" style="--i:0">Built examples · from web search, verify before citing</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Examples</span>: mezzanines under roofs</h2>
+  <div class="abs grid g2" style="left:90px; top:215px; width:1740px; gap:36px">
+    ${[['105JON, Vallribera Arquitectes', 'Vallès, Spain · dezeen.com, 2022', 'envelope kept: the only way to add space was a steel mezzanine under the ridge, with bedrooms, bath and study', 'b'],
+       ['Vaulting Loft, Mata Architects', 'Hampstead, London · dezeen.com, 2026', 'an oak block holds storage and a bathroom and carries the skylit mezzanine above', 'o'],
+       ['Apartment with a Mezzanine, Office Ten', 'archdaily.com', 'old roof replaced by an energy-efficient one to gain a mezzanine level', 'm'],
+       ['Mezzanine House, Sergi Pons Architects', 'Spain · archdaily.com', 'timber beams and ceramic fills; the roof height was chosen to fit a mezzanine or attic', 'b']].map(([n, w, d, c], i) => `<div class="card pop" style="--i:${i + 2}; --c:var(--${c}); min-height:290px"><p class="t k${c}" style="font-size:30px">${n}</p><p class="small" style="font-size:22px; margin-top:8px">${w}</p><p class="t" style="font-size:24px; margin-top:14px">${d}</p></div>`).join('')}
+  </div>
+  <p class="cite abs pop" style="--i:8; left:90px; top:900px; width:1700px">Pattern in all four: the sleeping or storage level sits where the roof is highest, under the ridge, and the low eaves stay storage. Details are from search summaries, not from reading the full pages: verify names, places and dates. Also: houzz.com and self-build.co.uk guides on bed-decks and sleeping nooks where the roof is lowest.</p>
+</section>`;
+
 const slides = `
 <!-- 1 title -->
 <section class="slide" id="p1">
@@ -233,8 +261,6 @@ const slides = `
   <p class="cite abs pop" style="--i:8; left:90px; top:930px; width:1700px">Source: NRW LoD2 (CityGML), opengeodata.nrw.de, 11 tiles of 1 km around Detmold: one town, repeat on more tiles before generalising.</p>
 </section>
 
-${sheets.map((t, i) => sheetSlide(t, i + 4, 'v' + (i + 1))).join('\n')}
-
 <!-- wall -->
 <section class="slide" id="pw">
   <div class="tag pop" style="--i:0">Overview · 5 roofs · ${wallTasks.length * 8} layouts · best on the left</div>
@@ -245,6 +271,8 @@ ${sheets.map((t, i) => sheetSlide(t, i + 4, 'v' + (i + 1))).join('\n')}
 
 ${axSlides}
 ${llmSlides}
+${mezSlide}
+${exSlide}
 <!-- score spread -->
 <section class="slide" id="ps">
   <div class="tag pop" style="--i:0">Score spread · all ${fmt(summary.layouts)} layouts</div>

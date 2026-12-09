@@ -94,3 +94,19 @@ export function creativeSpace(room) {
   const proposal = { storage: ['left', 'right'].map((side) => ({ side, y0, y1, depth: 0.6, height: +Math.max(0.3, Math.min(1.0, Math.min(...sample(y0, y1).map((y) => roofHeight(room, side === 'left' ? 0.6 : W - 0.6, y))) - 0.02)).toFixed(2) })), mezzanine: xe <= W / 2 - 0.4 ? { x0: +xe.toFixed(2), x1: +(W - xe).toFixed(2), y0: +(y0 + 0.2).toFixed(2), y1: +y1.toFixed(2), deckHeight: deck } : null };
   return { proposal, ...checkCreative(room, proposal) };
 }
+
+/** Every mezzanine a roof allows, ALWAYS centred on the ridge axis (x = width / 2), never off to one side.
+ *  Variants: deck height 2.1 / 2.3 / 2.6 m (the higher the deck, the narrower it must be to keep 1.0 m free above its long edges) x length 100 / 75 / 50 % of the free run along the ridge (after the stair opening), centred in that run.
+ *  Each variant is measured by checkCreative; a variant that does not work is returned with its reason. */
+export function mezzanineOptions(room) {
+  const W = room.width, D = room.depth, t = Math.tan((room.pitch * Math.PI) / 180), st = stairRect(room);
+  const zy0 = st ? Math.min(D - 2, st[3] + 0.2) : 0.4, zy1 = D - 0.2, zl = zy1 - zy0, out = [];
+  for (const deck of [2.1, 2.3, 2.6]) for (const frac of [1, 0.75, 0.5]) {
+    const xe = Math.ceil(((deck + 1.0 - room.kneeWall) / t) * 100) / 100, hw = W / 2 - xe, len = zl * frac, y0 = zy0 + (zl - len) / 2;
+    const base = { deck, frac };
+    if (hw <= 0.3) { out.push({ ...base, ok: false, error: `the roof is too low: 1.0 m above a ${deck} m deck needs ${xe.toFixed(1)} m from the wall, the ridge is at ${(W / 2).toFixed(1)} m` }); continue; }
+    const c = checkCreative(room, { storage: [], mezzanine: { x0: +(W / 2 - hw).toFixed(2), x1: +(W / 2 + hw).toFixed(2), y0: +y0.toFixed(2), y1: +(y0 + len).toFixed(2), deckHeight: deck } });
+    out.push(c.mezzanine ? { ...base, ok: true, m: c.mezzanine, area: c.mezzM2 } : { ...base, ok: false, error: c.errors[0] });
+  }
+  return out;
+}
