@@ -3,12 +3,13 @@
 import { itemRects, roofHeight, dormerRect, stairRect } from '@shared/engine.js';
 import { defOf, resolveDormer } from '@shared/params.js';
 import { WALLS } from '@shared/knowledge.js';
+import { boundaryWallSegments, clipSegmentToPolygon, clipPolygonToRect } from '@shared/boundary.js';
 
 export const CUT = 1.2; // walls are drawn cut at this height, so the rooms stay visible
 const E = 0.011;
 
-/** Partition walls as segments { vertical, at, from, to }: the room edges that are not the footprint, merged, with the door openings left out. */
-export function partitions(room, plan) {
+/** Partition walls as segments { vertical, at, from, to }: room edges inside the footprint, merged, door openings left out, and clipped to any sketched boundary polygon. */
+export function partitions(room, plan, boundary = null) {
   if (!plan) return [];
   const lines = new Map(); // "v|3.20" -> intervals
   for (const r of plan.rooms) {
@@ -36,6 +37,10 @@ export function partitions(room, plan) {
       }
       if (b > from + E) out.push({ vertical, at, from, to: b });
     }
+  }
+  const pts = boundary?.points;
+  if (Array.isArray(pts) && pts.length >= 3 && !boundary.isRect) {
+    return out.flatMap((seg) => clipSegmentToPolygon(seg, pts));
   }
   return out;
 }
@@ -67,35 +72,89 @@ function wallFaces(room, [x0, y0, x1, y1], fill) {
 
 const cuts = (lo, hi, values) => [...new Set([lo, hi, ...values.filter((v) => v > lo && v < hi)].map((v) => +v.toFixed(3)))].sort((a, b) => a - b);
 
-/** The roof as flat pieces: broken at the ridge, where the flat ceiling starts, and at the dormer edges. */
-export function roofFaces(room) {
+/** The roof as flat pieces: broken at the ridge, flat ceiling line, dormer edges, AND clipped strictly to any custom boundary polygon. */
+export function roofFaces(room, boundary = null) {
+  const hasCustom = Array.isArray(boundary?.points) && boundary.points.length >= 3 && !boundary.isRect;
   const tan = Math.tan((room.pitch * Math.PI) / 180), flat = (room.maxHeight - room.kneeWall) / tan, dormers = room.dormers.map((d) => dormerRect(room, d));
-  const xs = cuts(0, room.width, [room.width / 2, flat, room.width - flat, ...dormers.flatMap((r) => [r[0], r[2]])]);
-  const ys = cuts(0, room.depth, [...dormers.flatMap((r) => [r[1], r[3]]), ...Array.from({ length: Math.floor(room.depth) }, (_, i) => i + 1)]);
+  const bx = hasCustom ? boundary.points.map((p) => p.x) : [];
+  const by = hasCustom ? boundary.points.map((p) => p.y) : [];
+  const xs = cuts(0, room.width, [room.width / 2, flat, room.width - flat, ...dormers.flatMap((r) => [r[0], r[2]]), ...bx]);
+  const ys = cuts(0, room.depth, [...dormers.flatMap((r) => [r[1], r[3]]), ...by, ...Array.from({ length: Math.floor(room.depth) }, (_, i) => i + 1)]);
   const out = [];
   for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) {
     const [a, b, c, d] = [xs[i], xs[i + 1], ys[j], ys[j + 1]];
-    const inDormer = dormers.some((r) => (a + b) / 2 > r[0] && (a + b) / 2 < r[2] && (c + d) / 2 > r[1] && (c + d) / 2 < r[3]);
-    const pts = [[a, c], [b, c], [b, d], [a, d]].map(([x, y]) => [x, y, roofHeight(room, x + (x === a ? 1e-4 : -1e-4), y + (y === c ? 1e-4 : -1e-4))]);
-    out.push({ pts, fill: inDormer ? '#e8452c' : '#c9733f', shade: (a + b) / 2 < room.width / 2 ? 1 : 0.8 });
+    const poly2d = hasCustom ? clipPolygonToRect(boundary.points, [a, c, b, d]) : [[a, c], [b, c], [b, d], [a, d]];
+    if (poly2d.length < 3) continue;
+    const cx = poly2d.reduce((s, p) => s + p[0], 0) / poly2d.length;
+    const cy = poly2d.reduce((s, p) => s + p[1], 0) / poly2d.length;
+    const inDormer = dormers.some((r) => cx > r[0] && cx < r[2] && cy > r[1] && cy < r[3]);
+    const pts = poly2d.map(([x, y]) => {
+      // Nudge slightly toward cell centroid so height lookup lands cleanly on this side of ridge / dormer seam
+      const sx = Math.min(room.width, Math.max(0, x + (cx - x) * 1e-4));
+      const sy = Math.min(room.depth, Math.max(0, y + (cy - y) * 1e-4));
+      return [x, y, roofHeight(room, sx, sy)];
+    });
+    out.push({ pts, fill: inDormer ? '#e8452c' : '#c9733f', shade: cx < room.width / 2 ? 1 : 0.8 });
   }
   return out;
 }
 
+/** Arbitrary wall prism along segment a->b thickened inward along (nx, ny) by `thick`, sliced so top follows roofHeight(). */
+function boundaryWallFaces(room, seg, thick, fill) {
+  const { a, b, len, nx, ny } = seg;
+  const n = Math.max(1, Math.ceil(len / 0.45));
+  const out = [];
+  const hAt = (x, y) => Math.max(0.02, Math.min(CUT, roofHeight(room, Math.min(room.width, Math.max(0, x)), Math.min(room.depth, Math.max(0, y)))));
+  for (let k = 0; k < n; k++) {
+    const t0 = k / n, t1 = (k + 1) / n;
+    const p0 = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0];
+    const p1 = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1];
+    const p2 = [p1[0] + nx * thick, p1[1] + ny * thick];
+    const p3 = [p0[0] + nx * thick, p0[1] + ny * thick];
+    const quad = [p0, p1, p2, p3];
+    const top = quad.map(([x, y]) => [x, y, hAt(x, y)]);
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      out.push({ pts: [[quad[i][0], quad[i][1], 0], [quad[j][0], quad[j][1], 0], top[j], top[i]], fill, shade: i % 2 ? 0.72 : 0.86, seamless: true });
+    }
+    out.push({ pts: top, fill, shade: 1, seamless: true });
+  }
+  return out;
+}
+
+/** Polygon floor slab (top face + skirt down to -0.2 m) for non-rectangular sketched boundaries. */
+function polygonFloorFaces(pts, fill = '#b9b9b2') {
+  const sides = pts.map((p, i) => {
+    const q = pts[(i + 1) % pts.length];
+    return { pts: [[p.x, p.y, -0.2], [q.x, q.y, -0.2], [q.x, q.y, 0], [p.x, p.y, 0]], fill, shade: i % 2 ? 0.72 : 0.86 };
+  });
+  return [...sides, { pts: pts.map((p) => [p.x, p.y, 0]), fill, shade: 1 }];
+}
+
 /** The model in three layers, drawn in this order: floor, inside (walls and furniture), roof. `colors` is by room type; `bad` holds the ids of pieces that do not pass the fit check. */
-export function modelLayers(room, plan, items, colors, bad = new Set()) {
+export function modelLayers(room, plan, items, colors, bad = new Set(), boundary = null) {
   const W = room.width, D = room.depth, T = WALLS.inner / 2, O = WALLS.outer;
+  const hasCustomBoundary = Array.isArray(boundary?.points) && boundary.points.length >= 3 && !boundary.isRect;
   const flat = (r, z, fill, opacity = 1) => ({ pts: [[r[0], r[1], z], [r[2], r[1], z], [r[2], r[3], z], [r[0], r[3], z]], fill, shade: 1, opacity });
-  const floor = [...box([0, 0, W, D], -0.2, [0, 0, 0, 0], '#b9b9b2')];
-  const floorTop = (plan?.rooms || []).map((r) => flat(r.rect, 0.001, colors[r.type] || '#888', 0.4));
+  const floor = hasCustomBoundary
+    ? polygonFloorFaces(boundary.points, '#b9b9b2')
+    : [...box([0, 0, W, D], -0.2, [0, 0, 0, 0], '#b9b9b2')];
+  const floorTop = (plan?.rooms || []).flatMap((r) => {
+    if (!hasCustomBoundary) return [flat(r.rect, 0.001, colors[r.type] || '#888', 0.4)];
+    const clipped = clipPolygonToRect(boundary.points, r.rect);
+    return clipped.length >= 3 ? [{ pts: clipped.map(([x, y]) => [x, y, 0.001]), fill: colors[r.type] || '#888', shade: 1, opacity: 0.4 }] : [];
+  });
   const sr = stairRect(room);
   if (sr) floorTop.push(flat(sr, 0.002, '#e8452c', 0.55));
+  const outerWalls = hasCustomBoundary
+    ? boundaryWallSegments(boundary).flatMap((seg) => boundaryWallFaces(room, seg, O, '#d6d3c8'))
+    : [[0, 0, O, D], [W - O, 0, W, D], [O, 0, W - O, O], [O, D - O, W - O, D]].flatMap((r) => wallFaces(room, r, '#d6d3c8'));
   const inside = [
-    ...[[0, 0, O, D], [W - O, 0, W, D], [O, 0, W - O, O], [O, D - O, W - O, D]].flatMap((r) => wallFaces(room, r, '#d6d3c8')),
-    ...partitions(room, plan).flatMap((s) => wallFaces(room, s.vertical ? [s.at - T, s.from, s.at + T, s.to] : [s.from, s.at - T, s.to, s.at + T], '#efede4')),
+    ...outerWalls,
+    ...partitions(room, plan, boundary).flatMap((s) => wallFaces(room, s.vertical ? [s.at - T, s.from, s.at + T, s.to] : [s.from, s.at - T, s.to, s.at + T], '#efede4')),
     ...furnitureBoxes(items).flatMap((f) => box(f.rect, 0, [f.h, f.h, f.h, f.h], bad.has(f.id) ? '#e8452c' : f.def.color)),
   ];
-  return { floor, floorTop, inside, roof: roofFaces(room) };
+  return { floor, floorTop, inside, roof: roofFaces(room, boundary) };
 }
 
 // ---------------------------------------------------------------- projection

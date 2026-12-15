@@ -16,18 +16,31 @@ import { windFor, cachedCells } from './wind.js';
 import { searchProducts, getProduct, facets, searchGlossary, upsertProduct, seed } from './library.js';
 import { scrapeUrl } from './scrape.js';
 import { guessType } from '../shared/furnitureTypes.js';
-import { aiStatus, briefFromText, planFromSketch, roofFromPhoto } from './ai.js';
+import { aiStatus, briefFromText, planFromSketch, roofFromPhoto, analyzeProvidedPlan } from './ai.js';
 import { devOnly } from './devOnly.js';
-import { runPitchWise, runFixed } from './pitchwise.js';
+import { runPitchWise, runFixed, askCreativeSolutions } from './pitchwise.js';
+import { watchPlan } from '../shared/watcher.js';
+import { listSavedSessions, saveSessionRecord, deleteSavedSession } from './sessionsStore.js';
 
 const app = express();
 app.use(cors());
 // a sketch photo is big: this route takes its own, larger body before the general small limit applies
 app.post('/api/ai/sketch', express.json({ limit: '12mb' }), async (req, res) => {
-  try { res.json(await planFromSketch(req.body?.image, { rounds: req.body?.rounds, room: req.body?.room })); } catch (e) { res.status(e.status || 502).json({ error: e.message || 'sketch reading failed' }); }
+  try { res.json(await planFromSketch(req.body?.image, { rounds: req.body?.rounds, room: req.body?.room, reader: req.body?.reader })); } catch (e) { res.status(e.status || 502).json({ error: e.message || 'sketch reading failed' }); }
 });
 app.post('/api/ai/roof', express.json({ limit: '12mb' }), async (req, res) => {
   try { res.json(await roofFromPhoto(req.body?.image)); } catch (e) { res.status(e.status || 502).json({ error: e.message || 'roof reading failed' }); }
+});
+// Persistent save for pitchWise Session Mode (placed before the 200kb JSON limit because sessions carry full layouts)
+app.post('/api/sessions', express.json({ limit: '8mb' }), (req, res) => {
+  try { res.json({ ok: true, session: saveSessionRecord(req.body) }); } catch (e) { res.status(400).json({ error: e.message }); }
+});
+// Provided-plan vision pipeline: Grounding DINO + SAM / wall re-segmentation -> Qwen semantic sense-check -> Architectural Watcher
+app.post('/api/pitchwise/analyze-plan', express.json({ limit: '8mb' }), async (req, res) => {
+  try {
+    const boundary = req.body?.boundary && typeof req.body.boundary === 'object' ? req.body.boundary : null;
+    res.json(await analyzeProvidedPlan(req.body?.image, { room: req.body?.room, boundary }));
+  } catch (e) { res.status(e.status || 502).json({ error: e.message || 'plan analysis failed' }); }
 });
 // dev only: the walk view posts its exported .glb here so pipeline/render/blender_render.py can pick it up
 app.post('/api/dev/glb', express.raw({ type: '*/*', limit: '300mb' }), (req, res) => {
@@ -112,11 +125,67 @@ app.post('/api/ai/brief', async (req, res) => {
   res.json(await briefFromText(text));
 });
 
-// pitchWise, the agent: a request and the roof in, the engine's layouts, the steps taken and the model's explanation out
+// pitchWise, the agent: a request and the roof in, the engine's layouts, the steps taken and the model's explanation out (supports follow-up state via req.body.prev)
 app.post('/api/pitchwise', async (req, res) => {
   const text = String(req.body?.text || '').slice(0, 1500);
   if (!text.trim()) return res.status(400).json({ error: 'Say which rooms you want under the roof.' });
-  try { res.json(req.body?.quick ? runFixed(text, req.body?.room, { note: 'Quick layout: no language model was asked.' }) : await runPitchWise(text, req.body?.room)); } catch (e) { console.error(e); res.status(500).json({ error: e.message || 'pitchWise failed' }); }
+  const prev = req.body?.prev && typeof req.body.prev === 'object' ? req.body.prev : null;
+  const boundary = req.body?.boundary && typeof req.body.boundary === 'object' ? req.body.boundary : null;
+  try { res.json(req.body?.quick ? runFixed(text, req.body?.room, { note: 'Quick layout: no language model was asked.', prev, boundary }) : await runPitchWise(text, req.body?.room, { prev, boundary })); } catch (e) { console.error(e); res.status(500).json({ error: e.message || 'pitchWise failed' }); }
+});
+
+// Dedicated creative furniture & storage step (Qwen LLM grounded in measured sloped-roof geometry, with engine fallback)
+app.post('/api/pitchwise/creative', async (req, res) => {
+  try {
+    const room = sanitizeRoom(req.body?.room);
+    const plan = req.body?.plan || null;
+    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+    const boundary = req.body?.boundary && typeof req.body.boundary === 'object' ? req.body.boundary : null;
+    const goal = String(req.body?.goal || '').slice(0, 400);
+    res.json(await askCreativeSolutions(room, plan, items, { boundary, goal }));
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message || 'creative solutions failed' }); }
+});
+
+// Universal Architectural Watcher API (can be called from any view, script, or pipeline)
+app.post('/api/watch', (req, res) => {
+  try {
+    const room = sanitizeRoom(req.body?.room);
+    const plan = req.body?.plan || null;
+    const items = Array.isArray(req.body?.items) ? req.body.items : null;
+    const boundary = req.body?.boundary && typeof req.body.boundary === 'object' ? req.body.boundary : null;
+    const seed = Number.isInteger(+req.body?.seed) ? +req.body.seed : 1;
+    const w = watchPlan(room, plan, { items, boundary, seed });
+    res.json({ ok: w.ok, grade: w.grade, compositeScore: w.compositeScore, blockers: w.blockers, warnings: w.warnings, metrics: w.metrics });
+  } catch (e) { res.status(400).json({ error: e.message || 'watch failed' }); }
+});
+
+// Load real server-side test sessions (recorded Qwen run, sample test session, 20-request benchmark) + user-saved sessions
+app.get('/api/sessions/tests', (_req, res) => {
+  const sources = [
+    { id: 'recorded_qwen', label: 'Recorded Qwen 3.8 Run', file: path.join(repoRoot, 'presentation/data/pitchwise_run.json') },
+    { id: 'sample_suite', label: 'Sample Test Session (3 cases)', file: path.join(repoRoot, 'server/eval/sample_test_session.json') },
+    { id: 'agent_bench', label: '20-Request Benchmark (first 8)', file: path.join(repoRoot, 'server/eval/agent_bench_results.json') },
+  ];
+  const sessions = [];
+  for (const s of sources) {
+    try {
+      if (!fs.existsSync(s.file)) continue;
+      sessions.push({ id: s.id, label: s.label, file: path.basename(s.file), data: JSON.parse(fs.readFileSync(s.file, 'utf8')) });
+    } catch { /* skip unreadable */ }
+  }
+  for (const saved of listSavedSessions()) {
+    sessions.push({ id: `saved_${saved.id}`, label: `Saved: ${saved.name} (${saved.iterations.length} iter)`, file: `${saved.id}.json`, data: saved });
+  }
+  res.json({ sessions });
+});
+
+// Persistent read/delete for pitchWise Session Mode (SQLite + JSON backup in server/data/sessions/)
+app.get('/api/sessions', (_req, res) => {
+  try { res.json({ sessions: listSavedSessions() }); } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.delete('/api/sessions/:id', (req, res) => {
+  const ok = deleteSavedSession(req.params.id);
+  ok ? res.status(204).end() : res.status(404).json({ error: 'session not found' });
 });
 
 const clean = (b) => ({ name: String(b.name || 'Untitled').slice(0, 80), room: sanitizeRoom(b.room), items: sanitizeItems(b.items), site: sanitizeSite(b.site), lph: sanitizeLph(b.lph) });

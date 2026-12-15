@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { defOf } from '@shared/params.js';
 import { CATALOG } from '@shared/catalog.js';
 import { checkLayout, factCheckItem, factCheckRoom } from '@shared/rules.js';
+import { watchPlan } from '@shared/watcher.js';
 import lod2 from '@shared/lod2Patterns.json';
 import { uiActions } from '../store/uiSlice.js';
 import { itemsActions } from '../store/itemsSlice.js';
@@ -43,6 +44,7 @@ export default function ResultsPanel() {
   const dispatch = useDispatch();
   const r = useSelector((s) => s.analysis.result);
   const room = useSelector((s) => s.room);
+  const plan = useSelector((s) => s.layout.plan);
   const items = useSelector((s) => s.items);
   const disabled = useSelector((s) => s.design.disabled);
   const selectedId = useSelector((s) => s.ui.selectedId);
@@ -51,6 +53,7 @@ export default function ResultsPanel() {
   const shown = useCountUp(idx, 900);
   const facts = useMemo(() => [...factCheckRoom(room), ...items.flatMap((it) => factCheckItem(it))], [room, items]);
   const findings = useMemo(() => (r ? checkLayout(room, items, r, { disabled }) : []), [room, items, r, disabled]);
+  const watch = useMemo(() => (plan?.rooms?.length ? watchPlan(room, plan, { items }) : null), [room, plan, items]);
   if (!r) return null;
   const col = idx >= 75 ? '#2f9e5b' : idx >= 45 ? '#d99a1c' : '#d64545';
   const warns = findings.filter((f) => f.severity === 'warn').length + facts.length;
@@ -93,6 +96,31 @@ export default function ResultsPanel() {
           <SiteResults />
         </Pop>
       </section>
+
+      {watch && (
+        <section
+          aria-label="Architectural Watcher"
+          style={{
+            margin: '8px 0 10px',
+            padding: '8px 10px',
+            border: `2px solid ${watch.ok ? '#2f9e5b' : '#d64545'}`,
+            background: watch.ok ? '#f0fdf4' : '#fef2f2',
+            fontSize: '12px',
+            lineHeight: 1.4,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700 }}>
+            <span>Watcher · Grade {watch.grade}</span>
+            <span style={{ color: watch.ok ? '#166534' : '#991b1b' }}>{watch.ok ? 'PASS' : 'BLOCKED'}</span>
+          </div>
+          <div style={{ marginTop: 2, color: '#334155' }}>
+            {watch.metrics.walkthroughs} walk-through{watch.metrics.walkthroughs === 1 ? '' : 's'} · {watch.metrics.furniturePassed}/{watch.metrics.furnitureTotal} fit · score {Math.round(watch.compositeScore * 100)}
+          </div>
+          {watch.blockers.length > 0 && (
+            <div style={{ marginTop: 4, color: '#991b1b' }}>{watch.blockers[0]}</div>
+          )}
+        </section>
+      )}
 
       <ItemInspector />
 

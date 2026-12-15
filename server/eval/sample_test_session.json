@@ -1,0 +1,45 @@
+{
+  "name": "Sample Attic Test Session",
+  "iterations": [
+    {
+      "id": "sample_detmold_1",
+      "name": "Detmold 41° · 2 Bed + Study",
+      "isLikely": true,
+      "savedAt": "test",
+      "snapshot": {
+        "room": { "width": 8.2, "depth": 10.2, "kneeWall": 0.9, "pitch": 41, "maxHeight": 4.8, "dormers": [{ "side": "left", "center": 5.2 }] },
+        "text": "Two bedrooms, a bathroom next to the main bedroom, and a small study of 6 m2.",
+        "seed": 1
+      }
+    },
+    {
+      "id": "sample_lshape_2",
+      "name": "L-Shape 10×12 m · Sketched Spaces",
+      "savedAt": "test",
+      "snapshot": {
+        "room": { "width": 10, "depth": 12, "kneeWall": 1.0, "pitch": 45, "maxHeight": 5.5, "dormers": [{ "side": "left", "center": 5.5 }] },
+        "text": "1 bedroom, one common space with american kitchen and one bathroom",
+        "boundary": {
+          "points": [{ "x": 0, "y": 0 }, { "x": 10, "y": 0 }, { "x": 10, "y": 7 }, { "x": 7, "y": 7 }, { "x": 7, "y": 12 }, { "x": 0, "y": 12 }],
+          "width": 10, "depth": 12, "area": 96, "isRect": false
+        },
+        "spaces": [
+          { "id": "bedroom1", "type": "bedroom", "x": 0, "y": 2, "w": 5, "d": 4.5 },
+          { "id": "bath1", "type": "bath", "x": 5, "y": 2, "w": 5, "d": 3.5 },
+          { "id": "living1", "type": "living", "x": 0, "y": 6.5, "w": 7, "d": 5.5 }
+        ],
+        "seed": 1
+      }
+    },
+    {
+      "id": "sample_shallow_3",
+      "name": "Shallow 26° Roof Stress Test",
+      "savedAt": "test",
+      "snapshot": {
+        "room": { "width": 7, "depth": 8, "kneeWall": 0.5, "pitch": 26, "maxHeight": 3.5, "dormers": [] },
+        "text": "One bedroom 10 m2 and a bathroom 4 m2.",
+        "seed": 1
+      }
+    }
+  ]
+}

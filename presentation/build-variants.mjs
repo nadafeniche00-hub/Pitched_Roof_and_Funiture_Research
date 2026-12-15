@@ -7,9 +7,16 @@ import { sanitizeRoom, dormerRect } from '../shared/engine.js';
 import { resolveDormer } from '../shared/params.js';
 import { roofOptions, usableShare, mezzanineOptions } from '../server/training/roof_options.mjs';
 const HOME = new URL('..', import.meta.url), P = (p) => new URL(p, HOME);
-const TEMPLATE = fs.readFileSync('C:/Users/nadaf/.claude/skills/nada_presentations/template.src.html', 'utf8');
+const TEMPLATE = (() => {
+  try { return fs.readFileSync('C:/Users/nadaf/.claude/skills/nada_presentations/template.src.html', 'utf8'); }
+  catch { return fs.readFileSync(P('presentation/proposal-deck.src.html'), 'utf8'); }
+})();
 const OUT = P('server/training/out/');
 const summary = JSON.parse(fs.readFileSync(new URL('summary.json', OUT), 'utf8'));
+const ranker = (() => { try { return JSON.parse(fs.readFileSync(new URL('ranker_results.json', OUT), 'utf8')); } catch { return null; } })();
+const v2Summary = (() => { try { return JSON.parse(fs.readFileSync(new URL('v2/summary.json', OUT), 'utf8')); } catch { return null; } })();
+const v2Ranker = (() => { try { return JSON.parse(fs.readFileSync(new URL('v2/ranker_results.json', OUT), 'utf8')); } catch { return null; } })();
+const bench = (() => { try { return JSON.parse(fs.readFileSync(P('server/eval/agent_bench_results.json'), 'utf8')); } catch { return null; } })();
 const lod = JSON.parse(fs.readFileSync(P('shared/lod2Patterns.json'), 'utf8'));
 const tasks = fs.readFileSync(new URL('variants.jsonl', OUT), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const pairs = fs.readFileSync(new URL('pairs.jsonl', OUT), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
@@ -223,6 +230,31 @@ const exSlide = `<!-- built examples -->
   <p class="cite abs pop" style="--i:8; left:90px; top:900px; width:1700px">None of the four pages states a deck height, headroom or a mezzanine area, so they cannot confirm our 2.1 to 2.6 m deck rule or the 1.0 m free-above rule: those stay engineering assumptions (verify against the Land building code and DIN 18065 for stairs). Sources: dezeen.com and archdaily.com project pages.</p>
 </section>`;
 
+// five pitch categories of German gabled roofs (NRW LoD2 histogram, 1,379 gables) and the mezzanine options of a typical roof of each, centred on the ridge
+const BANDS = [[10, 25], [25, 35], [35, 45], [45, 55], [55, 90]];
+const hist2 = Object.entries(lod.gabled_pitch_hist).map(([k, n]) => ({ lo: +k.split('-')[0], hi: +k.split('-')[1], n }));
+const catRows = BANDS.map(([lo, hi], bi) => {
+  const bins = hist2.filter((b) => b.lo >= lo && b.lo < hi), n = bins.reduce((a, b) => a + b.n, 0), pitch = Math.round(bins.reduce((a, b) => a + ((b.lo + b.hi) / 2) * b.n, 0) / n);
+  const W = +(lod.gabled_span_m.median - 0.8).toFixed(1), D = +lod.gabled_length_m.median.toFixed(1), kw = 0.9, t = Math.tan((pitch * Math.PI) / 180);
+  const mk = (k) => sanitizeRoom({ width: W, depth: D, kneeWall: k, pitch, maxHeight: +(k + (W / 2) * t + 0.1).toFixed(2), dormers: [], stair: { x: +(W / 2 - 0.45).toFixed(2), y: 0, w: 0.9, d: 2.2 } });
+  const room = mk(kw), opts = mezzanineOptions(room).filter((o) => o.frac === 1);
+  let need = null; for (let k = 0.3; k <= 1.61; k += 0.1) { if (mezzanineOptions(mk(+k.toFixed(1))).some((o) => o.ok && o.deck === 2.1 && o.frac === 1)) { need = +k.toFixed(1); break; } }
+  const gen = mezAll.filter((x) => x.room.pitch >= lo && x.room.pitch < hi), genOk = gen.filter((x) => x.n > 0).length;
+  return { lo, hi, n, pitch, room, opts, need, gen: gen.length, genOk, W, D, kw };
+});
+const catSlide = `<!-- mezzanine by roof category -->
+<section class="slide" id="mc">
+  <div class="tag pop" style="--i:0">5 pitch categories · NRW LoD2 · ${fmt(lod.gabled_n)} gabled roofs</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Roof categories</span>: mezzanine by <span class="ko">pitch</span></h2>
+  <div class="abs" style="left:90px; top:195px; width:1740px; display:grid; gap:14px">
+  ${catRows.map((c, r) => `<div class="pop" style="--i:${r + 2}; display:grid; grid-template-columns:390px 1fr 1fr 1fr; gap:16px; align-items:stretch">
+    <div style="border:5px solid #14161c; box-shadow:7px 7px 0 var(--${c.opts.some((o) => o.ok) ? 'b' : 'm'}); padding:6px 14px; background:#fff"><div class="t" style="font-size:30px; font-weight:800">${c.lo === 10 ? 'under 25°' : c.hi === 90 ? '55° and over' : c.lo + ' to ' + c.hi + '°'}</div><div class="small" style="font-size:19px">${Math.round((c.n / lod.gabled_n) * 100)} % of gables · typical ${c.pitch}°</div><div class="small" style="font-size:19px">${c.need == null ? 'typical roof: none, even at 1.6 m knee wall' : c.need <= 0.3 ? 'typical roof: any knee wall works' : 'typical roof: knee wall ≥ ' + c.need + ' m'}</div><div class="small" style="font-size:19px">${c.gen ? c.genOk + ' of ' + c.gen + ' model roofs allow one' : 'no model roof this steep'}</div></div>
+    ${c.opts.map((v, i) => `<div style="border:4px solid #14161c; background:#0b0d10; position:relative; height:146px; overflow:hidden">${axoSvg(c.room, 430, 140, { sw: 1.3, edge: true, creative: v.ok ? { storage: [], mezzanine: v.m } : null, delay: r * 0.3 + i * 0.2 })}<div style="position:absolute; left:10px; top:6px; font-weight:800; font-size:20px; color:${v.ok ? '#8fb0e6' : '#e08a85'}">${v.ok ? v.area + ' m² · ' + v.deck + ' m' : 'none · ' + v.deck + ' m'}</div></div>`).join('')}
+  </div>`).join('')}
+  </div>
+  <p class="cite abs pop" style="--i:9; left:90px; top:1030px; width:1740px; white-space:nowrap">Typical roof ${catRows[0].W}×${catRows[0].D} m, knee wall 0.9 m (assumed). On the ridge, full run; columns are deck heights 2.1 / 2.3 / 2.6 m; none = does not fit.</p>
+</section>`;
+
 const slides = `
 <!-- 1 title -->
 <section class="slide" id="p1">
@@ -272,6 +304,7 @@ const slides = `
 ${axSlides}
 ${llmSlides}
 ${mezSlide}
+${catSlide}
 ${exSlide}
 <!-- score spread -->
 <section class="slide" id="ps">
@@ -309,6 +342,38 @@ ${exSlide}
   <div class="abs pop" style="--i:7; left:90px; top:800px; width:1740px"><p class="tag">Split by task, so no roof of the test is seen in training</p><span class="chip f" style="--c:var(--b)">train ${fmt(summary.split.train)}</span><span class="chip f" style="--c:var(--o)">val ${fmt(summary.split.val)}</span><span class="chip f" style="--c:var(--m)">test ${fmt(summary.split.test)}</span></div>
 </section>
 
+${ranker ? `<!-- first trained model + agent benchmark -->
+<section class="slide" id="pr">
+  <div class="tag pop" style="--i:0">First learning · server/training/train_ranker.py · ${ranker.features} leak-free roof &amp; plan features · ${ranker.device}</div>
+  <h2 class="pop" style="--i:1"><span class="kb">PyTorch ranker</span> &amp; <span class="ko">agent</span> repair</h2>
+  <div class="abs grid g3" style="left:90px; top:290px; width:1740px; gap:40px">
+    ${stat('brain', 'b', (ranker.pytorch.test.heldOutPairsAcc * 100).toFixed(1) + '%', `PyTorch pairwise accuracy<br><span class="small">${ranker.pytorch.test.heldOutPairsTotal} unseen test pairs (random 50%) · ${ranker.pytorch.testInferMsPerTask} ms/task</span>`)}
+    ${stat('target', 'o', ranker.pytorch.test.meanTop1Score.toFixed(3), `Top-1 score on ${ranker.pytorch.test.tasks} test roofs<br><span class="small">random ${ranker.random.test.meanTop1Score.toFixed(3)} · oracle ${ranker.pytorch.test.meanOracleScore.toFixed(3)} · −${Math.round((1 - ranker.pytorch.test.meanRegret / ranker.random.test.meanRegret) * 100)}% regret</span>`)}
+    ${bench ? stat('check', 'b', (bench.agent.piecePassRate * 100).toFixed(1) + '%', `Agent furniture fit pass rate<br><span class="small">fixed rules ${(bench.fixed.piecePassRate * 100).toFixed(1)}% · ${bench.improvedFitCount} of ${bench.cases} requests improved, ${bench.worseFitCount} worse</span>`) : stat('check', 'm', (ranker.lightgbm.test.heldOutPairsAcc * 100).toFixed(1) + '%', `LightGBM baseline accuracy<br><span class="small">Top-1 ${ranker.lightgbm.test.meanTop1Score.toFixed(3)} · exact #1 ${(ranker.lightgbm.test.top1ExactAcc * 100).toFixed(1)}%</span>`)}
+  </div>
+  <div class="abs grid g2" style="left:90px; top:690px; width:1740px; gap:40px">
+    <div class="card row pop" style="--i:6; --c:var(--b); justify-content:flex-start; gap:26px"><div class="pc s" style="--c:var(--b)"><i data-ico="compare" data-size="64"></i></div><p class="t">LightGBM baseline matches at <span class="kb">${(ranker.lightgbm.test.heldOutPairsAcc * 100).toFixed(1)}%</span> pairs (exact #1 ${(ranker.lightgbm.test.top1ExactAcc * 100).toFixed(1)}% vs PyTorch ${(ranker.pytorch.test.top1ExactAcc * 100).toFixed(1)}%, random ${(ranker.random.test.top1ExactAcc * 100).toFixed(1)}%)</p></div>
+    <div class="card row pop" style="--i:7; --c:var(--o); justify-content:flex-start; gap:26px"><div class="pc s" style="--c:var(--o)"><i data-ico="cube" data-size="64"></i></div><p class="t">Zero target leakage: trained on <span class="ko">${fmt(ranker.trainPairs)}</span> within-task pairs of raw roof + box geometry only (${ranker.pytorch.trainSec} s)</p></div>
+  </div>
+  <p class="cite abs pop" style="--i:8; left:90px; top:960px; width:1700px">Trained on engine scores (synthetic Detmold proxy), not human ratings. Qwen LoRA fine-tuning (server/training/finetune_qwen_lora.py) and real-attic evaluation come next.</p>
+</section>` : ''}
+
+${v2Summary && v2Ranker ? `<!-- watcher v2 + ridge-spine + furniture-aware ranker -->
+<section class="slide" id="pw2">
+  <div class="tag pop" style="--i:0">v2 upgrade · shared/watcher.js + pipeline/oracle/watch_3d.py · ${v2Summary.tasks} watched LoD2 tasks · ${v2Ranker.features} leak-free features</div>
+  <h2 class="pop" style="--i:1"><span class="kb">Watcher v2</span>: <span class="ko">ridge-spine</span> &amp; furniture-in-the-loop</h2>
+  <div class="abs grid g3" style="left:90px; top:290px; width:1740px; gap:40px">
+    ${stat('check', 'b', (v2Summary.topologyComparison.ridgeSpine.zeroWalkthroughRate * 100).toFixed(1) + '%', `Ridge-spine zero walk-throughs<br><span class="small">vs ${(v2Summary.topologyComparison.slicingTree.zeroWalkthroughRate * 100).toFixed(1)}% legacy slicing-tree · composite ${v2Summary.topologyComparison.ridgeSpine.meanCompositeScore.toFixed(3)} vs ${v2Summary.topologyComparison.slicingTree.meanCompositeScore.toFixed(3)}</span>`)}
+    ${stat('brain', 'o', (v2Ranker.pytorch.test.heldOutPairsAcc * 100).toFixed(1) + '%', `PyTorch v2 watcher-pair accuracy<br><span class="small">LightGBM ${(v2Ranker.lightgbm.test.heldOutPairsAcc * 100).toFixed(1)}% · random 50% · −${Math.round((1 - v2Ranker.pytorch.test.meanRegret / v2Ranker.random.test.meanRegret) * 100)}% regret on ${v2Ranker.pytorch.test.tasks} unseen roofs</span>`)}
+    ${stat('cube', 'm', fmt(v2Summary.layouts), `5 cm furniture-watched layouts<br><span class="small">${v2Summary.sft} clean SFT plans · ${v2Summary.pairs} contrastive DPO pairs · JS↔Python 3D parity</span>`)}
+  </div>
+  <div class="abs grid g2" style="left:90px; top:690px; width:1740px; gap:40px">
+    <div class="card row pop" style="--i:6; --c:var(--b); justify-content:flex-start; gap:26px"><div class="pc s" style="--c:var(--b)"><i data-ico="target" data-size="64"></i></div><p class="t">Hard architectural gates block <span class="kb">walk-through baths/bedrooms</span>, narrow rooms, missing core fixtures, and low furniture fit before ranking</p></div>
+    <div class="card row pop" style="--i:7; --c:var(--o); justify-content:flex-start; gap:26px"><div class="pc s" style="--c:var(--o)"><i data-ico="compare" data-size="64"></i></div><p class="t">Independent stdlib <span class="ko">3D Python verifier</span> (watch_3d.py) cross-checks roof planes, dormers, collisions, access graph, and 50 cm polygon boundaries</p></div>
+  </div>
+  <p class="cite abs pop" style="--i:8; left:90px; top:960px; width:1700px">All v2 SFT plans have 0 walk-throughs, 0 narrow rooms, 0 window clashes, and verified 5 cm furniture placement; ready for Qwen LoRA + DPO on GX10.</p>
+</section>` : ''}
+
 <!-- limits -->
 <section class="slide" id="pl">
   <div class="tag pop" style="--i:0">Limits and next steps</div>
@@ -317,12 +382,12 @@ ${exSlide}
     <div class="card row pop" style="--i:2; --c:var(--m); justify-content:flex-start; gap:26px"><div class="pc s" style="--c:var(--m)"><i data-ico="target" data-size="64"></i></div><p class="t">The score is the engine's <span class="km">proxy</span>, not a verdict on real quality</p></div>
     <div class="card row pop" style="--i:3; --c:var(--m); justify-content:flex-start; gap:26px"><div class="pc s" style="--c:var(--m)"><i data-ico="map" data-size="64"></i></div><p class="t">Roofs from <span class="km">one town</span>; knee wall and width assumed</p></div>
     <div class="card row pop" style="--i:4; --c:var(--m); justify-content:flex-start; gap:26px"><div class="pc s" style="--c:var(--m)"><i data-ico="doc" data-size="64"></i></div><p class="t">Briefs are <span class="km">synthetic</span>, rectangular gable attics only</p></div>
-    <div class="card row pop" style="--i:5; --c:var(--m); justify-content:flex-start; gap:26px"><div class="pc s" style="--c:var(--m)"><i data-ico="question" data-size="64"></i></div><p class="t">Not yet trained: <span class="km">nothing</span> here has been learned</p></div>
+    <div class="card row pop" style="--i:5; --c:var(--m); justify-content:flex-start; gap:26px"><div class="pc s" style="--c:var(--m)"><i data-ico="question" data-size="64"></i></div><p class="t">Ranker trained on proxy; <span class="km">Qwen LoRA</span> not yet run on GX10</p></div>
   </div>
   <div class="abs grid g3" style="left:90px; top:770px; width:1740px; gap:36px">
-    <div class="card row pop" style="--i:7; --c:var(--b); justify-content:flex-start; gap:22px"><div class="pc s" style="--c:var(--b)"><i data-ico="brain" data-size="64"></i></div><p class="t">Fine-tune on <span class="kb">train</span></p></div>
-    <div class="card row pop" style="--i:8; --c:var(--o); justify-content:flex-start; gap:22px"><div class="pc s" style="--c:var(--o)"><i data-ico="check" data-size="64"></i></div><p class="t">Engine scores the <span class="ko">answers</span> on ${fmt(summary.split.test)} test tasks</p></div>
-    <div class="card row pop" style="--i:9; --c:var(--b); justify-content:flex-start; gap:22px"><div class="pc s" style="--c:var(--b)"><i data-ico="globe" data-size="64"></i></div><p class="t">More <span class="kb">LoD2</span> tiles of NRW</p></div>
+    <div class="card row pop" style="--i:7; --c:var(--b); justify-content:flex-start; gap:22px"><div class="pc s" style="--c:var(--b)"><i data-ico="brain" data-size="64"></i></div><p class="t">Run <span class="kb">Qwen LoRA</span> SFT on GX10</p></div>
+    <div class="card row pop" style="--i:8; --c:var(--o); justify-content:flex-start; gap:22px"><div class="pc s" style="--c:var(--o)"><i data-ico="check" data-size="64"></i></div><p class="t">Collect <span class="ko">real attic</span> plans &amp; human ratings</p></div>
+    <div class="card row pop" style="--i:9; --c:var(--b); justify-content:flex-start; gap:22px"><div class="pc s" style="--c:var(--b)"><i data-ico="globe" data-size="64"></i></div><p class="t">More <span class="kb">LoD2</span> tiles &amp; deploy Airflow</p></div>
   </div>
 </section>
 
@@ -361,7 +426,7 @@ let h = TEMPLATE;
 h = h.replace(/<title>[^<]*<\/title>/, '<title>pitchWise - layout variants and their scores</title>');
 h = h.replace(/<!-- MID 3020[^>]*-->/, '<!-- pitchWise layout variants: generated by presentation/build-variants.mjs from server/training/out. -->');
 h = h.replace('</style>', () => css + '</style>');
-h = h.replace(/Feniche · MID 3020 · first presentation · 5 Nov 2026/, 'Feniche · pitchWise · layout variants · 9 Dec 2026');
+h = h.replace(/Feniche · MID 3020 · first presentation · 5 Nov 2026/, 'Feniche · pitchWise · layout variants · 14 Dec 2026');
 const a = h.indexOf('<!-- 1 title -->'), b = h.indexOf('<div id="tbar">');
 h = h.slice(0, a) + slides + '\n' + h.slice(b);
 fs.writeFileSync(P('presentation/pitchwise-variants.src.html'), h);

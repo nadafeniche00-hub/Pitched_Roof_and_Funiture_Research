@@ -547,10 +547,15 @@ export function candidatesFor(g, occ, room, it, rules, opts = {}) {
         const b = r.rects.body;
         if (opts.filter && !opts.filter(cand, b, rot)) continue;
         const [i0, i1, j0, j1] = cellRange(b, g.res);
-        let sum = 0, cnt = 0, walk = 0;
-        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const hh = g.h[j * g.nx + i]; sum += hh; cnt++; if (hh >= rules.walkH) walk++; }
-        const t0 = WALLS.outer + 0.06, touch = (b[0] < t0) + (b[1] < t0) + (b[2] > room.width - t0) + (b[3] > room.depth - t0); // a piece against the inner face of the outer wall
-        const cost = 0.4 * (sum / cnt) + walk / cnt - 0.3 * Math.min(touch, 2) + (opts.jitter ? opts.jitter() : 0);
+        let sum = 0, cnt = 0, walk = 0, minH = 99;
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const hh = g.h[j * g.nx + i]; sum += hh; cnt++; if (hh < minH) minH = hh; if (hh >= rules.walkH) walk++; }
+        const wBox = it.spec?.within || [WALLS.outer, WALLS.outer, room.width - WALLS.outer, room.depth - WALLS.outer];
+        const touch = (Math.abs(b[0] - wBox[0]) < 0.08) + (Math.abs(b[1] - wBox[1]) < 0.08) + (Math.abs(b[2] - wBox[2]) < 0.08) + (Math.abs(b[3] - wBox[3]) < 0.08);
+        // Low pieces tuck under the low eave (+0.4 * meanH); tall pieces (wardrobe/shelf/shower) prefer tall interior walls (-0.25 * meanH) so they never clip the slope
+        const isTall = def.bodyH >= 1.5;
+        const hTerm = isTall ? -0.25 * (sum / cnt) + (minH < def.bodyH + 0.14 ? 1.4 : 0) : 0.4 * (sum / cnt);
+        const clearPen = (1 - r.ratio) * 3.5;
+        const cost = hTerm + (isTall ? 0 : walk / cnt) - 0.3 * Math.min(touch, 2) + clearPen + (opts.jitter ? opts.jitter() : 0);
         cands.push({ cost, cand });
       }
     }

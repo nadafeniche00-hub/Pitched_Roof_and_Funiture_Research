@@ -6,11 +6,36 @@ import { Icon } from './Icon.jsx';
 import { save } from './PlanExport.jsx';
 import { demoJson } from '../lib/revitExport.js';
 import { techPrimitives, toDxf, toSheetSvg } from '../lib/techPlan.js';
+import { watchPlan } from '@shared/watcher.js';
 
 // The steps after "describe" of the guided view (Guided.jsx). The first two reuse the planner's own views, sized to the window; the last two are the way out of the app.
 
-export const PlanStep = () => <div className="gd-fill"><PlanView /></div>;
-export const ModelStep = () => <div className="gd-fill"><Scene3D /></div>;
+function WatcherStrip() {
+  const room = useSelector((s) => s.room);
+  const items = useSelector((s) => s.items);
+  const plan = useSelector((s) => s.layout.plan);
+  const watch = useMemo(() => (plan?.rooms?.length ? watchPlan(room, plan, { items }) : null), [room, plan, items]);
+  if (!watch) return null;
+  return (
+    <div
+      role="status"
+      style={{
+        position: 'absolute', top: 10, right: 14, zIndex: 20,
+        padding: '6px 12px', fontSize: 12, fontWeight: 700,
+        border: `2px solid ${watch.ok ? '#2f9e5b' : '#d64545'}`,
+        background: watch.ok ? 'rgba(240,253,244,0.95)' : 'rgba(254,242,242,0.95)',
+        color: watch.ok ? '#166534' : '#991b1b',
+        boxShadow: '3px 3px 0 rgba(20,22,28,0.18)',
+      }}
+    >
+      Watcher Grade {watch.grade} ({watch.ok ? 'PASS' : 'BLOCKED'}) · {watch.metrics.walkthroughs} walk-through{watch.metrics.walkthroughs === 1 ? '' : 's'} · {watch.metrics.furniturePassed}/{watch.metrics.furnitureTotal} fit
+      {watch.blockers.length > 0 ? ` · ${watch.blockers[0]}` : ''}
+    </div>
+  );
+}
+
+export const PlanStep = () => <div className="gd-fill" style={{ position: 'relative' }}><WatcherStrip /><PlanView /></div>;
+export const ModelStep = () => <div className="gd-fill" style={{ position: 'relative' }}><WatcherStrip /><Scene3D /></div>;
 
 const Tick = ({ on, children }) => <li className={on ? 'on' : ''}><i>{on ? '✓' : ''}</i>{children}</li>;
 

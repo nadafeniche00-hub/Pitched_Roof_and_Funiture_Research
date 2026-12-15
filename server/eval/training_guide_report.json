@@ -1,0 +1,175 @@
+{
+  "generatedAt": "2026-12-14T22:43:58.953Z",
+  "guidesCovered": [
+    "pipeline/oracle/README.md",
+    "docs/AI_WORKFLOW.md",
+    "prototypes/attic-zoning/README.md",
+    "prototypes/attic-zoning/agent/README.md",
+    "server/training/finetune_qwen_lora.py",
+    "server/training/eval_llm_test.mjs",
+    "server/eval/agent_bench.mjs"
+  ],
+  "suites": {
+    "fullNodeTests": {
+      "passed": 169,
+      "total": 169
+    },
+    "pythonOracleUnitAnd3DWatcherTests": {
+      "passed": 50,
+      "total": 50
+    },
+    "pythonOracle60PlanAudit": {
+      "plans": 60,
+      "errorFreePlans": 54,
+      "errorFreeRate": 0.9,
+      "furnitureInWalls": 0,
+      "wallsInWalls": 0,
+      "unflaggedTooSmall": 0
+    },
+    "atticZoningPrototype": {
+      "nodeTests": "11/11",
+      "watch3DParityLayouts": 1800,
+      "watch3DDisagreements": 0,
+      "agent30DraftCaseTests": "7/7"
+    },
+    "loraLeakCheckV1": {
+      "status": "PASS (train/val disjoint, test excluded)",
+      "sftTrain": 2409,
+      "sftVal": 289,
+      "sftTestHeldOut": 267
+    },
+    "v2WatcherDataset": {
+      "version": "v2-watcher-gated",
+      "seed": 42,
+      "workers": 6,
+      "requestedTasks": 300,
+      "tasks": 300,
+      "skipped": 0,
+      "tasksWithoutWatcherPass": 110,
+      "watcherPassTaskRate": 0.6333,
+      "layouts": 1188,
+      "layoutsPerTask": 3.96,
+      "watcherPassingLayouts": 264,
+      "zeroWalkthroughRate": 0.7391,
+      "topologyComparison": {
+        "ridgeSpine": {
+          "count": 162,
+          "watcherPassRate": 0.1358,
+          "zeroWalkthroughRate": 0.9877,
+          "meanCompositeScore": 0.6902
+        },
+        "slicingTree": {
+          "count": 1026,
+          "watcherPassRate": 0.2359,
+          "zeroWalkthroughRate": 0.6998,
+          "meanCompositeScore": 0.6513
+        }
+      },
+      "compositeScore": {
+        "min": 0,
+        "p25": 0.5729,
+        "median": 0.707,
+        "p75": 0.7876,
+        "max": 0.9533
+      },
+      "sft": 190,
+      "pairs": 146,
+      "split": {
+        "train": 231,
+        "val": 38,
+        "test": 31
+      },
+      "seconds": 800.2,
+      "source": "roof percentiles: NRW LoD2 (CityGML), 11 tiles of 1 km: the centre of Detmold (4) and the residential area to the south (7), opengeodata.nrw.de, open data"
+    },
+    "pytorchRankerV1": {
+      "tasks": 263,
+      "meanTop1Score": 0.7712,
+      "meanOracleScore": 0.7892,
+      "meanRegret": 0.018,
+      "top1ExactAcc": 0.4297,
+      "ndcg3": 0.9832,
+      "spearman": 0.4633,
+      "allPairsAcc": 0.7194,
+      "allPairsTotal": 5335,
+      "heldOutPairsAcc": 0.8906,
+      "heldOutPairsTotal": 128
+    },
+    "pytorchRankerV2": {
+      "pytorch": {
+        "tasks": 31,
+        "meanTop1Score": 0.6916,
+        "meanOracleScore": 0.7389,
+        "meanRegret": 0.0474,
+        "top1ExactAcc": 0.3548,
+        "ndcg3": 0.9639,
+        "spearman": 0.2935,
+        "allPairsAcc": 0.6094,
+        "allPairsTotal": 128,
+        "heldOutPairsAcc": 0.8182,
+        "heldOutPairsTotal": 11
+      },
+      "lightgbm": {
+        "tasks": 31,
+        "meanTop1Score": 0.712,
+        "meanOracleScore": 0.7389,
+        "meanRegret": 0.0269,
+        "top1ExactAcc": 0.4516,
+        "ndcg3": 0.9822,
+        "spearman": 0.2591,
+        "allPairsAcc": 0.5781,
+        "allPairsTotal": 128,
+        "heldOutPairsAcc": 0.9091,
+        "heldOutPairsTotal": 11
+      },
+      "random": {
+        "tasks": 31,
+        "meanTop1Score": 0.6552,
+        "meanOracleScore": 0.7389,
+        "meanRegret": 0.0837,
+        "top1ExactAcc": 0.2716,
+        "ndcg3": 0.9384,
+        "heldOutPairsAcc": 0.5
+      }
+    },
+    "liveQwenHeldOutV2Eval": {
+      "model": "qwen3.8-27b",
+      "dataDir": "server/training/out/v2/",
+      "rounds": 1,
+      "tasks": 6,
+      "validCount": 3,
+      "validRate": 0.5,
+      "watcherPassCount": 0,
+      "watcherPassRate": 0,
+      "zeroWalkthroughRate": 0,
+      "meanValidScore": 0.2462,
+      "engineBestMean": 0.736,
+      "at": "2026-12-14T22:42:27.493Z"
+    },
+    "agent20RequestBench": {
+      "fixed": {
+        "solved": 20,
+        "meanScore": 88.25,
+        "passedPieces": 161,
+        "totalPieces": 176,
+        "piecePassRate": 0.9148,
+        "zeroProblemPlans": 12,
+        "meanMs": 2678
+      },
+      "agent": {
+        "solved": 20,
+        "meanScore": 88.25,
+        "passedPieces": 161,
+        "totalPieces": 176,
+        "piecePassRate": 0.9148,
+        "zeroProblemPlans": 12,
+        "meanMs": 7052
+      }
+    },
+    "fullAppTourE2E": {
+      "checksPassed": 10,
+      "checksTotal": 10,
+      "video": "presentation/pitchwise_app_tour_v3.mp4"
+    }
+  }
+}

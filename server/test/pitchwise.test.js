@@ -17,8 +17,8 @@ test('a tool call is found inside reasoning text and code fences', () => {
 
 test('a tool called too early, or unknown, answers with an error and does not throw', () => {
   const s = createSession(room);
-  assert.match(runTool(s, 'generate_layouts', {}).error, /set_brief/);
-  assert.match(runTool(s, 'furnish_layout', { option: 1 }).error, /generate_layouts/);
+  assert.match(runTool(s, 'generate_layouts', {}).error, /plan_rooms|set_brief/);
+  assert.match(runTool(s, 'furnish_layout', { option: 1 }).error, /make_layouts|generate_layouts/);
   assert.match(runTool(s, 'delete_everything', {}).error, /unknown tool/);
   assert.match(runTool(s, 'toString', {}).error, /unknown tool/);
 });
@@ -79,4 +79,49 @@ test('without a usable model the built-in rules answer and say so', async () => 
 
 test('numbers are checked with either decimal sign and rounding', () => {
   assert.deepEqual(unverifiedNumbers('12 m2, 46,6 und 47; also 93', ['{"area":46.6}', 'bedroom of 12']), [93]);
+});
+
+test('update_brief supports follow-up turns keeping untouched rooms', async () => {
+  const first = runFixed('2 bedrooms, a bathroom, a study of 6 m2', room);
+  assert.equal(first.ok, true);
+  assert.ok(first.state?.brief?.rooms.length === 4);
+
+  const follow = await runPitchWise('Make the bathroom 8 m2 and add a storage room of 4 m2', room, {
+    prev: first.state,
+    ask: script(
+      say('update_brief', { resize: [{ id: 'bath', area: 8 }], add: [{ id: 'store1', type: 'storage', area: 4 }] }),
+      say('generate_layouts', { seed: 1 }),
+      say('furnish_layout', { option: 1 }),
+      say('finish', { option: 1, message: 'Updated bathroom to 8 m2 and added storage of 4 m2.' }),
+    ),
+  });
+  assert.equal(follow.ok, true);
+  assert.equal(follow.brief.rooms.length, 5);
+  assert.equal(follow.brief.rooms.find((r) => r.type === 'bath').area, 8);
+  assert.equal(follow.briefChanged, false);
+
+  // runFixed also supports deterministic follow-ups
+  const fixedFollow = runFixed('Make the bathroom bigger', room, { prev: first.state });
+  assert.equal(fixedFollow.ok, true);
+  assert.ok(fixedFollow.brief.rooms.find((r) => r.type === 'bath').area > first.brief.rooms.find((r) => r.type === 'bath').area);
+});
+
+test('repair_furniture, suggest_roof_options, and check_creative_space return measured engine facts', async () => {
+  const out = await runPitchWise('a bedroom, a bath and a study, also check mezzanine and roof options', room, {
+    ask: script(
+      say('set_brief', { rooms }),
+      say('generate_layouts', { seed: 1 }),
+      say('furnish_layout', { option: 1 }),
+      say('repair_furniture', { option: 1, attempts: 4 }),
+      say('suggest_roof_options', {}),
+      say('check_creative_space', {}),
+      say('finish', { option: 1, message: 'Checked furniture repair, roof options and eaves storage.' }),
+    ),
+  });
+  assert.equal(out.ok, true);
+  assert.ok(Array.isArray(out.furnitureItems) && out.furnitureItems.length > 0);
+  assert.ok(out.roofSuggestions && out.roofSuggestions.options.length === 6);
+  assert.ok(out.creative && out.creative.storageM3 > 0);
+  const repairStep = out.steps.find((s) => s.tool === 'repair_furniture');
+  assert.equal(repairStep.ok, true);
 });

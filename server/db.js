@@ -53,6 +53,15 @@ CREATE TABLE IF NOT EXISTS wind_cache (
   source       TEXT NOT NULL,
   fetched_at   TEXT NOT NULL
 );
+
+-- pitchWise Session Mode: persisted user sessions & saved iterations
+CREATE TABLE IF NOT EXISTS pitchwise_sessions (
+  id         TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  data       TEXT NOT NULL,          -- JSON: { iterations: [...] }
+  updated_at TEXT NOT NULL
+);
 `);
 
 const seed = db.prepare('INSERT OR IGNORE INTO wind_zone_classes (zone,label,vb0,qb,lower,upper) VALUES (?,?,?,?,?,?)');

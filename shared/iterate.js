@@ -13,7 +13,7 @@
 // design score = Usable-Space Index - rule penalty (rules.js), so a layout that fits but breaks planning rules loses.
 import { CATALOG } from './catalog.js';
 import { defOf } from './params.js';
-import { DEFAULT_RULES, candidatesFor, evaluate, mulberry32, occupancy } from './engine.js';
+import { DEFAULT_RULES, candidatesFor, evaluate, itemRects, mulberry32, occupancy } from './engine.js';
 import { checkLayout, layoutPenalty } from './rules.js';
 import { specFilter } from './patterns.js';
 
@@ -66,10 +66,23 @@ export function* loopSteps(room, items, opts = {}) {
 
   if (fold) {
     const order = cur.slice().sort((a, b) => difficulty(b) - difficulty(a)).map((it) => it.id);
+    const rectsHit = (a, b) => a[0] < b[2] - 1e-4 && b[0] < a[2] - 1e-4 && a[1] < b[3] - 1e-4 && b[1] < a[3] - 1e-4;
     for (let pass = 1; pass <= Math.min(maxIter, order.length); pass++) {
       const id = order[pass - 1];
       const { cands, relaxed } = positionsFor(room, cur, id, rules, null);
-      if (cands.length) cur = cur.map((it) => (it.id === id ? { ...cands[0].cand, placed: true } : it));
+      if (cands.length) {
+        // Prefer the cheapest candidate whose body does not block any already-placed piece's front/back/side clearance zone
+        const prevZones = cur.filter((p) => p.placed).flatMap((p) => {
+          const r = itemRects(defOf(p), p);
+          return [r.front, r.back, r.sideA, r.sideB].filter(Boolean);
+        });
+        const def = defOf(cur.find((it) => it.id === id));
+        const chosen = cands.find((c) => {
+          const body = itemRects(def, c.cand).body;
+          return !prevZones.some((z) => rectsHit(body, z));
+        }) || cands[0];
+        cur = cur.map((it) => (it.id === id ? { ...chosen.cand, placed: true } : it));
+      }
       m = measure(cur);
       const note = !cands.length ? `${label(cur, id)}: no position left` : relaxed ? `${label(cur, id)} placed - anchor could not be met` : `${label(cur, id)} placed`;
       yield frame(pass, cur, m, { piece: id, accepted: cands.length > 0, note });
