@@ -23,7 +23,7 @@ export const PRESETS = [
     id: 'typical',
     name: 'Typical 38° attic, one dormer',
     note: 'A common situation: usable but tight, the dormer buys back some height.',
-    room: { ...DEFAULT_ROOM },
+    room: { ...DEFAULT_ROOM, pitch: 38 }, // the default roof has been 45 degrees since the sample house
     items: program(BEDROOM),
   },
   {

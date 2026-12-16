@@ -123,6 +123,7 @@ export const KNOWLEDGE = [
   { id: 'lbo-door', kind: 'statute', source: LBO.source, verify: true, rule: `door opening ${LBO.doorClearHeight} m high, ${LBO.doorClearWidth} m wide at least`, used: 'shared/doors.js, shared/rules.js factCheckRoom' },
   { id: 'neufert-bed', kind: 'standard', source: 'Neufert, Bauentwurfslehre (bedroom)', rule: `${NEUFERT.headSit} m over the head end, ${NEUFERT.bedFoot} m over the rest, ${NEUFERT.sideOfBed} m beside`, used: 'shared/catalog.js, shared/engine.js evalOne' },
   { id: 'neufert-standing', kind: 'standard', source: 'Neufert, Bauentwurfslehre (bathroom, storage)', rule: `${NEUFERT.standing} m in front of wardrobe and WC, ${NEUFERT.basinStanding} m at the basin, ${NEUFERT.showerStanding} m in the shower`, used: 'shared/catalog.js useH' },
+  { id: 'neufert-creative', kind: 'standard', source: "Neufert, Architects' Data, 4th English edition 2012 (p. 28, 102, 121, 122, 158, 159, 162)", rule: 'eaves storage within reach under the slope, clothes 1.60 m over 0.60 m, mezzanine with height for its use, a way up and a guard rail', used: 'shared/neufert.js (page and figure with every number), shared/creativeNeufert.js, training reward' },
   { id: 'adjacency', kind: 'graph', source: 'functional adjacency graphs', rule: `${ADJACENCY.length} wanted and unwelcome neighbours`, used: 'shared/plans.js scorePlan findings "adjacency"' },
   { id: 'circulation', kind: 'graph', source: CIRCULATION.source, rule: 'depth from the stair hall, no through-rooms to bedrooms', used: 'shared/plans.js access score' },
 ];

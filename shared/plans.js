@@ -7,7 +7,7 @@
 // on what a person can use, not on its floor area.
 //
 // Pure functions of plain data (browser, Node, tests). Thresholds are planning rules of thumb for exploration, not code requirements.
-import { getGrid, mulberry32, stairRect, dormerRect, DEFAULT_RULES } from './engine.js';
+import { getGrid, mulberry32, stairRect, dormerRect, roofHeight, DEFAULT_RULES } from './engine.js';
 import { ADJACENCY, LBO, WALLS } from './knowledge.js';
 import { defaultLinks } from './links.js';
 import { seedTrees } from './seeds.js';
@@ -142,6 +142,65 @@ export function countedArea(room, r, rules = DEFAULT_RULES) {
   return { counted: counted * cell, gross: gross * cell };
 }
 
+// ---------------------------------------------------------------- daylight
+
+export const HALL_SHARE = 0.2; // a stair hall above this share of the floor is wasted space: a planning rule of thumb
+const DOOR_HEAD = 2.0; // m: clear height a door needs
+const NEW_WINDOW = { width: 1.0, head: 2.1, gap: 0.15 }; // m: a window to add, the height it needs under the roof, the distance kept from walls and other windows
+const touches = (room, wall, r) => (wall === 'N' ? r[1] <= EDGE : wall === 'S' ? r[3] >= room.depth - EDGE : wall === 'W' ? r[0] <= EDGE : r[2] >= room.width - EDGE);
+
+/**
+ * Where a room gets its daylight: { by }
+ *   'window' | 'dormer'   an opening that is there
+ *   'new-gable'           none yet, but a window fits in its gable wall: { wall, pos, width }
+ *   'new-roof'            none yet, but a roof window fits in its slope: { side, pos, width, rect }
+ *   'none'                neither: an inner room
+ * An outer wall alone is not daylight. Until 15 Dec 2026 it counted as such, and rooms without a window passed.
+ */
+export function daylightOf(room, rect, net = netRect(room, rect)) {
+  const along = (w) => (w.wall === 'N' || w.wall === 'S' ? [rect[0], rect[2]] : [rect[1], rect[3]]);
+  const seen = (w) => { const [lo, hi] = along(w); return touches(room, w.wall, rect) ? Math.min(hi, w.pos + w.width / 2) - Math.max(lo, w.pos - w.width / 2) : 0; };
+  const there = (room.windows || []).filter((w) => seen(w) >= Math.min(0.5, w.width / 2));
+  if (there.length) return { by: 'window' };
+  const bays = (room.dormers || []).map((d) => dormerRect(room, d));
+  if (bays.some((b) => Math.min(b[3], rect[3]) - Math.max(b[1], rect[1]) >= 0.5 && Math.min(b[2], rect[2]) - Math.max(b[0], rect[0]) >= 0.5)) return { by: 'dormer' };
+  const { width: w, head, gap } = NEW_WINDOW;
+  let best = null;
+  for (const wall of ['N', 'S']) {
+    if (!touches(room, wall, rect)) continue;
+    const y = wall === 'N' ? net[1] : net[3], mid = (net[0] + net[2]) / 2;
+    for (let pos = net[0] + gap + w / 2; pos <= net[2] - gap - w / 2 + EPS; pos += 0.1) {
+      const h = Math.min(roofHeight(room, pos - w / 2, y), roofHeight(room, pos + w / 2, y));
+      const free = (room.windows || []).every((q) => q.wall !== wall || Math.abs(q.pos - pos) >= (q.width + w) / 2 + gap);
+      if (h < head || !free) continue;
+      if (!best || h > best.h + EPS || (h > best.h - EPS && Math.abs(pos - mid) < Math.abs(best.pos - mid))) best = { h, wall, pos: +pos.toFixed(2) }; // where the roof is highest: there it disturbs the furniture least (tested on 9 roof and brief pairs)
+    }
+  }
+  if (best) return { by: 'new-gable', wall: best.wall, pos: best.pos, width: w };
+  const tan = Math.tan((room.pitch * Math.PI) / 180);
+  for (const side of room.pitch >= 15 ? ['left', 'right'] : []) {
+    if (!touches(room, side === 'left' ? 'W' : 'E', rect)) continue;
+    const at = (u) => (side === 'left' ? u : room.width - u), u1 = (head - 0.1 - room.kneeWall) / tan, u0 = Math.max(WALLS.outer, Math.min(u1 - 0.6, (1 - room.kneeWall) / tan));
+    if (u1 - u0 < 0.5 || (side === 'left' ? u1 > net[2] : room.width - u1 < net[0])) continue;
+    for (let pos = (net[1] + net[3]) / 2, k = 0; k < 40; k += 1, pos = (net[1] + net[3]) / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.15) {
+      if (pos - w / 2 < net[1] + gap || pos + w / 2 > net[3] - gap) continue;
+      if (bays.some((b) => b[1] < pos + w / 2 + gap && b[3] > pos - w / 2 - gap && b[0] < Math.max(at(u0), at(u1)) && b[2] > Math.min(at(u0), at(u1)))) continue;
+      if (roofHeight(room, at(u1), pos) < head - 0.15) continue;
+      return { by: 'new-roof', side, pos: +pos.toFixed(2), width: w, rect: [Math.min(at(u0), at(u1)), pos - w / 2, Math.max(at(u0), at(u1)), pos + w / 2] };
+    }
+  }
+  return { by: 'none' };
+}
+
+/** The roof storey as one plan needs it: its new gable windows added, the windows it has to move taken out. Furniture, checks and drawings use this room. */
+export function planRoom(room, plan) {
+  const same = (a, b) => a.wall === b.wall && Math.abs(a.pos - b.pos) < 0.02;
+  const gone = plan?.replacedWindows || [], add = Object.values(plan?.daylight || {}).filter((d) => d.by === 'new-gable').map(({ wall, pos, width }) => ({ wall, pos, width, new: true }));
+  const kept = (room.windows || []).filter((w) => w.new || !gone.some((g) => same(g, w)));
+  const fresh = add.filter((a) => !kept.some((w) => same(a, w)));
+  return fresh.length || kept.length !== (room.windows || []).length ? { ...room, windows: [...kept, ...fresh] } : room;
+}
+
 // ---------------------------------------------------------------- slicing tree
 
 function buildTree(ids, rng) {
@@ -203,8 +262,8 @@ export function scorePlan(room, brief, rects, opts = {}) {
   // 1 area: counted against wanted
   let areaS = 0;
   for (const r of rooms) {
-    const err = Math.abs(r.counted - want[r.id]) / want[r.id];
-    areaS += Math.max(0, 1 - err);
+    const err = Math.abs(r.counted - want[r.id]) / want[r.id], aim = opts.aim?.[r.id] ?? want[r.id];
+    areaS += Math.min(r.counted, aim) / Math.max(r.counted, aim, 1e-9); // a ratio, so twice too big and ten times too big are not the same
     if (err > 0.3 && r.id !== 'hall') findings.push({ room: r.id, severity: 'warn', msg: `${label(r.id)}: ${r.counted.toFixed(1)} m² counted, wanted ${want[r.id].toFixed(0)} m².` });
   }
   areaS /= rooms.length;
@@ -247,10 +306,16 @@ export function scorePlan(room, brief, rects, opts = {}) {
   const NO_PASS = new Set(['bedroom', 'child', 'bath', 'wc', 'storage']);
   // a door sits close to the end of its wall, away from the stair, so the open leaf lies against the wall (shared/doors.js)
   const sr = stairRect(room), away = sr ? [(sr[0] + sr[2]) / 2, (sr[1] + sr[3]) / 2] : null;
+  const high = (p) => roofHeight(room, p[0], p[1]) >= DOOR_HEAD;
   const doors = Object.keys(parent).map((id) => {
-    const e = edge(parent[id], id), width = Math.min(DOOR_WIDTH, e.len);
-    return { a: parent[id], b: id, mid: placeDoor(e, rects[parent[id]], rects[id], width, away, boundsOf(rects)), vertical: e.vertical, width };
+    const e = edge(parent[id], id), width = Math.min(DOOR_WIDTH, e.len), at = opts.doorAt?.[id];
+    if (at !== undefined) { // a repair (planRepair.js) says where along the shared wall: 0 = left or upper end, 1 = right or lower end
+      const k = e.vertical ? 1 : 0, p = rects[parent[id]], q = rects[id], lo = Math.max(p[k], q[k]) + 0.1 + width / 2, hi = Math.min(p[k + 2], q[k + 2]) - 0.1 - width / 2;
+      if (hi > lo) { const c = +(lo + at * (hi - lo)).toFixed(3), mid = e.vertical ? [e.mid[0], c] : [c, e.mid[1]]; if (high(mid)) return { a: parent[id], b: id, mid, vertical: e.vertical, width }; }
+    }
+    return { a: parent[id], b: id, mid: placeDoor(e, rects[parent[id]], rects[id], width, away, boundsOf(rects), high), vertical: e.vertical, width };
   });
+  for (const d of doors) if (!high(d.mid)) findings.push({ room: d.b, severity: 'warn', rule: 'door-height', msg: `The door to ${label(d.b)} stands under the slope: ${roofHeight(room, d.mid[0], d.mid[1]).toFixed(2)} m high, a door needs ${DOOR_HEAD.toFixed(2)} m.` });
   for (const r of rooms) {
     if (r.id === 'hall') continue;
     if (dist[r.id] === undefined) { findings.push({ room: r.id, severity: 'warn', msg: `${label(r.id)} cannot be reached from the stair.` }); continue; }
@@ -278,24 +343,29 @@ export function scorePlan(room, brief, rects, opts = {}) {
       const e = sharedEdge(rects[a], rects[b]);
       const ok = e && e.len >= (strength === 'must' ? 0.9 : 0.5);
       linkS += ok ? 1 : strength === 'must' ? 0 : 0.2;
-      if (!ok) findings.push({ room: a, severity: strength === 'must' ? 'warn' : 'info', msg: `${label(a)} and ${label(b)} do not share a wall${strength === 'must' ? ' (required)' : ' (wanted)'}.` });
+      if (!ok) findings.push({ room: a, severity: strength === 'must' ? 'warn' : 'info', rule: 'link', msg: `${label(a)} and ${label(b)} do not share a wall${strength === 'must' ? ' (required)' : ' (wanted)'}.` });
     }
     linkS /= brief.links.length;
   }
 
-  // 6 daylight: a gable wall of at least 1 m, a dormer or a window on the room
-  const gables = [[0, -0.05, room.width, 0], [0, room.depth, room.width, room.depth + 0.05]];
-  const lightRects = room.dormers.map((d) => dormerRect(room, d));
-  let lightS = 0, lightN = 0;
+  // 6 daylight: a window or a dormer that is there counts in full, a window that would have to be added counts half and is named
+  let lightS = 0, lightN = 0, newWindows = 0, dark = 0;
+  const daylight = {};
   for (const r of rooms) {
     if (!typeOf(r.type).light) continue;
     lightN += 1;
-    const ok = gables.some((g) => { const e = sharedEdge(r.rect, g); return e && e.len >= 1; })
-      || lightRects.some((l) => l[0] < r.rect[2] && l[2] > r.rect[0] && l[1] < r.rect[3] && l[3] > r.rect[1]);
-    lightS += ok ? 1 : 0;
-    if (!ok) findings.push({ room: r.id, severity: 'warn', msg: `${label(r.id)} has no gable wall or dormer for daylight.` });
+    const d = daylight[r.id] = daylightOf(room, r.rect, r.net);
+    if (d.by === 'window' || d.by === 'dormer') { lightS += 1; continue; }
+    if (d.by === 'none') { dark += 1; findings.push({ room: r.id, severity: 'warn', rule: 'no-daylight', msg: `${label(r.id)} has no window, and no place for one.` }); continue; }
+    newWindows += 1;
+    lightS += 0.5;
+    findings.push({ room: r.id, severity: 'warn', rule: 'new-window', msg: `${label(r.id)} has no window yet. It needs a new ${d.by === 'new-gable' ? `window in the ${d.wall === 'N' ? 'upper' : 'lower'} gable wall` : `roof window in the ${d.side} slope`}, about ${d.width.toFixed(1)} m wide.` });
   }
   lightS = lightN ? lightS / lightN : 1;
+
+  // the hall: every square metre of it is missing in a room
+  const hallShare = rooms[0].gross / Math.max(1e-9, rooms.reduce((s, r) => s + r.gross, 0));
+  if (hallShare > HALL_SHARE) findings.push({ room: 'hall', severity: 'warn', rule: 'hall-share', msg: `The stair hall takes ${rooms[0].gross.toFixed(1)} m², ${Math.round(hallShare * 100)} % of the floor (rule of thumb: at most ${Math.round(HALL_SHARE * 100)} %).` });
 
   // 7 building code and layout graph (shared/knowledge.js): the height rule of a habitable attic room, wanted and unwelcome neighbours, doors that fight over a corner
   for (const r of rooms) {
@@ -317,6 +387,9 @@ export function scorePlan(room, brief, rects, opts = {}) {
   // a partition wall that ends on a window cannot be built as drawn: the opening would meet the wall
   const clashes = windowClashes(room, rects);
   for (const c of clashes) findings.push({ room: ids[0], severity: 'warn', rule: 'wall-window', msg: `A partition wall meets the ${c.side} wall at ${c.c.toFixed(2)} m, inside a window.` });
+  // a partition that ends inside a dormer cuts its window in two
+  const inDormer = junctions(room, rects).filter((j) => (room.dormers || []).some((d) => { const b = dormerRect(room, d); return (j.side === 'W') === (d.side !== 'right') && (j.side === 'W' || j.side === 'E') && j.c > b[1] + 0.05 && j.c < b[3] - 0.05; }));
+  for (const j of inDormer) findings.push({ room: ids[0], severity: 'warn', rule: 'wall-dormer', msg: `A partition wall ends inside the dormer on the ${j.side === 'W' ? 'left' : 'right'}.` });
   const warns = findings.filter((f) => f.severity === 'warn').length;
   const bPts = opts.boundary && !opts.boundary.isRect && Array.isArray(opts.boundary.points) && opts.boundary.points.length >= 3 ? opts.boundary.points : null;
   let outsideBoundary = 0;
@@ -325,9 +398,10 @@ export function scorePlan(room, brief, rects, opts = {}) {
       if (rectOutsidePoly(r.rect, bPts) > 0.04) outsideBoundary += 1;
     }
   }
-  const score = Math.max(0, Object.keys(W).reduce((s, k) => s + W[k] * parts[k], 0) - 0.03 * warns - 0.06 * narrowN - 0.08 * clashes.length - 0.08 * walkthroughs - 0.25 * outsideBoundary);
+  const score = Math.max(0, Object.keys(W).reduce((s, k) => s + W[k] * parts[k], 0) - 0.03 * warns - 0.06 * narrowN - 0.08 * clashes.length - 0.08 * walkthroughs - 0.25 * outsideBoundary
+    - 0.05 * inDormer.length - 0.02 * newWindows - 0.1 * dark - 0.6 * Math.max(0, hallShare - 0.15));
   findings.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
-  return { score, parts, findings, routes, doors, rooms, narrow: narrowN, clashes: clashes.length, walkthroughs, outsideBoundary };
+  return { score, parts, findings, routes, doors, rooms, narrow: narrowN, clashes: clashes.length, walkthroughs, outsideBoundary, daylight, newWindows, dark, hallShare };
 }
 
 /** What the brief asks for against what the roof can give: counted m2 of the whole floor. */
@@ -397,6 +471,31 @@ function repairWindows(room, brief, cur, opts) {
     res = scorePlan(room, brief, rects, opts);
   }
   return res;
+}
+
+/**
+ * Any layout, also one that no tree describes, gets better by sliding its walls: one wall line at a time, all the rooms on it moving along, as long as no room is under 0.8 m and the stair stays
+ * inside the hall. Only steps that make the plan better are kept.
+ */
+export function slideWalls(room, brief, cur, opts, rng, steps) {
+  const st = stairRect(room), size = [room.width, room.depth];
+  for (let n = 0; n < steps; n++) {
+    const k = rng() < 0.5 ? 0 : 1, lines = [...new Set(cur.rooms.flatMap((r) => [r.rect[k], r.rect[k + 2]]).filter((c) => c > EDGE && c < size[k] - EDGE))];
+    if (!lines.length) continue;
+    const c = lines[Math.floor(rng() * lines.length)], c2 = +(c + (rng() - 0.5) * (n % 3 ? 0.5 : 1.6)).toFixed(2), rects = {};
+    let ok = true;
+    for (const r of cur.rooms) {
+      const q = r.rect.slice();
+      for (const e of [k, k + 2]) if (Math.abs(q[e] - c) < 0.011) q[e] = c2;
+      if (q[2] - q[0] < 0.8 || q[3] - q[1] < 0.8 || q[k] < -EPS || q[k + 2] > size[k] + EPS) ok = false;
+      if (st && (r.id === 'hall' ? q[0] > st[0] + EPS || q[1] > st[1] + EPS || q[2] < st[2] - EPS || q[3] < st[3] - EPS : q[0] < st[2] - EPS && st[0] < q[2] - EPS && q[1] < st[3] - EPS && st[1] < q[3] - EPS)) ok = false;
+      rects[r.id] = q;
+    }
+    if (!ok) continue;
+    const next = scorePlan(room, brief, rects, opts);
+    if (byValidity(next, cur) < 0) cur = { ...next, from: cur.from, topology: cur.topology };
+  }
+  return cur;
 }
 
 /** Sort order of the generator: inside custom boundary first, then zero narrow/clashes, then zero walk-throughs, then higher score. */
@@ -865,7 +964,17 @@ export function fitToRoof(room, briefIn, slack = 0.9, boundary = null) {
   return { brief: { ...brief, rooms, links }, notes };
 }
 
-export function generatePlans(room, briefIn, opts = {}) {
+/** Where the floor goes that nobody asked for: to the rooms to live in, in proportion. A WC of 17 m² helps no one. Wanted areas stay as they are in the messages. */
+export function aimAreas(room, brief) {
+  const spare = 0.85 * countedArea(room, netRect(room, [0, 0, room.width, room.depth])).counted - 6 - brief.rooms.reduce((s, r) => s + r.area, 0);
+  const live = brief.rooms.filter((r) => typeOf(r.type).light), sum = live.reduce((s, r) => s + r.area, 0);
+  return Object.fromEntries(brief.rooms.map((r) => [r.id, r.area + (spare > 0 && live.includes(r) ? (spare * r.area) / sum : 0)]));
+}
+
+export function generatePlans(roomIn, briefIn, optsIn = {}) {
+  let opts = optsIn;
+  // opts.moveWindows: search as if the gables were blank; the windows that no partition hits are put back at the end, the others have to move and the plan says so
+  const room = opts.moveWindows ? { ...roomIn, windows: (roomIn.windows || []).filter((w) => w.wall === 'E' || w.wall === 'W') } : roomIn;
   const hasCustomBoundary = !!(opts.boundary && !opts.boundary.isRect && Array.isArray(opts.boundary.points) && opts.boundary.points.length >= 3);
   const fit = opts.fit === false ? { brief: sanitizeBrief(briefIn), notes: [] } : fitToRoof(room, briefIn, opts.slack, hasCustomBoundary ? opts.boundary : null);
   const brief = fit.brief;
@@ -873,7 +982,8 @@ export function generatePlans(room, briefIn, opts = {}) {
   const { seed = 1, tries = 300, keep = 3, refine = 40 } = opts;
   const rng = mulberry32(seed);
   const target = { hall: Math.max(HALL.area, (stairRect(room) ? area(stairRect(room)) : 0) + 1.5) };
-  for (const r of brief.rooms) target[r.id] = r.area / 0.8; // gross a little above counted
+  opts = { ...opts, aim: aimAreas(room, brief) };
+  for (const r of brief.rooms) target[r.id] = opts.aim[r.id] / 0.8; // gross a little above counted
   const ids = ['hall', ...brief.rooms.map((r) => r.id)];
   const pool = [];
   const sample = (n) => {
@@ -950,7 +1060,14 @@ export function generatePlans(room, briefIn, opts = {}) {
     }
     const fixed = repairWindows(room, brief, cur, opts);
     if (fixed !== cur) { fixed.from = cur.from; fixed.topology = cur.topology; }
-    best[k] = byValidity(fixed, cur) < 0 ? fixed : cur;
+    best[k] = slideWalls(room, brief, byValidity(fixed, cur) < 0 ? fixed : cur, opts, rng, refine * 2);
+    if (opts.moveWindows) {
+      const rects = Object.fromEntries(best[k].rooms.map((r) => [r.id, r.rect])), all = roomIn.windows || [];
+      const moved = all.filter((w) => windowClashes({ ...room, windows: [w] }, rects).length);
+      const again = scorePlan({ ...room, windows: all.filter((w) => !moved.includes(w)) }, brief, rects, opts);
+      for (const w of moved) again.findings.unshift({ room: 'hall', severity: 'warn', rule: 'window-moved', msg: `The window in the ${w.wall === 'N' ? 'upper' : 'lower'} gable wall has to move: a partition wall ends there. The rooms beside it get their own windows.` });
+      best[k] = { ...again, score: Math.max(0, again.score - 0.05 * moved.length), from: best[k].from, topology: best[k].topology, replacedWindows: moved };
+    }
   }
   best.sort(byValidity);
   const out = [];
@@ -964,25 +1081,28 @@ export function generatePlans(room, briefIn, opts = {}) {
   }
   const bad = (p) => p.narrow > 0 || p.clashes > 0;
   const kept = out.some((p) => !bad(p)) ? out.filter((p) => !bad(p)) : out; // when a functional layout exists, the ones that are not are not offered
-  const result = kept.map(({ tree, from, topology, ...rest }) => ({ ...rest, inspiredBy: from || null, topology: topology || 'slicing-tree', adjusted: fit.notes })); // eslint-disable-line no-unused-vars
-  // still a room too small or a wall on a window after the whole search: a functional plan with a little less is better than a drawn one that is not. First every wanted area 15 % smaller,
-  // then the least important room left out, at most three steps; the plan says what was changed. The first valid layout wins; if none is found the best effort stays, with its warnings.
-  const depth = opts._depth || 0;
-  if (result.length && bad(result[0]) && depth < 3 && opts.degrade !== false) {
-    const smaller = { ...brief, rooms: brief.rooms.map((r) => ({ ...r, area: Math.max(typeOf(r.type).minArea || 2, +(r.area * 0.85).toFixed(1)) })) };
-    const note = `Every wanted area was reduced by 15 % to get a layout whose rooms are big enough.`;
-    let next = smaller, notes = [note];
-    if (depth >= 1 || JSON.stringify(smaller.rooms) === JSON.stringify(brief.rooms)) { // the areas are at their minimum already, or this is not the first step: leave the least important room out
-      let k = -1, best = 99;
-      brief.rooms.forEach((r, i) => { const rank = DROP_ORDER.indexOf(r.type); if (k < 0 || rank < best || (rank === best && r.area < brief.rooms[k].area)) { best = rank; k = i; } });
-      if (brief.rooms.length > 1) {
-        const id = brief.rooms[k].id;
-        next = { ...brief, rooms: brief.rooms.filter((_, i) => i !== k), links: brief.links.filter((l) => l[0] !== id && l[1] !== id) };
-        notes = [`${typeOf(brief.rooms[k].type).label} left out: no layout with all the rooms had rooms big enough.`];
+  const result = kept.map(({ tree, from, topology, ...rest }) => ({ ...rest, inspiredBy: from || null, topology: topology || 'slicing-tree', adjusted: fit.notes, fitted: { rooms: brief.rooms, links: brief.links } })); // eslint-disable-line no-unused-vars
+  // still a room too small or a wall on a window after the whole search: a functional plan with a little less is better than a drawn one that is not. In this order: every wanted area 15 % smaller;
+  // a gable window moved, so that a partition can end there; then the least important room left out, at most three, each time first with the windows as they are. The plan says what was changed.
+  // The first valid layout wins; if none is found the best effort stays, with its warnings.
+  if (result.length && bad(result[0]) && !opts._inner && opts.degrade !== false) {
+    const attempt = (b, more = {}) => { const p = generatePlans(room, b, { ...opts, fit: false, _inner: true, ...more }); return p.length && !bad(p[0]) ? p : null; };
+    const gables = (room.windows || []).some((w) => w.wall === 'N' || w.wall === 'S');
+    let b = { ...brief, rooms: brief.rooms.map((r) => ({ ...r, area: Math.max(typeOf(r.type).minArea || 2, +(r.area * 0.85).toFixed(1)) })) };
+    const notes = [];
+    if (JSON.stringify(b.rooms) !== JSON.stringify(brief.rooms)) notes.push('Every wanted area was reduced by 15 % to get a layout whose rooms are big enough.');
+    for (let dropped = 0; dropped <= 3; dropped++) {
+      if (dropped) {
+        if (b.rooms.length < 2) break;
+        let k = -1, rank = 99;
+        b.rooms.forEach((r, i) => { const q = DROP_ORDER.indexOf(r.type); if (k < 0 || q < rank || (q === rank && r.area < b.rooms[k].area)) { rank = q; k = i; } });
+        const { id, type } = b.rooms[k];
+        b = { ...b, rooms: b.rooms.filter((_, i) => i !== k), links: b.links.filter((l) => l[0] !== id && l[1] !== id) };
+        notes.push(`${typeOf(type).label} left out: no layout with all the rooms had rooms big enough.`);
       }
+      const again = attempt(b) || (gables ? attempt(b, { moveWindows: true }) : null);
+      if (again) return again.map((p) => ({ ...p, adjusted: [...fit.notes, ...notes, ...(p.adjusted || [])] }));
     }
-    const again = generatePlans(room, next, { ...opts, fit: false, _depth: depth + 1 });
-    if (again.length && !bad(again[0])) return again.map((p) => ({ ...p, adjusted: [...fit.notes, ...notes, ...(p.adjusted || [])] }));
   }
   return result;
 }

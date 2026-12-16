@@ -4,10 +4,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { sanitizeRoom } from '@shared/engine.js';
 import { furnishPlan } from '@shared/furnish.js';
-import { typeOf } from '@shared/plans.js';
+import { planRoom, typeOf } from '@shared/plans.js';
 import { PRESETS } from '@shared/presets.js';
 import { evaluateSketchedSpaces, normalizeBoundary, checkBoundaryConstraints } from '@shared/boundary.js';
-import { watchPlan } from '@shared/watcher.js';
+import { gradeWord, watchPlan } from '@shared/watcher.js';
 import { findCreativeSolutions } from '@shared/creativeSolutions.js';
 import { buildInitialSessionLibrary, makeIteration, parseSessionJson } from '@shared/testSessions.js';
 import { roomActions } from '../store/roomSlice.js';
@@ -32,6 +32,9 @@ function loadSessionLibrary() {
   } catch { /* ignore storage errors */ }
   return buildInitialSessionLibrary();
 }
+/** ['Neufert p. 28 f. 16', 'Neufert p. 159 f. 1'] -> 'Neufert p. 28, 159' */
+const pagesOf = (cites) => `Neufert p. ${[...new Set(cites.flatMap((c) => [...c.matchAll(/p\. (\d+)/g)].map((m) => +m[1])))].sort((a, b) => a - b).join(', ')}`;
+
 function persistSessionLibrary(lib) {
   try { localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(lib)); } catch { /* ignore quota errors */ }
 }
@@ -40,6 +43,7 @@ const STEP_NAMES = {
   plan_rooms: '1. Planned the rooms',
   make_layouts: '2. Made & watched layouts',
   furnish_and_watch: '3. Furnished & verified (Watcher)',
+  repair: 'Repaired the plan by itself',
   creative_solutions: '4. Found creative furniture & storage',
   dino_segment: '1. Re-segmented plan (DINO / walls)',
   qwen_semantic_review: '2. Qwen semantic sense-check',
@@ -53,6 +57,30 @@ const STEP_NAMES = {
   sketch_spaces: 'Evaluated sketched spaces',
   finish: 'Wrote the explanation',
 };
+/** A move of the repair loop in plain words. */
+function moveText(m, name) {
+  if (m.do === 'swap_rooms') return `${name(m.a)} and ${name(m.b)} traded places`;
+  if (m.do === 'arrange') return 'all rooms arranged anew';
+  if (m.do === 'resize_room') return `${name(m.room)} aimed at ${m.area} m²`;
+  if (m.do === 'move_wall') return `wall of ${name(m.room)} moved`;
+  if (m.do === 'move_door') return `door of ${name(m.room)} moved`;
+  if (m.do === 'change_piece') return !m.into || m.into === 'none' ? `${m.piece.replace('_', ' ')} left out of ${name(m.room)}` : `${m.into.replace('_', ' ')} instead of ${m.piece.replace('_', ' ')} in ${name(m.room)}`;
+  return m.do === 'new_layouts' ? 'searched for new layouts' : m.do;
+}
+
+/** What pitchWise repaired by itself: who proposed it, what it solved, what no layout under this roof can solve. */
+function RepairLog({ log, plan }) {
+  const name = (id) => { const r = plan?.rooms.find((q) => q.id === id), same = r ? plan.rooms.filter((q) => q.type === r.type) : []; return r ? `${typeOf(r.type).label.toLowerCase()}${same.length > 1 ? ` ${same.indexOf(r) + 1}` : ''}` : id; };
+  const kept = log.rounds.flatMap((r) => r.report.filter((q) => q.kept)), tries = log.rounds.reduce((s, r) => s + r.report.length + (r.searched || 0), 0);
+  return (
+    <div className={log.changed ? 'pw-note ok' : 'pw-note'}>
+      <b>Self-repair:</b> {log.changed ? `score ${log.before.score} to ${log.after.score}, ${tries} tries` : log.rounds.length ? `${tries} tries, none was better than this plan` : 'nothing to repair'}{log.eyes ? ', drawing checked by DINO' : ''}.
+      {kept.length > 0 && <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{kept.map((q, i) => <li key={i}>{q.by === 'model' ? 'Qwen' : 'Search'}: {q.moves.map((m) => moveText(m, name)).join(', ')}{q.solved.length ? `. Solved: ${q.solved.slice(0, 3).join('; ')}` : ''}</li>)}</ul>}
+      {log.unavoidable.length > 0 && ` No layout under this roof can avoid this: ${log.unavoidable.join('; ')}.`}
+    </div>
+  );
+}
+
 const EXAMPLE = 'Two bedrooms, a bathroom next to the main bedroom, and a small study of 6 m2.';
 const ROOF = [['width', 'Width', 'm', 2, 12, 0.1], ['depth', 'Length', 'm', 2, 14, 0.1], ['kneeWall', 'Knee wall', 'm', 0, 2.5, 0.1], ['pitch', 'Pitch', '°', 5, 75, 1], ['maxHeight', 'Max. height', 'm', 1, 6, 0.1]];
 const NONE = new Set();
@@ -390,12 +418,12 @@ export default function PitchWise() {
   // the roof the layouts were made for; when the inputs change afterwards, the drawings show the new roof alone
   const stale = !!out && JSON.stringify(sanitizeRoom(out.room)) !== JSON.stringify(live);
   const plan = out && !stale ? out.plans[pick] : null, facts = plan ? out.layouts[pick] : null;
-  const room = plan ? out.room : live;
+  const room = useMemo(() => (plan ? planRoom(out.room, plan) : live), [plan, out, live]); // with the windows the plan adds or moves
   const items = useMemo(() => {
     if (!plan) return [];
     if (out.furnitureItems && pick === (out.chosen || 1) - 1) return out.furnitureItems;
-    return furnishPlan(out.room, plan, { seed: facts?.furniture?.seed ?? out.seed }).items;
-  }, [out, plan, pick, facts]);
+    return furnishPlan(room, plan, { seed: facts?.furniture?.seed ?? out.seed }).items;
+  }, [out, plan, pick, facts, room]);
   const boundaryCheck = useMemo(() => checkBoundaryConstraints(room, boundary, plan, items), [room, boundary, plan, items]);
   // Universal Watcher: always runs even on older saved sessions or when switching options
   const activeWatch = useMemo(() => {
@@ -405,7 +433,7 @@ export default function PitchWise() {
     return {
       ok: w.ok, grade: w.grade, compositeScore: Math.round(w.compositeScore * 100),
       walkthroughs: w.metrics.walkthroughs, furniturePassed: w.metrics.furniturePassed,
-      furnitureTotal: w.metrics.furnitureTotal, blockers: w.blockers,
+      furnitureTotal: w.metrics.furnitureTotal, blockers: w.blockers, compromises: w.compromises,
     };
   }, [facts, room, plan, items, boundary]);
   const activeCreative = useMemo(() => {
@@ -678,11 +706,13 @@ export default function PitchWise() {
               <div>
                 <h2>Checks (Architectural Watcher)</h2>
                 {activeWatch && (
-                  <p className={activeWatch.ok ? 'pw-note ok' : 'pw-note bad'}>
-                    Watcher grade {activeWatch.grade} ({activeWatch.ok ? 'PASS' : 'BLOCKED'}) · {facts.topology === 'polygon-fit' ? 'polygon-fit layout' : facts.topology === 'ridge-spine' ? 'ridge-spine corridor' : facts.topology === 'sketched-spaces' ? 'sketched spaces' : facts.topology === 'uploaded-plan' ? 'uploaded plan (DINO → Qwen)' : 'slicing layout'} · {activeWatch.walkthroughs} walk-through{activeWatch.walkthroughs === 1 ? '' : 's'}.
+                  <p className={activeWatch.ok && activeWatch.grade === 'A' ? 'pw-note ok' : activeWatch.ok && activeWatch.grade === 'B' ? 'pw-note part' : 'pw-note bad'}>
+                    Watcher grade {activeWatch.grade} ({gradeWord(activeWatch)}) · {facts.topology === 'polygon-fit' ? 'polygon-fit layout' : facts.topology === 'ridge-spine' ? 'ridge-spine corridor' : facts.topology === 'sketched-spaces' ? 'sketched spaces' : facts.topology === 'uploaded-plan' ? 'uploaded plan (DINO → Qwen)' : facts.topology === 'arranged' ? 'arranged during the repair' : 'slicing layout'} · {activeWatch.walkthroughs} walk-through{activeWatch.walkthroughs === 1 ? '' : 's'}.
                     {activeWatch.blockers?.length > 0 && ` Blockers: ${activeWatch.blockers.join('; ')}.`}
+                    {activeWatch.compromises?.length > 0 && ` Compromises: ${activeWatch.compromises.join('; ')}.`}
                   </p>
                 )}
+                {out?.repair && pick === (out.chosen || 1) - 1 && <RepairLog log={out.repair} plan={plan} />}
                 {out?.decodedFrom && (
                   <p className="pw-note ok">
                     <b>Encoder → Decoder:</b> Reconstructed from {out.decodedFrom.source} ({out.decodedFrom.encodedBriefText}).
@@ -763,9 +793,24 @@ export default function PitchWise() {
                   {creativeAdvice?.unverified?.length > 0 && (
                     <p className="pw-note bad">Unverified numbers in creative note: {creativeAdvice.unverified.join(', ')}</p>
                   )}
-                  <p className={activeCreative.mezzanine ? 'pw-note ok' : 'pw-hint'}>
-                    {activeCreative.mezzanine ? `Ridge mezzanine: ${activeCreative.mezzM2} m² at deck ${activeCreative.mezzanine.deckHeight} m (${activeCreative.mezzanine.freeAbove} m free above).` : 'Roof too low for a ridge mezzanine (needs ≥ 2.1 m deck + ≥ 1.0 m above).'}
-                  </p>
+                  {!activeCreative.neufert && (
+                    <p className={activeCreative.mezzanine ? 'pw-note ok' : 'pw-hint'}>
+                      {activeCreative.mezzanine ? `Ridge mezzanine: ${activeCreative.mezzM2} m² at deck ${activeCreative.mezzanine.deckHeight} m (${activeCreative.mezzanine.freeAbove} m free above), without counting a way up.` : 'Roof too low for a ridge mezzanine (needs ≥ 2.1 m deck + ≥ 1.0 m above).'}
+                    </p>
+                  )}
+                  {activeCreative.neufert && (
+                    <div className="pw-neufert">
+                      <p className="pw-note ok">Checked with Neufert: <b>{activeCreative.neufert.storageM3} m³</b> of eaves storage that a person can reach, clear of the beds, desks and fixtures in the plan.</p>
+                      <ul className="pw-warn">
+                        {activeCreative.neufert.storage.map((u) => (
+                          <li key={`${u.side}${u.y0}`}><b>{u.roomLabel} · {u.use}</b>, {u.side} eaves: {(u.y1 - u.y0).toFixed(2)} m long, {u.depth.toFixed(2)} m deep, {u.height.toFixed(2)} m high, {u.m3.toFixed(1)} m³{u.replaces?.length ? `, in place of the ${u.replaces.join(' and ')} drawn there` : ''} ({pagesOf(u.cites)}).</li>
+                        ))}
+                        {activeCreative.neufert.mezzanine ? (
+                          <li><b>Mezzanine for {{ sleep: 'sleeping', work: 'working', storage: 'storage' }[activeCreative.neufert.mezzanine.use]}</b>: {activeCreative.neufert.mezzM2} m², deck at {activeCreative.neufert.mezzanine.deckHeight.toFixed(2)} m, {activeCreative.neufert.mezzanine.ridgeFree.toFixed(2)} m free under the ridge. Way up: {activeCreative.neufert.mezzanine.wayLabel}, {activeCreative.neufert.mezzanine.wayWide.toFixed(2)} × {activeCreative.neufert.mezzanine.wayRun.toFixed(2)} m, {activeCreative.neufert.mezzanine.roomLabel}. Guard rail {activeCreative.neufert.mezzanine.guard?.height.toFixed(2)} m ({pagesOf(activeCreative.neufert.mezzanine.cites)}).</li>
+                        ) : <li><b>Mezzanine</b>: no deck with a way up fits this roof and this plan.</li>}
+                      </ul>
+                    </div>
+                  )}
                   {activeCreative.solutions?.length > 0 && (
                     <ul className="pw-warn">
                       {activeCreative.solutions.slice(0, 6).map((sol) => (
@@ -788,7 +833,7 @@ export default function PitchWise() {
               )}
             </div>
           )}
-          <p className="pw-limit">Concept layout, not a permit drawing. Thresholds are planning rules of thumb. The 3D views are simple massing: walls cut, windows shown on the plan only.</p>
+          <p className="pw-limit">Concept layout, not a permit drawing. Thresholds are planning rules of thumb. The 3D views are simple massing: walls cut, windows shown on the plan only.{plan?.newWindows ? ' Orange windows are new: the plan needs them.' : ''}</p>
         </section>
       </main>
     </div>

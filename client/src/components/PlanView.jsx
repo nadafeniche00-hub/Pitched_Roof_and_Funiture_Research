@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { defOf } from '@shared/params.js';
 import { FRONT, bodySize, doorRect, dormerRect, getGrid, itemRects, stairRect, windowRect } from '@shared/engine.js';
+import { planRoom } from '@shared/plans.js';
 import { itemsActions } from '../store/itemsSlice.js';
 import { uiActions } from '../store/uiSlice.js';
 import { wallsOf } from '../lib/walls.js';
@@ -96,7 +97,7 @@ export default function PlanView() {
         {showHeat && <image href={heat} x="0" y="0" width={W} height={D} preserveAspectRatio="none" style={{ imageRendering: 'pixelated' }} />}
 
         {room.dormers.map((d, i) => { const r = dormerRect(room, d); return <rect key={i} x={r[0]} y={r[1]} width={r[2] - r[0]} height={r[3] - r[1]} fill="none" stroke="var(--ink)" strokeWidth="0.03" strokeDasharray="0.12 0.08" />; })}
-        {room.windows.map((w, i) => { const r = windowRect(room, w); return <rect key={i} x={r[0]} y={r[1]} width={r[2] - r[0]} height={r[3] - r[1]} fill="#6aa9e0" opacity="0.55" />; })}
+        {planRoom(room, layoutPlan).windows.map((w, i) => { const r = windowRect(room, w); return <rect key={i} x={r[0]} y={r[1]} width={r[2] - r[0]} height={r[3] - r[1]} fill={w.new ? '#d9822b' : '#6aa9e0'} opacity="0.55" />; })}
         {room.doors.map((w, i) => { const r = doorRect(room, w); return <rect key={i} x={r[0]} y={r[1]} width={r[2] - r[0]} height={r[3] - r[1]} fill="none" stroke="var(--ink)" strokeWidth="0.03" strokeDasharray="0.05" />; })}
         {sr && (
           <g>

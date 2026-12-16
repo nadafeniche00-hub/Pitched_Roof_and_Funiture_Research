@@ -24,7 +24,15 @@ services:
       - AIRFLOW__WEBSERVER__EXPOSE_CONFIG=false
       - AIRFLOW__WEBSERVER__WORKERS=2
       - PITCHWISE_HOME=/workspace/pitchWise
+      # for the DAG pitchwise_self_repair. The three LLM values are typed into the "Environment variables" form of the stack in Portainer by the person who owns the key, never into this file.
+      - LLM_URL=${LLM_URL:-}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_MODEL=${LLM_MODEL:-}
+      - ENGINE_URL=http://engine:5004
+      - LOOK_URL=${LOOK_URL:-http://host.docker.internal:5003}
       - _PIP_ADDITIONAL_REQUIREMENTS=pyarrow
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8087:8080"
     volumes:
@@ -55,6 +63,20 @@ services:
         wait -n $$S $$T
         echo "scheduler or triggerer stopped: exiting so that docker restarts the container"
         exit 1
+
+  # the pitchWise engine: carries out and measures what Qwen proposes. Plain Node, no packages, no port to the outside, read-only files.
+  engine:
+    image: node:22-slim
+    container_name: nada-pitchwise-engine
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 2
+    user: node
+    environment:
+      - HOST=0.0.0.0
+    volumes:
+      - ws:/workspace:ro
+    command: ["node", "/workspace/pitchWise/engine/server/repairServer.mjs", "5004"]
 
 volumes:
   ws:

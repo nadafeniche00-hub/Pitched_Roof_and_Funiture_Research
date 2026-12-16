@@ -79,7 +79,7 @@ export function makeIteration({ id, name, room, text, boundary = null, spaces = 
     passed: f.passed,
     total: f.total,
     problems: f.problems?.length || 0,
-    mezzM2: res?.creative?.mezzM2 || 0,
+    mezzM2: (res?.creative?.neufert || res?.creative)?.mezzM2 || 0,
     snapshot: {
       room: sanitizeRoom(room),
       text: text || '',

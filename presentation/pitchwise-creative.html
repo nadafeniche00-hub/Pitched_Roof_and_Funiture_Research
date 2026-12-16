@@ -1,0 +1,475 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap"><title>pitchWise - space under the slope</title>
+<!-- pitchWise, creative space and AI training: built by presentation/build-creative.mjs, scenes in creative-scenes.js. -->
+<style>
+:root { --ink:#14161c; --b:#3f6fb5; --o:#dd8a4b; --m:#c4504b; --g:#dd8a4b; --v:#c4504b; --mute:#5d626b; --line:#e3e5ea; color-scheme: light; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #07090c; font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1200px; transform-origin: 0 0; background: #fff; overflow: hidden; color: var(--ink); }
+.slide { position: absolute; inset: 0 0 84px 0; padding: 64px 90px 0; background: #fff; opacity: 0; visibility: hidden; transition: opacity .4s; overflow: hidden; isolation: isolate; }
+.slide.on { opacity: 1; visibility: visible; }
+h1 { font-weight: 900; font-size: 124px; line-height: .95; letter-spacing: -.03em; text-transform: uppercase; }
+h2 { font-weight: 900; font-size: 66px; line-height: .98; letter-spacing: -.025em; text-transform: uppercase; max-width: 1700px; }
+h3 { font-weight: 900; font-size: 40px; line-height: 1.04; text-transform: uppercase; letter-spacing: -.01em; }
+.tag { font-weight: 800; font-size: 26px; letter-spacing: .22em; text-transform: uppercase; color: var(--mute); margin-bottom: 14px; }
+.big { font-size: 44px; font-weight: 800; line-height: 1.12; }
+.t { font-size: 32px; font-weight: 800; line-height: 1.15; }
+.small { font-size: 26px; font-weight: 700; color: var(--mute); line-height: 1.22; }
+.cite { font-size: 23px; font-weight: 700; color: var(--mute); margin-top: 8px; line-height: 1.2; }
+.abs { position: absolute; }
+.kb { color: var(--b); } .ko { color: var(--o); } .km { color: var(--m); } .kg { color: var(--g); } .kv { color: var(--v); }
+.card { background: #fff; border: 5px solid var(--ink); box-shadow: 12px 12px 0 var(--c, var(--ink)); padding: 26px 28px; }
+.grid { display: grid; gap: 34px; } .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); } .g5 { grid-template-columns: repeat(5, 1fr); }
+.pc { width: 150px; height: 150px; border-radius: 50%; background: var(--c, var(--b)); color: #fff; display: grid; place-items: center; border: 5px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); flex: none; }
+.pc.s { width: 112px; height: 112px; box-shadow: 6px 6px 0 var(--ink); } .pc.l { width: 200px; height: 200px; box-shadow: 10px 10px 0 var(--ink); }
+.tile { text-align: center; } .tile .pc { margin: 0 auto 18px; }
+.rq { display: inline-block; padding: 4px 20px; font-weight: 900; font-size: 26px; letter-spacing: .08em; text-transform: uppercase; border: 4px solid var(--ink); color: #fff; background: var(--c); }
+.chip { display: inline-block; padding: 6px 20px; border: 4px solid var(--c, var(--ink)); border-radius: 999px; font-weight: 800; font-size: 26px; color: var(--c, var(--ink)); background: #fff; margin: 0 10px 12px 0; }
+.chip.f { background: var(--c); color: #fff; }
+#p11 .chip { font-size: 21px; padding: 2px 12px; margin: 0 6px 6px 0; border-width: 3px; } #p11 .card { padding: 14px 18px; }
+/* before, during, after timeline (slide 4): the line fills phase by phase while a dot travels it and each stage pops as the dot passes */
+#p6 .tile.pop { animation-delay: calc(var(--k) * .9s + .45s) !important; }
+.on .seg { animation: grow linear forwards; } .on .s1 { animation-duration: 2.7s; animation-delay: .5s; } .on .s2 { animation-duration: 2.7s; animation-delay: 3.2s; } .on .s3 { animation-duration: 1.8s; animation-delay: 5.9s; }
+#tdot { position: absolute; left: 0; top: -10px; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; background: #fff; border: 6px solid var(--ink); opacity: 0; }
+.on #tdot { animation: travel 7.2s linear .5s forwards, dotcol 7.2s linear .5s forwards; }
+@keyframes grow { to { transform: scaleX(1); } }
+@keyframes travel { 0% { left: 0; opacity: 1; } 100% { left: 100%; opacity: 1; } }
+@keyframes dotcol { 0%, 37% { box-shadow: 0 0 0 0 rgba(63,111,181,.5), 0 0 22px 6px rgba(63,111,181,.55); } 38%, 74% { box-shadow: 0 0 22px 6px rgba(221,138,75,.6); } 75%, 100% { box-shadow: 0 0 22px 6px rgba(196,80,75,.6); } }
+#plit .pc.s { width: 100px; height: 100px; } #plit .pc svg { width: 54px; height: 54px; } #plit .t { font-size: 26px !important; line-height: 1.12; } #plit .cite { font-size: 21px; margin-top: 4px; } #plit .card.row { padding: 14px 18px !important; gap: 16px !important; }
+.pop { opacity: 0; }
+.on .pop { animation: pop .65s cubic-bezier(.2, .9, .25, 1.2) forwards; animation-delay: calc(var(--i, 0) * .13s + .1s); }
+.draw { stroke-dasharray: 1800; stroke-dashoffset: 1800; } .on .draw { animation: draw 1.6s ease forwards; animation-delay: .6s; }
+@keyframes pop { from { opacity: 0; transform: translateY(34px) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.arrow { flex: none; width: 90px; height: 40px; }
+.row { display: flex; align-items: center; justify-content: space-between; }
+.lit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; position: absolute; left: 90px; top: 290px; width: 1740px; }
+.lit .card { display: flex; flex-direction: column; gap: 16px; min-height: 330px; }
+.lit .card .top { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+.lit .pc.s { width: 140px; height: 140px; } .lit .pc svg { width: 82px; height: 82px; }
+#p6 .pc.s { width: 150px; height: 150px; } #p6 .pc svg { width: 84px; height: 84px; }
+#p6 .tile .small { font-size: 28px; }
+.open { background: var(--c); color: #fff; border-color: var(--ink); }
+.open .cite { color: #fff; }
+/* laser pointer: the cursor is a red dot with a glow; L switches it on and off */
+html.laser, html.laser * { cursor: none !important; }
+#laser { position: fixed; left: 0; top: 0; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; pointer-events: none; z-index: 99999; opacity: 0; transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--s, 1)); transition: opacity .2s, transform .06s linear; background: radial-gradient(circle, #fff 0 12%, #ff2a1a 24%, rgba(255,42,26,.6) 52%, rgba(255,42,26,0) 72%); box-shadow: 0 0 22px 8px rgba(255,42,26,.45); }
+#laser.show { opacity: 1; }
+html:not(.laser) #laser { display: none; }
+/* 10 minute timer in the bottom strip: starts with the first slide change, T pauses and resumes, R resets */
+#timer { position: absolute; right: 36px; bottom: 0; height: 84px; z-index: 6; display: flex; align-items: center; gap: 14px; color: #fff; font-weight: 900; font-size: 40px; letter-spacing: .04em; font-variant-numeric: tabular-nums; cursor: pointer; }
+#timer small { font-size: 20px; font-weight: 800; letter-spacing: .14em; color: #aab1bb; }
+#timer.warn { color: #f0a468; } #timer.late { color: #e0706a; } #timer.over { color: #e0706a; animation: blink 1s steps(1) infinite; }
+#tbar { position: absolute; left: 0; bottom: 78px; height: 6px; width: 0; background: var(--b); z-index: 6; transition: width .5s linear, background .5s; }
+@keyframes blink { 50% { opacity: .35; } }
+#dots { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; display: flex; justify-content: center; align-items: center; gap: 14px; background: var(--ink); z-index: 5; }
+#dots button { all: unset; cursor: pointer; width: 18px; height: 18px; border-radius: 50%; background: #4a505b; transition: .3s; }
+#dots button.on { background: var(--m); transform: scale(1.5); }
+#count { position: absolute; right: 36px; top: 26px; z-index: 6; font-weight: 800; font-size: 22px; letter-spacing: .1em; color: var(--mute); }
+#foot { position: absolute; left: 90px; bottom: 100px; z-index: 6; font-weight: 700; font-size: 21px; color: var(--mute); letter-spacing: .04em; }
+
+.cv { position: absolute; display: block; }
+[data-at] { opacity: 0; } [data-at].in { animation: pop .6s cubic-bezier(.2, .9, .25, 1.2) forwards; }
+.num { font-weight: 900; font-size: 104px; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .num small { font-size: 44px; letter-spacing: 0; }
+.ok { display: flex; align-items: center; gap: 18px; font-size: 28px; font-weight: 800; margin-top: 16px; } .ok b { color: var(--mute); font-weight: 700; font-size: 22px; margin-left: auto; }
+.ok i { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--b); border: 4px solid var(--ink); position: relative; } .ok i::after { content: ''; position: absolute; left: 10px; top: 4px; width: 8px; height: 15px; border: solid #fff; border-width: 0 4px 4px 0; transform: rotate(45deg); }
+.src { position: absolute; left: 90px; top: 1022px; width: 1740px; font-size: 21px; font-weight: 700; color: var(--mute); line-height: 1.3; }
+</style>
+
+<div id="stage">
+<div id="count"></div>
+<div id="foot">Feniche · pitchWise · 16 Dec 2026</div>
+
+
+<section class="slide" id="s1">
+  <div class="tag pop" style="--i:0">pitchWise · Detmold School of Design</div>
+  <h1 class="pop" style="--i:1; margin-top:24px; width:800px">Space <span class="km">under</span> the <span class="kb">slope</span></h1>
+  <p class="big pop" style="--i:3; margin-top:44px; width:640px">Storage in the eaves, a mezzanine under the ridge, and an AI that learns to plan them</p>
+  <div class="abs pop" style="--i:5; left:90px; top:850px"><p class="t">Nada Feniche</p><p class="small" style="margin-top:6px">Detmold School of Design, TH OWL</p></div>
+  <canvas class="cv" data-w="1120" data-h="800" style="left:760px; top:190px"></canvas>
+</section>
+
+<section class="slide" id="s2">
+  <div class="tag pop" style="--i:0">Creative solutions</div>
+  <h2 class="pop" style="--i:1">The low zone <span class="kb">stores</span>, the ridge <span class="ko">sleeps</span></h2>
+  <canvas class="cv" data-w="1120" data-h="850" style="left:60px; top:170px"></canvas>
+  <div class="abs" style="left:1210px; top:210px; width:620px">
+    <div class="card" data-at="4" style="--c:var(--b)"><div class="num kb"><span id="m3">0</span> <small>m³</small></div><p class="t">storage in the low zone</p></div>
+    <div class="card" data-at="8.8" style="--c:var(--o); margin-top:34px"><div class="num ko">+<span id="mz">0</span> <small>m²</small></div><p class="t">to sleep, under the ridge</p></div>
+    <div style="margin-top:34px">
+      <div class="ok" data-at="13"><i></i>Can I reach it?<b>p. 28</b></div>
+      <div class="ok" data-at="13.4"><i></i>Can I sit up in bed?<b>p. 28</b></div>
+      <div class="ok" data-at="13.8"><i></i>Can I climb up?<b>p. 121</b></div>
+      <div class="ok" data-at="14.2"><i></i>Is there a guard rail?<b>p. 122</b></div>
+    </div>
+  </div>
+  <p class="src pop" style="--i:6">Checked with Neufert, Architects' Data, 4th ed. (2012). Structure, fire safety and the building permit are not checked.</p>
+</section>
+
+<section class="slide" id="s3">
+  <div class="tag pop" style="--i:0">AI training 1 · the eyes</div>
+  <h2 class="pop" style="--i:1">DINO learns to <span class="kb">read a plan</span></h2>
+  <canvas class="cv" data-w="1740" data-h="840" style="left:90px; top:176px"></canvas>
+  <div class="abs row" style="left:890px; top:856px; width:940px; gap:30px; justify-content:flex-start">
+    <div class="card" data-at="1.6" style="--c:var(--b); padding:16px 26px; flex:1"><div class="num kb" style="font-size:72px"><span id="found">0</span><small>%</small></div><p class="small">found in 120 new plans</p></div>
+    <div class="card" data-at="9.5" style="--c:var(--o); padding:16px 26px; flex:1"><div class="num ko" style="font-size:72px" id="seen"></div><p class="small">found in this plan</p></div>
+  </div>
+  <p class="src pop" style="--i:6; top:1034px">Trained and tested on drawings made by our own engine, not yet on scans or sketches. Grounding DINO: Liu et al. 2023, arXiv 2303.05499.</p>
+</section>
+
+<section class="slide" id="s4">
+  <div class="tag pop" style="--i:0">AI training 2 · the designer</div>
+  <h2 class="pop" style="--i:1">The engine is the <span class="ko">teacher</span></h2>
+  <canvas class="cv" data-w="1740" data-h="800" style="left:90px; top:190px"></canvas>
+  <p class="src pop" style="--i:6; top:1002px">Small model: 5 million parameters, tested on 9,495 roofs it had never seen. Qwen: 60 of these roofs, not trained by us yet.<br>Rewarding by measuring: after Lara et al. 2026, arXiv 2605.14117.</p>
+</section>
+
+<section class="slide" id="s5">
+  <div class="tag pop" style="--i:0">All together</div>
+  <h2 class="pop" style="--i:1">The plan <span class="km">repairs</span> <span class="kb">itself</span></h2>
+  <canvas class="cv" data-w="1740" data-h="760" style="left:90px; top:200px"></canvas>
+  <div class="abs" data-at="1.4" style="left:90px; top:800px; width:400px"><div class="num kb"><span id="score">0</span> <small>/ 100</small></div><p class="small" id="who" style="margin-top:8px">first plan</p></div>
+  <div class="abs row" style="left:1110px; top:745px; width:720px; gap:30px; align-items:stretch">
+    <div class="card" data-at="5" style="--c:var(--b); padding:20px 24px; flex:1"><div class="num kb" style="font-size:84px">7<small> of 16</small></div><p class="small" style="margin-top:10px; font-size:24px">plans got better,<br>no grade got worse</p></div>
+    <div class="card" data-at="6" style="--c:var(--o); padding:20px 24px; flex:1"><div class="num ko" style="font-size:84px"><small>33 to </small>26</div><p class="small" style="margin-top:10px; font-size:24px">problems, 9 of them<br>no layout can solve</p></div>
+  </div>
+  <p class="src pop" style="--i:6; top:1030px">16 requests on 4 roofs, run once on a laptop. Without Qwen: 29 problems left. Next: Airflow on the lab server, training Qwen.</p>
+</section>
+
+<div id="tbar"></div>
+<div id="dots"></div>
+<div id="timer" title="T: pause or resume · R: reset"><small>5 MIN</small><span id="tt">5:00</span></div>
+</div>
+
+<script>
+const ICON = {
+  camera: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="14" r="3.5"/>',
+  drone: '<circle cx="4.5" cy="5.5" r="2.5"/><circle cx="19.5" cy="5.5" r="2.5"/><circle cx="4.5" cy="18.5" r="2.5"/><circle cx="19.5" cy="18.5" r="2.5"/><path d="M6.3 7.3L9.5 10.5M17.7 7.3L14.5 10.5M6.3 16.7L9.5 13.5M17.7 16.7L14.5 13.5"/><rect x="9" y="10" width="6" height="4" rx="1"/>',
+  points: '<g fill="currentColor" stroke="none"><circle cx="5" cy="6" r="1.4"/><circle cx="11" cy="4" r="1.4"/><circle cx="17" cy="7" r="1.4"/><circle cx="20" cy="12" r="1.4"/><circle cx="8" cy="11" r="1.4"/><circle cx="14" cy="12" r="1.4"/><circle cx="4" cy="16" r="1.4"/><circle cx="10" cy="17" r="1.4"/><circle cx="16" cy="17" r="1.4"/><circle cx="8" cy="21" r="1.4"/><circle cx="14" cy="21" r="1.4"/><circle cx="20" cy="19" r="1.4"/></g>',
+  splat: '<ellipse cx="9" cy="10" rx="6" ry="4" transform="rotate(-25 9 10)"/><ellipse cx="15" cy="9" rx="5" ry="3" transform="rotate(30 15 9)"/><ellipse cx="12" cy="16" rx="7" ry="3.5"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>',
+  brain: '<path d="M12 4v16M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3z"/><path d="M6 12h3M15 12h3"/>',
+  ruler: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M8 12l2 2M11 9l2 2M14 6l2 2"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2" fill="currentColor"/>',
+  cube: '<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/>',
+  building: '<path d="M5 21V4h9v17M14 9h5v12M3 21h18"/><path d="M8 8h3M8 12h3M8 16h3M17 13h.01M17 17h.01"/>',
+  compare: '<rect x="3" y="4" width="12" height="12"/><rect x="9" y="8" width="12" height="12" fill="none"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',
+  write: '<path d="M6 3h9l4 4v14H6zM15 3v4h4"/><path d="M12 18v-7M9 14l3-3 3 3"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  calendar: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',
+  gantt: '<path d="M3 5h8M7 10h10M12 15h9M5 20h8"/>',
+  person: '<circle cx="12" cy="7" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>',
+  people: '<circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 0 1 4 5v1"/>',
+  facade: '<path d="M4 5l16 2M4 10l16 2M4 15l16 2M4 20l16 2" transform="translate(0 -2)"/>',
+  vr: '<path d="M2 8h20v9h-6l-2-3h-4l-2 3H2z"/>',
+  search: '<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>',
+  database: '<path d="M4 6c0-3 16-3 16 0v12c0 3-16 3-16 0z"/><path d="M4 6c0 3 16 3 16 0M4 12c0 3 16 3 16 0"/>',
+  funnel: '<path d="M3 4h18l-7 9v7l-4-2v-5z"/>',
+  doc: '<path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/>',
+  book: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/>',
+  flag: '<path d="M5 21V4M5 4h13l-3 4 3 4H5"/>',
+  question: '<path d="M9 9a3 3 0 1 1 4.5 2.6C12.5 12.2 12 13 12 14.5M12 18h.01"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 0 0-4-10z"/>',
+  linkbroken: '<path d="M10 14a4 4 0 0 1 0-6l2-2a4 4 0 0 1 5 0M14 10a4 4 0 0 1 0 6l-2 2a4 4 0 0 1-5 0M4 4l3 3M20 20l-3-3"/>',
+  check: '<path d="M4 12l5 5L20 6"/>', cross: '<path d="M5 5l14 14M19 5L5 19"/>',
+  pencil: '<path d="M4 20l1-5 11-11 4 4L9 19zM14 6l4 4"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  table: '<path d="M3 4h18v16H3zM3 10h18M3 15h18M9 4v16"/>',
+  network: '<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M12 7v5M12 12L6 17.5M12 12l6 5.5"/>',
+  map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  trending: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
+  stage: '<path d="M3 5h18v10H3zM12 15v5M7 20h10"/>',
+};
+const ico = (n, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[n] || ''}</svg>`;
+document.querySelectorAll('[data-ico]').forEach((e) => { const s = document.createElement('span'); s.style.cssText = 'display:inline-flex;' + (e.getAttribute('style') || ''); s.innerHTML = ico(e.dataset.ico, +e.dataset.size || 48); e.replaceWith(s); });
+const $ = (s, r = document) => r.querySelector(s);
+const stage = $('#stage');
+function fit() { const k = Math.min(innerWidth / 1920, innerHeight / 1200); stage.style.transform = `scale(${k}) translate(-50%, -50%)`; }
+addEventListener('resize', fit); fit();
+const slides = [...stage.querySelectorAll('.slide')], dots = $('#dots');
+slides.forEach((s, i) => { const b = document.createElement('button'); b.title = 'Slide ' + (i + 1); b.onclick = (e) => { e.stopPropagation(); go(i); }; dots.appendChild(b); });
+let cur = -1;
+var go = function go(n) {
+  n = Math.max(0, Math.min(slides.length - 1, n)); if (n === cur) return;
+  slides.forEach((s, i) => s.classList.toggle('on', i === n)); cur = n;
+  [...dots.children].forEach((b, i) => b.classList.toggle('on', i === n));
+  $('#count').textContent = `${n + 1} / ${slides.length}`;
+  history.replaceState(null, '', '#' + (n + 1));
+}
+document.addEventListener('keydown', (e) => { if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(cur + 1); } if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(cur - 1); } if (e.key === 'Home') go(0); if (e.key === 'End') go(slides.length - 1); });
+stage.addEventListener('click', (e) => { const r = stage.getBoundingClientRect(); go(cur + (e.clientX - r.left < r.width * 0.2 ? -1 : 1)); });
+let tx = 0; addEventListener('touchstart', (e) => (tx = e.touches[0].clientX)); addEventListener('touchend', (e) => { const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) go(cur + (d < 0 ? 1 : -1)); });
+go(Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1));
+
+/* laser pointer (not on touch screens); L switches it on and off, the dot grows while a button is held */
+{
+  const root = document.documentElement, dot = document.createElement('div');
+  dot.id = 'laser'; document.body.appendChild(dot);
+  if (matchMedia('(pointer: fine)').matches) root.classList.add('laser');
+  document.addEventListener('mousemove', (e) => { dot.style.setProperty('--x', e.clientX + 'px'); dot.style.setProperty('--y', e.clientY + 'px'); dot.classList.add('show'); });
+  root.addEventListener('mouseleave', () => dot.classList.remove('show'));
+  document.addEventListener('mousedown', () => dot.style.setProperty('--s', '1.7'));
+  document.addEventListener('mouseup', () => dot.style.setProperty('--s', '1'));
+  document.addEventListener('keydown', (e) => { if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) root.classList.toggle('laser'); });
+}
+/* F switches full screen on and off */
+document.addEventListener('keydown', (e) => { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); } });
+/* 10 minute timer: starts when you leave the title slide, T pauses and resumes, R resets */
+{
+  const TOTAL = 300, tt = $('#tt'), box = $('#timer'), bar = $('#tbar'); let left = TOTAL, run = false, last = 0;
+  const show = () => {
+    const a = Math.abs(left), m = Math.floor(a / 60), s = Math.floor(a % 60);
+    tt.textContent = (left < 0 ? '+' : '') + m + ':' + String(s).padStart(2, '0');
+    box.className = left < 0 ? 'over' : left <= 15 ? 'late' : left <= 60 ? 'warn' : '';
+    bar.style.width = Math.min(100, 100 * (TOTAL - left) / TOTAL) + '%'; bar.style.background = left < 0 ? '#c4504b' : left <= 60 ? '#dd8a4b' : '#3f6fb5';
+  };
+  setInterval(() => { if (run) { const n = Date.now(); left -= (n - last) / 1000; last = n; show(); } }, 250);
+  const toggle = (on) => { run = on ?? !run; last = Date.now(); box.style.opacity = run ? 1 : .6; };
+  document.addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 't' || e.key === 'T') toggle(); if (e.key === 'r' || e.key === 'R') { left = TOTAL; show(); toggle(false); } });
+  box.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
+  const g = go; go = function (n) { const was = cur; g(n); if (!run && left === TOTAL && was === 0 && cur > 0) toggle(true); };
+  show(); toggle(false);
+}
+const D = {"ask":"Two bedrooms, a study and a bathroom next to the main bedroom.","qwen":"qwen3.8-27b","eyes":false,"stopped":"nothing left to repair","unavoidable":["1 room needs a new window"],"frames":[{"note":"first plan","grade":"B","score":88,"problems":["1 room needs a new window","Bedroom (bed2) 6.5 m² instead of 14 m²"],"rooms":[{"id":"hall","type":"hall","rect":[2.3,0,4.739999999999999,2.99],"m2":6},{"id":"bed1","type":"bedroom","rect":[0,2.99,3.2,10],"m2":16.8},{"id":"bed2","type":"bedroom","rect":[4.739999999999999,0,8,2.99],"m2":6.5},{"id":"stu","type":"study","rect":[3.2,2.99,8,10],"m2":26.7},{"id":"bath","type":"bath","rect":[0,0,2.3,2.99],"m2":4}]},{"note":"swap_rooms","grade":"B","score":89,"problems":["1 room needs a new window","Study (stu) 6.5 m² instead of 10 m²"],"rooms":[{"id":"hall","type":"hall","rect":[2.3,0,4.739999999999999,2.99],"m2":6},{"id":"bed1","type":"bedroom","rect":[0,2.99,3.2,10],"m2":16.8},{"id":"bed2","type":"bedroom","rect":[3.2,2.99,8,10],"m2":26.7},{"id":"stu","type":"study","rect":[4.739999999999999,0,8,2.99],"m2":6.5},{"id":"bath","type":"bath","rect":[0,0,2.3,2.99],"m2":4}],"by":"rules","moves":[{"do":"swap_rooms","a":"bed2","b":"stu"}]},{"note":"resize_room","grade":"B","score":91,"problems":["1 room needs a new window"],"rooms":[{"id":"hall","type":"hall","rect":[2.06,0,4.739999999999999,3.44],"m2":7.7},{"id":"bed1","type":"bedroom","rect":[0,3.44,3.2,10],"m2":15.7},{"id":"bed2","type":"bedroom","rect":[3.2,3.44,8,10],"m2":24.9},{"id":"stu","type":"study","rect":[4.739999999999999,0,8,3.44],"m2":7.6},{"id":"bath","type":"bath","rect":[0,0,2.06,3.44],"m2":4}],"by":"model","moves":[{"do":"resize_room","room":"stu","area":10}]}],"roof":{"width":8,"depth":10,"knee":1,"pitch":45,"top":5.5,"dormers":[{"side":"left","center":5,"width":2,"depth":1.4,"height":2.4,"source":{"width":"Room default","depth":"Room default","height":"Room default"},"rect":[0,4,1.4,6]}],"stair":[3.55,0.3,4.45,2.6999999999999997],"windows":[{"wall":"N","pos":4,"width":1.2},{"wall":"S","pos":4,"width":1.2}]},"scene":{"w":8,"d":10,"rooms":[{"id":"hall","type":"hall","rect":[2.06,0,4.74,3.44],"light":false},{"id":"bed1","type":"bedroom","rect":[0,3.44,3.2,10],"light":true},{"id":"bed2","type":"bedroom","rect":[3.2,3.44,8,10],"light":true},{"id":"stu","type":"study","rect":[4.74,0,8,3.44],"light":true},{"id":"bath","type":"bath","rect":[0,0,2.06,3.44],"light":false}],"windows":[{"wall":"N","pos":4,"width":1.2},{"wall":"S","pos":4,"width":1.2},{"wall":"N","pos":5.45,"width":1},{"wall":"W","pos":5,"width":1.4}],"roofWindows":[],"stair":[3.55,0.3,4.45,2.7],"doors":[{"mid":[2.63,3.44],"vertical":false,"width":0.9,"swing":[2.18,3.44,3.08,4.34]},{"mid":[3.958,3.44],"vertical":false,"width":0.9,"swing":[3.508,3.44,4.408,4.34]},{"mid":[4.74,2.682],"vertical":true,"width":0.9,"swing":[4.74,2.232,5.64,3.132]},{"mid":[2.06,2.682],"vertical":true,"width":0.9,"swing":[1.16,2.232,2.06,3.132]}],"items":[{"type":"bed_double","rot":0,"room":"bed1","rect":[0.5,3.5,2.1,5.5]},{"type":"wardrobe","rot":1,"room":"bed1","rect":[2.5,8.4,3.1,9.6]},{"type":"bed_double","rot":0,"room":"bed2","rect":[5.6,3.5,7.2,5.5]},{"type":"wardrobe","rot":3,"room":"bed2","rect":[3.3,4.4,3.9,5.6]},{"type":"desk","rot":1,"room":"stu","rect":[6.9,0.4,7.6,1.8]},{"type":"shelf","rot":3,"room":"stu","rect":[4.8,0.7,5.1,1.5]},{"type":"toilet","rot":3,"room":"bath","rect":[0.4,0.9,1.1,1.3]},{"type":"basin","rot":0,"room":"bath","rect":[1.4,0.4,2,0.85]}],"storage":[[7.035,5.5,7.635,9.6],[0.365,6,0.965,9.6],[7.035,1.8,7.635,3.35],[0.365,1.3,0.965,2.2]]},"storage":[{"use":"shelves","side":"right","y0":5.5,"y1":9.6,"depth":0.6,"height":1.95,"m3":4.1,"m2":2.46,"posture":"stand","ok":true,"replaces":["chest"],"room":"bed2","roomLabel":"Bedroom","cites":["Neufert p. 28 f. 16","Neufert p. 159 f. 1","Neufert p. 28 f. 19"]},{"use":"shelves","side":"left","y0":6,"y1":9.6,"depth":0.6,"height":1.95,"m3":3.66,"m2":2.16,"posture":"stand","ok":true,"replaces":["chest"],"room":"bed1","roomLabel":"Bedroom","cites":["Neufert p. 28 f. 16","Neufert p. 159 f. 1","Neufert p. 28 f. 19"]},{"use":"shelves","side":"right","y0":1.8,"y1":3.35,"depth":0.6,"height":1.95,"m3":1.55,"m2":0.93,"posture":"stand","ok":true,"replaces":[],"room":"stu","roomLabel":"Study","cites":["Neufert p. 28 f. 16","Neufert p. 159 f. 1","Neufert p. 28 f. 19"]},{"use":"shelves","side":"left","y0":1.3,"y1":2.2,"depth":0.6,"height":1.95,"m3":0.9,"m2":0.54,"posture":"stand","ok":true,"replaces":[],"room":"bath","roomLabel":"Bathroom","cites":["Neufert p. 28 f. 16","Neufert p. 159 f. 1","Neufert p. 28 f. 19"]}],"storageM3":10.2,"mezzanine":{"use":"sleep","x0":3,"x1":5,"y0":2.7,"y1":6.7,"deckHeight":2.2,"access":{"type":"stair","x0":3.75,"x1":4.25,"y0":6.7,"y1":8.8},"m2":8,"edgeFree":1.8,"ridgeFree":2.8,"guard":{"height":0.9,"run_m":11.5,"cite":"Neufert p. 122"},"ok":true,"room":"bed2","roomLabel":"Bedroom","wayLabel":"additional stair 21/21","wayRun":2.1,"wayWide":0.5,"cites":["Neufert p. 28 f. 1","Neufert p. 121 f. 3","Neufert p. 122"]},"mezzM2":8}, T = {"scene":{"w":8,"d":10,"rooms":[{"id":"hall","type":"hall","rect":[2.06,0,4.74,3.44],"light":false},{"id":"bed1","type":"bedroom","rect":[0,3.44,3.2,10],"light":true},{"id":"bed2","type":"bedroom","rect":[3.2,3.44,8,10],"light":true},{"id":"stu","type":"study","rect":[4.74,0,8,3.44],"light":true},{"id":"bath","type":"bath","rect":[0,0,2.06,3.44],"light":false}],"windows":[{"wall":"N","pos":4,"width":1.2},{"wall":"S","pos":4,"width":1.2},{"wall":"N","pos":5.45,"width":1},{"wall":"W","pos":5,"width":1.4}],"roofWindows":[],"stair":[3.55,0.3,4.45,2.7],"doors":[{"mid":[2.63,3.44],"vertical":false,"width":0.9,"swing":[2.18,3.44,3.08,4.34]},{"mid":[3.958,3.44],"vertical":false,"width":0.9,"swing":[3.508,3.44,4.408,4.34]},{"mid":[4.74,2.682],"vertical":true,"width":0.9,"swing":[4.74,2.232,5.64,3.132]},{"mid":[2.06,2.682],"vertical":true,"width":0.9,"swing":[1.16,2.232,2.06,3.132]}],"items":[{"type":"bed_double","rot":0,"room":"bed1","rect":[0.5,3.5,2.1,5.5]},{"type":"wardrobe","rot":1,"room":"bed1","rect":[2.5,8.4,3.1,9.6]},{"type":"bed_double","rot":0,"room":"bed2","rect":[5.6,3.5,7.2,5.5]},{"type":"wardrobe","rot":3,"room":"bed2","rect":[3.3,4.4,3.9,5.6]},{"type":"desk","rot":1,"room":"stu","rect":[6.9,0.4,7.6,1.8]},{"type":"shelf","rot":3,"room":"stu","rect":[4.8,0.7,5.1,1.5]},{"type":"toilet","rot":3,"room":"bath","rect":[0.4,0.9,1.1,1.3]},{"type":"basin","rot":0,"room":"bath","rect":[1.4,0.4,2,0.85]}],"storage":[[7.035,5.5,7.635,9.6],[0.365,6,0.965,9.6],[7.035,1.8,7.635,3.35],[0.365,1.3,0.965,2.2]]},"objects":21,"before":[{"label":"door","score":0.42,"box":[5.58,3.53,7.2,5.51]},{"label":"door","score":0.37,"box":[0.46,3.48,2.16,5.51]}],"after":[{"label":"cabinet","score":0.94,"box":[4.83,0.71,5.09,1.51]},{"label":"door","score":0.94,"box":[2.16,3.48,3.11,4.36]},{"label":"toilet","score":0.92,"box":[0.4,0.91,1.1,1.31]},{"label":"window","score":0.92,"box":[3.43,0.03,4.61,0.35]},{"label":"door","score":0.91,"box":[3.52,3.46,4.44,4.34]},{"label":"desk","score":0.88,"box":[6.91,0.4,7.6,1.8]},{"label":"eaves storage","score":0.87,"box":[7.04,1.81,7.63,3.37]},{"label":"stairs","score":0.86,"box":[3.56,0.35,4.5,2.71]},{"label":"window","score":0.86,"box":[4.98,0.02,5.94,0.36]},{"label":"door","score":0.84,"box":[4.7,2.24,5.67,3.15]},{"label":"eaves storage","score":0.83,"box":[7.05,5.5,7.63,9.63]},{"label":"eaves storage","score":0.81,"box":[0.39,5.99,0.94,9.62]},{"label":"bed","score":0.81,"box":[5.61,3.55,7.19,5.5]},{"label":"eaves storage","score":0.81,"box":[0.39,1.32,0.95,2.2]},{"label":"door","score":0.8,"box":[1.17,2.24,2.01,3.13]},{"label":"cabinet","score":0.79,"box":[3.3,4.39,3.89,5.6]},{"label":"sink","score":0.76,"box":[1.4,0.41,1.99,0.84]},{"label":"cabinet","score":0.73,"box":[2.52,8.4,3.12,9.59]},{"label":"window","score":0.73,"box":[0.03,4.3,0.37,5.71]},{"label":"bed","score":0.67,"box":[0.45,3.51,2.12,5.52]}],"curve":[[0,0],[400,0.9241],[800,0.9769],[1200,0.967],[1600,0.9769],[2000,0.9879]],"report":{"drawings":1600,"steps":2000,"seconds":721},"test":{"plans":120,"objects":2778,"found_right":2735,"recall":0.9845,"boxes":2753,"wrong":18,"precision":0.9935},"test_before":{"plans":120,"objects":2778,"found_right":0,"recall":0,"boxes":219,"wrong":219,"precision":0},"eyes":{"plans":120,"plans_with_alarm":21,"alarms":22,"alarms_true":19,"alarms_false":3,"alarms_not_decided":0,"ms_per_plan":170,"faults":{"window missing":{"put_in":119,"seen":112},"bed missing":{"put_in":113,"seen":113},"storage on the bed":{"put_in":113,"seen":5}}}}, Q = {"room":{"width":8,"knee":1,"pitch":45,"top":5.5,"depth":10},"wish":{"storage_m3":10,"hang_m":0,"bed":false,"desk":false,"loft":{"use":"sleep","area":8}},"proposals":[{"mistake":"no way up","proposal":{"storage":[{"use":"shelves","side":"right","y0":0.4,"y1":9.6,"depth":0.6,"height":1.95},{"use":"shelves","side":"left","y0":0.4,"y1":1.2,"depth":0.6,"height":1.95}],"mezzanine":{"use":"sleep","x0":3,"x1":5,"y0":5.6,"y1":9.6,"deckHeight":2.2}},"reward":0.7838,"errors":[]},{"mistake":"too tall for the slope","proposal":{"storage":[{"use":"shelves","side":"right","y0":0.4,"y1":9.6,"depth":0.6,"height":1.95},{"use":"shelves","side":"left","y0":0.4,"y1":1.2,"depth":0.6,"height":2}],"mezzanine":{"use":"sleep","x0":3,"x1":5,"y0":5.6,"y1":9.6,"deckHeight":2.2,"access":{"type":"stair","x0":3.75,"x1":4.25,"y0":3.5,"y1":5.6}}},"reward":0,"errors":["storage 2: the roof is only 1.96 m high at its front edge, the unit is 2 m"]},{"mistake":null,"proposal":{"storage":[{"use":"shelves","side":"right","y0":0.4,"y1":9.6,"depth":0.6,"height":1.95},{"use":"shelves","side":"left","y0":0.4,"y1":1.2,"depth":0.6,"height":1.95}],"mezzanine":{"use":"sleep","x0":3,"x1":5,"y0":5.6,"y1":9.6,"deckHeight":2.2,"access":{"type":"stair","x0":3.75,"x1":4.25,"y0":3.5,"y1":5.6}}},"reward":0.9998,"errors":[]},{"mistake":"deck too low to walk under","proposal":{"storage":[{"use":"shelves","side":"right","y0":0.4,"y1":9.6,"depth":0.6,"height":1.95},{"use":"shelves","side":"left","y0":0.4,"y1":1.2,"depth":0.6,"height":1.95}],"mezzanine":{"use":"sleep","x0":3,"x1":5,"y0":5.6,"y1":9.6,"deckHeight":1.9,"access":{"type":"stair","x0":3.75,"x1":4.25,"y0":3.5,"y1":5.6}}},"reward":0.7878,"errors":[]}]};
+/* The moving pictures of pitchwise-creative.html: one canvas per slide, drawn from the app's own data (D). Time starts when the slide opens; SC.at(t) freezes it for checking, A plays it again. */
+const C = { ink: '#14161c', b: '#3f6fb5', o: '#dd8a4b', m: '#c4504b', mute: '#5d626b', line: '#d5d9e0', lb: '#c9d8ee', lo: '#f4d9bf', lm: '#efc7c4', paper: '#ffffff' };
+const ROOM = { bedroom: '#c9d8ee', child: '#dfe8f5', study: '#b7c9e6', living: '#f4d9bf', kitchen: '#f8e6d3', bath: '#efc7c4', wc: '#f5dad8', storage: '#e6e8ec', hall: '#f0f1f4' };
+const NAME = { bedroom: 'bedroom', child: 'child', study: 'study', living: 'living', kitchen: 'kitchen', bath: 'bath', wc: 'wc', storage: 'store', hall: 'hall' };
+const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, u) => a + (b - a) * u;
+const P = (t, a, b) => { const u = cl((t - a) / (b - a)); return u * u * (3 - 2 * u); }; // smooth 0 to 1 between two moments
+const bounce = (u) => { u = cl(u); return 1 + 2.4 * Math.pow(u - 1, 3) + 1.4 * Math.pow(u - 1, 2); };
+const FONT = (px, w = 800) => `${w} ${px}px 'JetBrains Mono', Consolas, monospace`;
+function txt(x, s, px, py, size, color = C.ink, align = 'left', weight = 800) { x.font = FONT(size, weight); x.fillStyle = color; x.textAlign = align; x.textBaseline = 'middle'; x.fillText(s, px, py); }
+function poly(x, pts, fill, stroke = C.ink, w = 2.5) { x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = w; x.lineJoin = 'round'; x.stroke(); } }
+/** A line that draws itself: u from 0 to 1. */
+function trace(x, pts, u, color = C.ink, w = 6, dash = []) {
+  const len = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), all = len.reduce((a, b) => a + b, 0); let left = all * cl(u);
+  if (left <= 0) return; x.beginPath(); x.moveTo(...pts[0]);
+  for (let i = 0; i < len.length && left > 0; i++) { const k = Math.min(1, left / len[i]); x.lineTo(mix(pts[i][0], pts[i + 1][0], k), mix(pts[i][1], pts[i + 1][1], k)); left -= len[i]; }
+  x.strokeStyle = color; x.lineWidth = w; x.lineCap = 'round'; x.lineJoin = 'round'; x.setLineDash(dash); x.stroke(); x.setLineDash([]);
+}
+function tag(x, s, px, py, color, size = 24, u = 1) {
+  if (u <= 0) return; x.save(); x.globalAlpha = cl(u * 1.5); x.translate(px, py); x.scale(bounce(u), bounce(u)); x.font = FONT(size); const w = x.measureText(s).width + size * 1.1, h = size * 1.7;
+  x.fillStyle = color; x.strokeStyle = C.ink; x.lineWidth = 3.5; x.beginPath(); x.rect(-w / 2, -h / 2, w, h); x.fill(); x.stroke(); txt(x, s, 0, 1, size, '#fff', 'center'); x.restore();
+}
+/** A person as a pictogram: feet at (px, py), H pixels tall. pose: 'walk' (phase moves the legs), 'lie'. */
+function person(x, px, py, H, phase = 0, color = C.ink, pose = 'walk', dir = 1) {
+  x.save(); x.translate(px, py); if (pose === 'lie') x.rotate(-Math.PI / 2 * dir); x.strokeStyle = x.fillStyle = color; x.lineCap = 'round'; x.lineJoin = 'round';
+  const s = pose === 'lie' ? 0 : Math.sin(phase) * 0.14;
+  x.lineWidth = H * 0.085; x.beginPath(); x.moveTo(0, -H * 0.5); x.lineTo(H * s, 0); x.moveTo(0, -H * 0.5); x.lineTo(-H * s, 0); x.stroke();
+  x.lineWidth = H * 0.15; x.beginPath(); x.moveTo(0, -H * 0.52); x.lineTo(0, -H * 0.74); x.stroke();
+  x.lineWidth = H * 0.06; x.beginPath(); x.moveTo(0, -H * 0.77); x.lineTo(-H * s * 1.1, -H * 0.5); x.moveTo(0, -H * 0.77); x.lineTo(H * s * 1.1, -H * 0.5); x.stroke();
+  x.beginPath(); x.arc(0, -H * 0.92, H * 0.08, 0, 7); x.fill(); x.restore();
+}
+
+// ---------------------------------------------------------------- 1 title: what the slope takes away, and what can be done with it
+const R = D.roof, TAN = Math.tan((R.pitch * Math.PI) / 180), HH = (px) => Math.min(R.top, R.knee + TAN * Math.min(px, R.width - px)), OUT = 0.365;
+function section(x, ox, oy, s, u = 1, w = 8) {
+  const top = HH(R.width / 2), flat = (R.top - R.knee) / TAN, pts = flat < R.width / 2 && R.top < R.knee + TAN * R.width / 2 ? [[0, 0], [0, R.knee], [flat, R.top], [R.width - flat, R.top], [R.width, R.knee], [R.width, 0]] : [[0, 0], [0, R.knee], [R.width / 2, top], [R.width, R.knee], [R.width, 0]];
+  x.save(); x.globalAlpha *= cl(u * 2 - 1); for (const m of [0, 1]) poly(x, [[0, 0], [0, R.knee], [OUT, HH(OUT)], [OUT, 0]].map(([a, b]) => [ox + (m ? R.width - a : a) * s, oy - b * s]), '#b9bec7', null); x.restore(); // the outer walls
+  trace(x, pts.map(([a, b]) => [ox + a * s, oy - b * s]), u, C.ink, w);
+  trace(x, [[ox - 0.3 * s, oy], [ox + (R.width + 0.3) * s, oy]], u * 1.6, C.ink, w);
+}
+/** A built-in under the slope, seen from the gable. `at` 0 = in the middle of the room, 1 = in place. */
+function builtIn(x, ox, oy, s, side, at, depth = 0.6, height = 1.95, fill = C.b, line = 4) {
+  const b = HH(OUT) - 0.06, pts = [[0, 0], [0, Math.min(height, b)], [Math.min(depth, (height - b) / TAN + 0.02), height], [depth, height], [depth, 0]], go = (1 - at) * 2.4;
+  const q = pts.map(([a, z]) => [ox + (side === 'left' ? OUT + a + go : R.width - OUT - a - go) * s, oy - z * s]);
+  poly(x, q, fill, C.ink, line);
+  for (const z of [0.5, 1.0, 1.5]) { const in0 = z > b ? (z - b) / TAN : 0; trace(x, [[side === 'left' ? ox + (OUT + in0 + go) * s : ox + (R.width - OUT - in0 - go) * s, oy - z * s], [q[3][0], oy - z * s]], 1, '#fff', line * 0.75); }
+}
+function s1(x, t, w, h) {
+  const s = 118, ox = (w - R.width * s) / 2, oy = h - 70, low = (2 - R.knee) / TAN, hit = (1.72 - R.knee) / TAN + 0.12;
+  // the zones under 2 m
+  const z = P(t, 3.2, 3.8) * (1 - 0.75 * P(t, 5.6, 6.4));
+  if (z > 0) for (const side of [0, 1]) {
+    const e = [[0, 0], [0, R.knee], [low, 2], [low, 0]].map(([a, b]) => [ox + (side ? R.width - a : a) * s, oy - b * s]);
+    x.globalAlpha = z * (0.75 + 0.25 * Math.sin(t * 6)); poly(x, e, C.lm, C.m, 3); x.globalAlpha = 1;
+  }
+  section(x, ox, oy, s, P(t, 0.1, 1.5), 9);
+  if (t > 3.4 && t < 6) { x.globalAlpha = P(t, 3.4, 3.9) * (1 - P(t, 5.4, 6)); txt(x, 'too low to stand', ox + R.width * s / 2, oy - 250, 34, C.m, 'center'); x.globalAlpha = 1; }
+  // built-ins slide into the zones, the deck rises
+  const a = P(t, 5.2, 6.2), b = P(t, 5.7, 6.7); if (t > 5.2) builtIn(x, ox, oy, s, 'left', bounce(a)); if (t > 5.7) builtIn(x, ox, oy, s, 'right', bounce(b));
+  const M = D.mezzanine, up = P(t, 7.2, 8.6), dz = M.deckHeight * bounce(up);
+  if (t > 7.2) {
+    x.globalAlpha = P(t, 7.2, 7.6); poly(x, [[M.x0, dz], [M.x1, dz], [M.x1, dz - 0.2], [M.x0, dz - 0.2]].map(([p, q]) => [ox + p * s, oy - q * s]), C.o, C.ink, 4); x.globalAlpha = 1;
+    const lad = P(t, 8.4, 9.2); trace(x, Array.from({ length: 23 }, (_, i) => [ox + (M.x1 + 1.15 - Math.ceil(i / 2) * 0.1) * s, oy - Math.floor(i / 2) * 0.2 * s]), lad, C.ink, 5);
+    const r = P(t, 8.6, 9.3); trace(x, [[ox + M.x0 * s, oy - (dz + 0.9 * r) * s], [ox + M.x0 * s, oy - dz * s]], r, C.ink, 4);
+    if (t > 9) { x.globalAlpha = P(t, 9, 9.6); poly(x, [[M.x0 + 0.1, dz + 0.2], [M.x1 - 0.1, dz + 0.2], [M.x1 - 0.1, dz], [M.x0 + 0.1, dz]].map(([p, q]) => [ox + p * s, oy - q * s]), '#fff', C.ink, 3); person(x, ox + (M.x0 + 0.2) * s, oy - (dz + 0.33) * s, 1.62 * s, 0, C.ink, 'lie', -1); x.globalAlpha = 1; }
+  }
+  // the person walks to the slope, bumps the head, later walks under the deck
+  let px, ph = t * 7, walk = true;
+  if (t < 3.2) { px = mix(R.width / 2, hit, P(t, 1.5, 3.2)); walk = t > 1.5; } else if (t < 5) { px = hit; walk = false; } else { const q = t - 5; px = hit + (R.width - 3.5 - hit) * (0.5 - 0.5 * Math.cos(q * 0.55)); px = Math.max(OUT + 1.0, px); }
+  if (t > 0.9) { x.globalAlpha = P(t, 0.9, 1.4); person(x, ox + px * s, oy, 1.72 * s, walk ? ph : 0.6); x.globalAlpha = 1; }
+  if (t > 3.1 && t < 4.6) for (let i = 0; i < 5; i++) { const an = -2.6 + i * 0.5, r0 = 26 + 20 * P(t, 3.1, 3.5), hx = ox + px * s, hy = oy - 1.72 * s; x.globalAlpha = 1 - P(t, 3.7, 4.6); trace(x, [[hx + Math.cos(an) * r0, hy + Math.sin(an) * r0], [hx + Math.cos(an) * (r0 + 22), hy + Math.sin(an) * (r0 + 22)]], 1, C.m, 6); x.globalAlpha = 1; }
+  tag(x, 'store', ox + 0.67 * s, oy - 2.5 * s - 10, C.b, 25, P(t, 6.6, 7.1)); tag(x, 'store', ox + (R.width - 0.67) * s, oy - 2.5 * s - 10, C.b, 25, P(t, 7, 7.5)); tag(x, 'sleep', ox + (R.width / 2) * s, oy - 3.35 * s, C.o, 25, P(t, 9.4, 9.9));
+}
+
+// ---------------------------------------------------------------- 2 creative solutions: the real plan in 3D
+const TALL = { bed_double: 0.5, bed_single: 0.5, desk: 0.74, wardrobe: 2, chest: 0.9, shelf: 1.8, toilet: 0.42, basin: 0.85, shower: 0.12, sofa: 0.7, armchair: 0.7 };
+function s2(x, t, w, h) {
+  const S = D.scene, s = 77, yaw = -0.72 + 0.42 * Math.sin(t * 0.16), el = 0.56, co = Math.cos(yaw), si = Math.sin(yaw), se = Math.sin(el), ce = Math.cos(el), cx = w / 2 - 10, cy = h * 0.635;
+  const at = (a, b, c = 0) => { const p = a - S.w / 2, q = b - S.d / 2; return [cx + s * (p * co - q * si), cy + s * ((p * si + q * co) * se - c * ce)]; }, depth = (a, b) => (a - S.w / 2) * si + (b - S.d / 2) * co, sees = (nx, ny) => nx * si + ny * co > 0;
+  const face = (pts, fill, alpha = 1, stroke = C.ink, lw = 2.2) => { x.globalAlpha = alpha; poly(x, pts.map((p) => at(...p)), fill, stroke, lw); x.globalAlpha = 1; };
+  const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); return `rgb(${[16, 8, 0].map((b) => Math.round(((n >> b) & 255) * k)).join(',')})`; };
+  const box = ([x0, y0, x1, y1], z0, z1, fill, alpha = 1) => {
+    if (sees(1, 0)) face([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], shade(fill, 0.88), alpha); else face([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], shade(fill, 0.88), alpha);
+    if (sees(0, 1)) face([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], shade(fill, 0.78), alpha); else face([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], shade(fill, 0.78), alpha);
+    face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], fill, alpha);
+  };
+  // floor, rooms, names
+  const f = P(t, 0.1, 1); face([[0, 0], [S.w, 0], [S.w, S.d], [0, S.d]], '#fff', f, C.ink, 5);
+  S.rooms.forEach((r, i) => { const u = P(t, 0.5 + i * 0.16, 1 + i * 0.16), [a, b, c, d] = r.rect, mx = (a + c) / 2, my = (b + d) / 2, k = 0.5 + 0.5 * u; if (u > 0) face([[mx + (a - mx) * k, my + (b - my) * k], [mx + (c - mx) * k, my + (b - my) * k], [mx + (c - mx) * k, my + (d - my) * k], [mx + (a - mx) * k, my + (d - my) * k]], ROOM[r.type], u, C.ink, 3.5); });
+  // the far roof lines behind everything
+  const roof = P(t, 11.2, 13), top = HH(S.w / 2), near = sees(1, 0), rl = (pts, u = roof, lw = 3.5, col = C.ink) => trace(x, pts.map((p) => at(...p)), u, col, lw);
+  const slope = (right) => (right ? [[S.w, 0, R.knee], [S.w, S.d, R.knee], [S.w / 2, S.d, top], [S.w / 2, 0, top]] : [[0, 0, R.knee], [0, S.d, R.knee], [S.w / 2, S.d, top], [S.w / 2, 0, top]]);
+  if (roof > 0) face(slope(!near), '#e2e6ee', 0.5 * roof, null);
+  // things that stand on the floor, far ones first
+  const things = [];
+  S.items.forEach((it, i) => { const u = P(t, 1.9 + i * 0.1, 2.4 + i * 0.1); if (u > 0) things.push({ d: depth((it.rect[0] + it.rect[2]) / 2, (it.rect[1] + it.rect[3]) / 2), draw: () => box(it.rect, 0, TALL[it.type] * bounce(u), '#eef0f3', cl(u * 2)) }); });
+  if (S.stair) things.push({ d: depth((S.stair[0] + S.stair[2]) / 2, (S.stair[1] + S.stair[3]) / 2), draw: () => { const n = 9, [a, b, c, d] = S.stair; for (let i = 0; i < n; i++) face([[a, mix(b, d, i / n)], [c, mix(b, d, i / n)], [c, mix(b, d, (i + 1) / n)], [a, mix(b, d, (i + 1) / n)]], '#d5d9e0', f, C.ink, 1.6); } });
+  let m3 = 0; const tags = [];
+  D.storage.forEach((q, i) => {
+    const t0 = 4 + i * 1.15, u = P(t, t0, t0 + 0.9); if (u <= 0) return; m3 += q.m3 * P(t, t0 + 0.4, t0 + 1);
+    const go = (1 - bounce(u)) * 3.2, left = q.side === 'left', a = left ? OUT - go : S.w - OUT - q.depth + go, z = Math.min(q.height, HH(OUT + q.depth)), zb = Math.min(q.height, HH(OUT) - 0.04), bk = left ? a : a + q.depth, fr = left ? a + q.depth : a, kn = left ? bk + (z - zb) / TAN : bk - (z - zb) / TAN;
+    things.push({ d: depth(a + q.depth / 2, (q.y0 + q.y1) / 2) + (left === near ? -0.3 : 0.3), draw: () => {
+      const A = cl(u * 1.6), end = (y) => [[bk, y, 0], [bk, y, zb], [kn, y, z], [fr, y, z], [fr, y, 0]];
+      if (sees(left ? 1 : -1, 0)) { face([[fr, q.y0, 0], [fr, q.y1, 0], [fr, q.y1, z], [fr, q.y0, z]], C.b, A); const n = Math.max(1, Math.round((q.y1 - q.y0) / 0.7)); for (let k = 1; k < n; k++) { const y = mix(q.y0, q.y1, k / n); rl([[fr, y, 0.04], [fr, y, z - 0.04]], 1, 2, '#fff'); } } else face([[bk, q.y0, 0], [bk, q.y1, 0], [bk, q.y1, zb], [bk, q.y0, zb]], shade(C.b, 0.8), A);
+      face([[bk, q.y0, zb], [bk, q.y1, zb], [kn, q.y1, z], [kn, q.y0, z]], shade(C.b, 1), A); face([[kn, q.y0, z], [kn, q.y1, z], [fr, q.y1, z], [fr, q.y0, z]], '#5d88c8', A); face(end(sees(0, 1) ? q.y1 : q.y0), shade(C.b, 0.75), A);
+    } });
+    tags.push(() => { const p = at(a + q.depth / 2, (q.y0 + q.y1) / 2, z + 0.55); tag(x, `${q.m3.toFixed(1)} m³`, p[0], p[1], C.b, 22, P(t, t0 + 0.8, t0 + 1.3) * (1 - P(t, 12.5, 13.5))); });
+  });
+  things.sort((p, q) => p.d - q.d).forEach((q) => q.draw());
+  // the mezzanine comes down from the ridge, then its stair and guard rail
+  const M = D.mezzanine, u = P(t, 8.8, 10), z1 = M.deckHeight + (1 - bounce(u)) * 2.6;
+  if (u > 0) {
+    const A = M.access, st = P(t, 9.9, 11), n = 10, seen = Math.round(n * st), fromDeck = A.y0 >= M.y1 - 0.1;
+    const steps = () => { for (let i = 0; i < seen; i++) { const k = i / n, hi = M.deckHeight * (i + 1) / n, ya = fromDeck ? mix(A.y1, A.y0, k) : mix(A.y0, A.y1, k), yb = fromDeck ? mix(A.y1, A.y0, k + 1 / n) : mix(A.y0, A.y1, k + 1 / n); box([A.x0, Math.min(ya, yb), A.x1, Math.max(ya, yb)], hi - 0.07, hi, C.lo, 1); } };
+    if (!sees(0, 1) === fromDeck) steps();
+    box([M.x0, M.y0, M.x1, M.y1], z1 - 0.2, z1, C.o, cl(u * 1.5));
+    const g = P(t, 10.4, 11.2), c4 = [[M.x0, M.y0], [M.x1, M.y0], [M.x1, M.y1], [M.x0, M.y1], [M.x0, M.y0]];
+    if (g > 0) { c4.slice(1).forEach((p, i) => { for (let k = 0; k <= 4; k++) { const a = mix(c4[i][0], p[0], k / 4), b = mix(c4[i][1], p[1], k / 4); rl([[a, b, z1], [a, b, z1 + 0.9 * g]], 1, 2.2); } }); rl(c4.map(([a, b]) => [a, b, z1 + 0.9 * g]), 1, 3); }
+    if (g > 0.5) { x.globalAlpha = P(t, 10.9, 11.5); box([M.x0 + 0.35, M.y0 + 0.4, M.x1 - 0.35, M.y0 + 2.4], z1, z1 + 0.22, '#ffffff', P(t, 10.9, 11.5)); x.globalAlpha = 1; }
+    if (!sees(0, 1) !== fromDeck) steps();
+  }
+  // the roof closes
+  if (roof > 0) { face(slope(near), '#b9c3d6', 0.13 * roof, null); rl([...slope(true), slope(true)[0]]); rl([...slope(false), slope(false)[0]]); for (const y of [0, S.d]) { rl([[0, y, 0], [0, y, R.knee]]); rl([[S.w, y, 0], [S.w, y, R.knee]]); } }
+  tags.forEach((q) => q());
+  set('#m3', m3.toFixed(1)); set('#mz', (D.mezzM2 * P(t, 9, 10)).toFixed(0));
+}
+
+// ---------------------------------------------------------------- 3 AI training: DINO learns to see
+function symbol(x, it, at, s) {
+  const [a, b, c, d] = it.rect, p = at(a, b), w = (c - a) * s, h = (d - b) * s, ty = it.type, tall = h >= w; x.fillStyle = /bed/.test(ty) ? '#cddceb' : /toilet|basin|shower/.test(ty) ? '#e2eef6' : /sofa|arm/.test(ty) ? '#d3e0d3' : '#e6d4b6'; x.strokeStyle = C.ink; x.lineWidth = 2; x.beginPath(); x.rect(p[0], p[1], w, h); x.fill(); x.stroke();
+  const l = (...q) => { x.beginPath(); for (let i = 0; i < q.length; i += 4) { x.moveTo(p[0] + q[i] * w, p[1] + q[i + 1] * h); x.lineTo(p[0] + q[i + 2] * w, p[1] + q[i + 3] * h); } x.stroke(); };
+  if (/bed/.test(ty)) { const n = ty === 'bed_double' ? 2 : 1, up = it.rot === 0 || it.rot === 90; x.fillStyle = '#fff'; for (let k = 0; k < n; k++) { const u = (k + 0.12) / n, v = 0.76 / n, e = up ? 0.04 : 0.8; x.beginPath(); tall ? x.rect(p[0] + u * w, p[1] + e * h, v * w, 0.16 * h) : x.rect(p[0] + e * w, p[1] + u * h, 0.16 * w, v * h); x.fill(); x.stroke(); } const e = up ? 0.32 : 0.68; tall ? l(0, e, 1, e) : l(e, 0, e, 1); } else if (ty === 'wardrobe' || ty === 'shower') l(0, 0, 1, 1, 0, 1, 1, 0); else if (ty === 'chest' || ty === 'shelf') l(0, 0, 1, 1); else if (ty === 'toilet' || ty === 'basin') { x.beginPath(); x.ellipse(p[0] + w * (tall ? 0.5 : 0.62), p[1] + h * (tall ? 0.62 : 0.5), w * 0.34, h * 0.34, 0, 0, 7); x.stroke(); } else if (ty === 'desk') { x.beginPath(); x.rect(p[0] + 0.3 * w, p[1] + 0.3 * h, 0.4 * w, 0.4 * h); x.stroke(); }
+}
+function plan2d(x, S, ox, oy, s) {
+  const at = (a, b) => [ox + a * s, oy + b * s], rc = (a, b, c, d, fill) => { x.fillStyle = fill; x.fillRect(ox + a * s, oy + b * s, (c - a) * s, (d - b) * s); };
+  S.rooms.forEach((r) => rc(...r.rect, ROOM[r.type] + '88'));
+  S.storage.forEach(([a, b, c, d]) => { rc(a, b, c, d, '#e1cdaf'); x.save(); x.beginPath(); x.rect(ox + a * s, oy + b * s, (c - a) * s, (d - b) * s); x.clip(); x.strokeStyle = C.ink; x.lineWidth = 1.2; for (let y = b - 1; y < d; y += 0.22) { x.beginPath(); x.moveTo(ox + a * s, oy + y * s); x.lineTo(ox + c * s, oy + (y + 0.3) * s); x.stroke(); } x.restore(); x.strokeStyle = C.ink; x.lineWidth = 2; x.strokeRect(ox + a * s, oy + b * s, (c - a) * s, (d - b) * s); });
+  if (S.stair) { const [a, b, c, d] = S.stair; x.strokeStyle = C.ink; x.lineWidth = 2; x.strokeRect(ox + a * s, oy + b * s, (c - a) * s, (d - b) * s); for (let i = 1; i < 9; i++) trace(x, [at(a, mix(b, d, i / 9)), at(c, mix(b, d, i / 9))], 1, C.ink, 2); }
+  S.items.forEach((it) => symbol(x, it, at, s));
+  S.rooms.forEach(({ rect: [a, b, c, d] }) => { x.strokeStyle = C.ink; x.lineWidth = 0.115 * s; x.lineJoin = 'miter'; x.strokeRect(ox + a * s, oy + b * s, (c - a) * s, (d - b) * s); });
+  rc(0, 0, S.w, OUT, C.ink); rc(0, S.d - OUT, S.w, S.d, C.ink); rc(0, 0, OUT, S.d, C.ink); rc(S.w - OUT, 0, S.w, S.d, C.ink);
+  S.doors.forEach((o) => { const [a, b] = o.mid, k = o.width / 2, q = o.swing; o.vertical ? rc(a - 0.08, b - k, a + 0.08, b + k, '#fff') : rc(a - k, b - 0.08, a + k, b + 0.08, '#fff'); const into = o.vertical ? (q[0] + q[2]) / 2 > a : (q[1] + q[3]) / 2 > b, hx = o.vertical ? a : q[0], hy = o.vertical ? q[1] : b, g = into ? 1 : -1; x.strokeStyle = C.ink; x.lineWidth = 2.5; x.beginPath(); x.moveTo(...at(hx, hy)); o.vertical ? x.lineTo(...at(hx + g * o.width, hy)) : x.lineTo(...at(hx, hy + g * o.width)); x.stroke(); x.lineWidth = 1.5; x.beginPath(); o.vertical ? x.arc(...at(hx, hy), o.width * s, into ? 0 : Math.PI / 2, into ? Math.PI / 2 : Math.PI) : x.arc(...at(hx, hy), o.width * s, into ? 0 : -Math.PI / 2, into ? Math.PI / 2 : 0); x.stroke(); });
+  S.windows.forEach((o) => { const a = o.pos - o.width / 2, b = o.pos + o.width / 2, q = { N: [a, 0, b, OUT], S: [a, S.d - OUT, b, S.d], W: [0, a, OUT, b], E: [S.w - OUT, a, S.w, b] }[o.wall]; rc(...q, '#fff'); x.strokeStyle = C.ink; x.lineWidth = 2; x.strokeRect(ox + q[0] * s, oy + q[1] * s, (q[2] - q[0]) * s, (q[3] - q[1]) * s); trace(x, 'NS'.includes(o.wall) ? [at(a, (q[1] + q[3]) / 2), at(b, (q[1] + q[3]) / 2)] : [at((q[0] + q[2]) / 2, a), at((q[0] + q[2]) / 2, b)], 1, '#6eaadc', 3); });
+  S.roofWindows.forEach((q) => { x.strokeStyle = C.b; x.lineWidth = 3; x.strokeRect(ox + q[0] * s, oy + q[1] * s, (q[2] - q[0]) * s, (q[3] - q[1]) * s); trace(x, [at(q[0], q[1]), at(q[2], q[3])], 1, C.b, 2); trace(x, [at(q[2], q[1]), at(q[0], q[3])], 1, C.b, 2); });
+}
+function eye(x, px, py, r, open, color, t = 0) {
+  const bl = (t % 3.7) > 3.5 ? 0.15 : 1; open *= bl; x.save(); x.translate(px, py); x.lineWidth = r * 0.13; x.strokeStyle = C.ink; x.fillStyle = '#fff'; const lid = () => { x.beginPath(); x.moveTo(-r, 0); x.quadraticCurveTo(0, -r * 1.5 * open, r, 0); x.quadraticCurveTo(0, r * 1.5 * open, -r, 0); }; lid(); x.fill(); x.save(); x.clip(); x.fillStyle = color; x.beginPath(); const lx = t ? r * 0.16 * Math.sin(t * 0.9) : 0; x.arc(lx, 0, r * 0.4, 0, 7); x.fill(); x.fillStyle = C.ink; x.beginPath(); x.arc(lx * 1.3, 0, r * 0.18, 0, 7); x.fill(); x.restore(); lid(); x.stroke(); x.restore();
+}
+function s3(x, t, w, h) {
+  const S = T.scene, s = 78, ox = 14, oy = 20, at = (a, b) => [ox + a * s, oy + b * s], mark = (b, color, label, u) => { if (u <= 0) return; const [a, c, d, e] = b.box, k = 1 + 0.25 * (1 - bounce(u)), mx = (a + d) / 2, my = (c + e) / 2; x.globalAlpha = cl(u * 1.5); x.strokeStyle = color; x.lineWidth = 5; x.strokeRect(ox + (mx + (a - mx) * k) * s, oy + (my + (c - my) * k) * s, (d - a) * k * s, (e - c) * k * s); x.font = FONT(17); const q = x.measureText(label).width + 12; const lx = cl(ox + a * s, 0, ox + S.w * s - q), ly = oy + c * s - 24; x.fillStyle = color; x.fillRect(lx, ly, q, 23); txt(x, label, lx + 6, ly + 12, 17, '#fff'); x.globalAlpha = 1; };
+  x.save(); x.beginPath(); x.rect(0, 0, 680, oy + S.d * s * P(t, 0.1, 1.4) + 6); x.clip(); plan2d(x, S, ox, oy, s); x.restore();
+  const gone = 1 - P(t, 4.6, 5.2); T.before.forEach((b, i) => mark(b, C.m, `${b.label}?`, P(t, 2 + i * 0.5, 2.5 + i * 0.5) * gone));
+  const sweep = P(t, 9.5, 12.5) * S.d, n = T.after.filter((b) => b.box[1] < sweep && t > 9.5).length;
+  if (t > 9.5 && t < 12.7) { x.fillStyle = C.b + '33'; x.fillRect(ox, oy + (sweep - 0.9) * s, S.w * s, 0.9 * s); trace(x, [at(-0.1, sweep), at(S.w + 0.1, sweep)], 1, C.b, 6); }
+  if (t > 15) { const y = ((t - 15) % 5) / 2.4; if (y < 1) { x.fillStyle = C.b + '22'; x.fillRect(ox, oy + Math.max(0, y * S.d - 0.8) * s, S.w * s, 0.8 * s); trace(x, [at(-0.1, y * S.d), at(S.w + 0.1, y * S.d)], 1, C.b, 5); } }
+  T.after.forEach((b) => { const t0 = 9.5 + 3 * (0.5 - Math.sin(Math.asin(1 - 2 * cl(b.box[1] / S.d)) / 3)); mark(b, C.b, b.label, P(t, t0, t0 + 0.35)); });
+  // right: the engine draws, DINO learns, the curve climbs
+  const X = 740, K = P(t, 4.8, 9.2), learn = t > 4.6, shown = Math.round(T.report.drawings * K);
+  eye(x, X + 90, 120, 88, learn ? 0.55 + 0.45 * K : 0.3 + 0.05 * Math.sin(t * 5), learn ? C.b : C.m, t);
+  txt(x, learn ? 'Grounding DINO, learning' : 'Grounding DINO, as it comes', X + 210, 92, 34); txt(x, learn ? `${shown.toLocaleString('en-US')} drawings from our engine · ${Math.round(T.report.seconds / 60 * K)} min on a laptop` : 'takes the two beds for doors', X + 210, 140, 25, C.mute, 'left', 700);
+  if (learn && K < 1) for (let i = 0; i < 7; i++) { const u = ((t * 0.55 + i / 7) % 1), qx = w - 60 - u * (w - X - 190), qy = 205 + 8 * Math.sin(u * 9 + i); x.globalAlpha = Math.sin(Math.PI * u); mini(x, qx, qy, 32, i); x.globalAlpha = 1; }
+  const gx = X + 70, gy = 622, gw = w - X - 130, gh = 312, last = T.curve.at(-1)[0], pt = ([a, b]) => [gx + (a / last) * gw, gy - b * gh];
+  for (const k of [0, 0.5, 1]) { trace(x, [[gx, gy - k * gh], [gx + gw, gy - k * gh]], P(t, 1.4, 2), C.line, 2.5); x.globalAlpha = P(t, 1.4, 2); txt(x, `${k * 100}%`, gx - 12, gy - k * gh, 22, C.mute, 'right', 700); x.globalAlpha = 1; }
+  x.globalAlpha = P(t, 1.4, 2); txt(x, 'objects found, 40 plans it has never seen', gx, gy - gh - 32, 24, C.ink); txt(x, 'training steps', gx + gw, gy + 30, 20, C.mute, 'right', 700); x.globalAlpha = 1;
+  if (learn) { trace(x, T.curve.map(pt), K, C.b, 8); T.curve.forEach((c, i) => { const u = P(K, c[0] / last - 0.02, c[0] / last + 0.03); if (u > 0) { const p = pt(c); x.beginPath(); x.arc(...p, 11 * bounce(u), 0, 7); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 5; x.strokeStyle = C.b; x.stroke(); if (i === 1 || i === T.curve.length - 1) txt(x, `${Math.round(c[1] * 100)}%`, p[0] + (i === 1 ? 40 : 0), p[1] + 38, 25, C.b, 'center'); } }); }
+  tag(x, '0 %', pt(T.curve[0])[0] + 44, gy - 34, C.m, 26, P(t, 2.8, 3.3) * gone);
+  set('#found', t < 4.6 ? '0' : (100 * T.test.recall * (t < 9.5 ? 0 : P(t, 9.5, 12.5))).toFixed(1)); set('#seen', `${n} of ${T.objects}`);
+}
+function mini(x, px, py, r, k) { const v = [0.35, 0.55, 0.45, 0.62, 0.4, 0.5, 0.58][k % 7], u = [0.6, 0.4, 0.5, 0.35, 0.65, 0.45, 0.55][k % 7]; x.save(); x.translate(px - r, py - r); const q = (a, b, c, d, f) => { x.fillStyle = f; x.fillRect(a * 2 * r, b * 2 * r, c * 2 * r, d * 2 * r); x.lineWidth = 3; x.strokeStyle = C.ink; x.strokeRect(a * 2 * r, b * 2 * r, c * 2 * r, d * 2 * r); }; q(0, 0, v, u, C.lb); q(v, 0, 1 - v, u, C.lo); q(0, u, u, 1 - u, C.lm); q(u, u, 1 - u, 1 - u, '#f0f1f4'); x.restore(); }
+
+// ---------------------------------------------------------------- 4 AI training: the engine teaches the model
+function s4(x, t, w, h) {
+  const n = Q.proposals.length, lane = 330, x0 = 300, s = 34, top = 30, H = 300, loop = 3, best = Q.proposals.reduce((a, p, i, l) => (p.reward > l[a].reward ? i : a), 0), says = { 'no way up': 'no way up', 'too tall for the slope': 'through the roof', 'deck too low to walk under': 'you hit your head' };
+  // the model
+  const puls = 1 + 0.03 * Math.sin(t * 4), bx = 125, by = 190; x.save(); x.translate(bx, by); x.scale(puls, puls); x.beginPath(); x.arc(0, 0, 92, 0, 7); x.fillStyle = C.b; x.fill(); x.lineWidth = 6; x.strokeStyle = C.ink; x.stroke(); x.restore();
+  txt(x, 'AI', bx, by - 14, 50, '#fff', 'center'); txt(x, 'model', bx, by + 30, 26, '#fff', 'center');
+  txt(x, 'proposes', bx, by + 125, 26, C.ink, 'center');
+  Q.proposals.forEach((p, i) => {
+    const t0 = 0.8 + i * 0.35, u = P(t, t0, t0 + 0.8); if (u <= 0) return; const gx = mix(bx, x0 + i * lane + 20, bounce(u)), gy = mix(by - 60, top, u), k = 0.25 + 0.75 * u, scan = P(t, loop + i * 1.1, loop + i * 1.1 + 0.9), win = i === best, lit = P(t, 8, 8.6);
+    x.save(); x.translate(gx, gy); x.scale(k, k); x.globalAlpha = win ? 1 : 1 - 0.55 * lit; x.fillStyle = '#fff'; x.strokeStyle = win && lit > 0 ? C.b : C.ink; x.lineWidth = win ? 4 + 5 * lit : 4; x.beginPath(); x.rect(0, 0, 300, H); x.fill(); x.stroke();
+    const ox = (300 - R.width * s) / 2, oy = H - 78, M = p.proposal.mezzanine; section(x, ox, oy, s, 1, 4);
+    p.proposal.storage.slice(0, 2).forEach((q) => { const bad = p.mistake === 'too tall for the slope' && q.height >= 2 && scan >= 1; builtIn(x, ox, oy, s, q.side, 1, q.depth, p.mistake === 'too tall for the slope' && q.height >= 2 ? 2.35 : q.height, bad ? C.m : '#7f9fce', 2); });
+    if (M) { const bad = /deck too low/.test(p.mistake || '') && scan >= 1; poly(x, [[M.x0, M.deckHeight], [M.x1, M.deckHeight], [M.x1, M.deckHeight - 0.25], [M.x0, M.deckHeight - 0.25]].map(([a, b]) => [ox + a * s, oy - b * s]), bad ? C.m : C.o, C.ink, 2); if (M.access) trace(x, Array.from({ length: 13 }, (_, j) => [ox + (M.x1 + 1.1 - Math.ceil(j / 2) * 0.18) * s, oy - Math.floor(j / 2) * (M.deckHeight / 6) * s]), 1, C.ink, 2.5); else if (scan >= 1) txt(x, '?', ox + (M.x1 + 0.75) * s, oy - 1 * s, 46, C.m, 'center'); }
+    if (scan > 0 && scan < 1) { x.fillStyle = C.o + '55'; x.fillRect(scan * 300 - 34, 2, 34, H - 4); trace(x, [[scan * 300, 2], [scan * 300, H - 2]], 1, C.o, 5); }
+    if (scan > 0) { txt(x, (p.reward * scan).toFixed(2), 150, H - 34, 46, win ? C.b : C.m, 'center'); x.globalAlpha *= P(scan, 0.8, 1); txt(x, win ? 'everything fits' : says[p.mistake], 150, 26, 22, win ? C.b : C.m, 'center'); }
+    x.restore();
+  });
+  const sy = top + H + 40; x.globalAlpha = P(t, 2.4, 3); txt(x, 'the engine measures every one: 0 = cannot be built, 1 = good and usable', x0 + 20, sy, 25, C.mute, 'left', 700); x.globalAlpha = 1;
+  // the best one goes back to the model
+  const back = P(t, 8.4, 9.6), from = x0 + best * lane + 170, path = [[from, sy + 24], [from, sy + 62], [bx, sy + 62], [bx, by + 150]]; trace(x, path, back, C.b, 7); if (t > 9.6) { const u = (t * 0.35) % 1, L = [38, from - bx, sy + 62 - by - 150], all = L[0] + L[1] + L[2]; let d = u * all, p; if (d < L[0]) p = [from, sy + 24 + d]; else if (d < L[0] + L[1]) p = [from - (d - L[0]), sy + 62]; else p = [bx, sy + 62 - (d - L[0] - L[1])]; x.beginPath(); x.arc(...p, 13, 0, 7); x.fillStyle = C.o; x.fill(); x.lineWidth = 4; x.strokeStyle = C.ink; x.stroke(); }
+  x.globalAlpha = P(t, 9, 9.6); txt(x, 'do more like this one', from - 24, sy + 92, 25, C.b, 'right'); x.globalAlpha = 1;
+  // what it brought
+  const by0 = sy + 160, bw = 860, rows = [['our old rule', 7.2, C.mute, 0], ['after imitation', 94.2, '#7f9fce', 1], ['+ rewarded by the engine', 97.5, C.b, 2]];
+  x.globalAlpha = P(t, 9.8, 10.4); txt(x, 'Our small model: proposals that pass every check', 0, by0 - 8, 27); x.globalAlpha = 1;
+  rows.forEach(([label, v, color, i]) => { const u = P(t, 10.2 + i * 0.7, 11.2 + i * 0.7), y = by0 + 46 + i * 62; if (u <= 0) return; x.globalAlpha = cl(u * 2); txt(x, label, 400, y, 25, C.ink, 'right'); x.fillStyle = color; x.strokeStyle = C.ink; x.lineWidth = 3.5; const L = Math.max(4, (v / 100) * (bw - 330) * u); x.beginPath(); x.rect(424, y - 22, L, 44); x.fill(); x.stroke(); txt(x, `${(v * u).toFixed(1)} %`, 424 + L + 16, y + 1, 30, color); x.globalAlpha = 1; });
+  // Qwen: not trained yet
+  const qx = 1190, u = P(t, 12.8, 13.4); if (u > 0) { x.globalAlpha = u; txt(x, 'Qwen, the big model', qx, by0 - 8, 27); x.strokeStyle = C.ink; x.lineWidth = 3.5; const L = 530, y = by0 + 46; x.setLineDash([12, 10]); x.strokeRect(qx, y - 22, L, 44); x.setLineDash([]); x.fillStyle = C.m; x.fillRect(qx, y - 22, L * 0.22 * P(t, 13, 13.8), 44); x.strokeRect(qx, y - 22, L * 0.22, 44); txt(x, '22 % today', qx + L * 0.22 + 18, y + 1, 28, C.m); const g = 0.5 + 0.5 * Math.sin(t * 3); txt(x, 'same school, next:', qx, y + 62, 26); x.globalAlpha = u * (0.55 + 0.45 * g); tag(x, 'train on the GX10', qx + 160, y + 116, C.o, 25, u); x.globalAlpha = 1; }
+}
+
+// ---------------------------------------------------------------- 5 the plan repairs itself, and Airflow runs it
+function s5(x, t, w, h) {
+  const F = D.frames, hold = 4.2, start = 1.6, total = start + hold * F.length + 3.5, tt = t > total ? start + ((t - start) % (hold * F.length + 3.5)) : t, k = cl((tt - start) / hold, 0, F.length - 1 + 0.999), i = Math.min(F.length - 1, Math.floor(k)), f = k - i, u = i < F.length - 1 ? P(f, 0.62, 0.95) : 0, A = F[i], B = F[Math.min(F.length - 1, i + 1)];
+  const s = 50, pw = D.roof.width * s, ph = D.roof.depth * s, ox = 420, oy = 60, cx = ox + pw / 2, cy = oy + ph / 2, last = i === F.length - 1;
+  // the three who work on it, on a ring
+  const Rr = 388, node = [{ a: -Math.PI * 0.84, c: C.m, n: 'DINO + watcher', l: 'what is wrong?' }, { a: -Math.PI * 0.16, c: C.b, n: 'Qwen', l: 'what to change?' }, { a: Math.PI * 0.5, c: C.o, n: 'Engine', l: 'is it better?' }].map((q) => ({ ...q, x: cx + Rr * Math.cos(q.a) * 1.02, y: cy + (q.a > 0 ? 338 : Rr * Math.sin(q.a) * 0.55) })), act = last ? -1 : f < 0.22 ? 0 : f < 0.45 ? 1 : 2;
+  const arcs = [[node[0], node[1], -190], [node[1], node[2], 150], [node[2], node[0], 150]], on = P(t, 0.3, 1.2);
+  arcs.forEach(([p, q, lift], j) => { const mx = (p.x + q.x) / 2 + (j === 0 ? 0 : j === 1 ? 190 : -190), my = (p.y + q.y) / 2 + (j === 0 ? lift : 120), cv = (v) => [(1 - v) ** 2 * p.x + 2 * v * (1 - v) * mx + v * v * q.x, (1 - v) ** 2 * p.y + 2 * v * (1 - v) * my + v * v * q.y]; trace(x, Array.from({ length: 30 }, (_, e) => cv(e / 29)), on, C.line, 7, [4, 16]); const go = last ? 0 : j === 0 ? P(f, 0.14, 0.28) : j === 1 ? P(f, 0.38, 0.52) : P(f, 0.86, 1); if (go > 0.01 && go < 0.99) { const c = cv(go); x.beginPath(); x.arc(...c, 15, 0, 7); x.fillStyle = C.ink; x.fill(); } });
+  // the plan: rooms slide from one version to the next
+  x.save(); x.globalAlpha = P(t, 0.2, 1); x.fillStyle = '#fff'; x.fillRect(ox - 8, oy - 8, pw + 16, ph + 16); x.strokeStyle = C.ink; x.lineWidth = 12; x.strokeRect(ox - 4, oy - 4, pw + 8, ph + 8);
+  A.rooms.forEach((r) => { const q = B.rooms.find((e) => e.id === r.id) || r, z = r.rect.map((v, e) => mix(v, q.rect[e], u)), bad = A.problems.some((p) => p.includes(`(${r.id})`)) && u < 0.5, a = ox + z[0] * s, b = oy + z[1] * s, c = (z[2] - z[0]) * s, d = (z[3] - z[1]) * s; x.fillStyle = bad && f > 0.05 ? (Math.sin(t * 8) > -0.3 ? C.lm : '#fff') : ROOM[r.type]; x.globalAlpha = 0.94 * P(t, 0.2, 1); x.fillRect(a, b, c, d); x.strokeStyle = bad && f > 0.05 ? C.m : C.ink; x.lineWidth = bad && f > 0.05 ? 7 : 4; x.strokeRect(a, b, c, d); if (c > 70) { txt(x, NAME[r.type], a + c / 2, b + d / 2 - 12, 21, C.ink, 'center'); txt(x, `${mix(r.m2, q.m2, u).toFixed(0)} m²`, a + c / 2, b + d / 2 + 14, 19, C.mute, 'center', 700); } });
+  x.restore();
+  node.forEach((q, j) => { const g = P(t, 0.5 + j * 0.2, 1 + j * 0.2), hot = act === j, r = 66 * bounce(g) * (hot ? 1.14 + 0.03 * Math.sin(t * 9) : 1); x.beginPath(); x.arc(q.x, q.y, r, 0, 7); x.fillStyle = q.c; x.globalAlpha = last || hot ? 1 : 0.62; x.fill(); x.globalAlpha = 1; x.lineWidth = 6; x.strokeStyle = C.ink; x.stroke(); if (g > 0.6) { j === 0 ? eye(x, q.x, q.y, 40, hot ? 1 : 0.6, C.b, t) : j === 1 ? txt(x, '?!', q.x, q.y + 2, 48, '#fff', 'center') : gauge(x, q.x, q.y + 12, 36, hot ? 0.5 + 0.5 * Math.sin(t * 7) : 0.8); const below = j === 2; if (!below) { x.fillStyle = '#fff'; x.fillRect(q.x - 118, q.y + 80, 236, 68); } txt(x, q.n, below ? q.x + 92 : q.x, below ? q.y - 16 : q.y + 98, 26, C.ink, below ? 'left' : 'center'); txt(x, q.l, below ? q.x + 92 : q.x, below ? q.y + 17 : q.y + 130, 22, q.c, below ? 'left' : 'center', 700); } });
+  // Airflow: the same loop as tasks
+  const dx = 1200, dy = 54, steps = [['make_plan', 0], ['dino_look', 1], ['qwen_propose', 1], ['engine_apply', 1], ['last_look', 0], ['close', 0], ['check', 0], ['store', 0], ['report', 0]], dag = P(t, 2, 2.8); x.globalAlpha = dag; txt(x, 'The same loop as an Airflow DAG', dx, dy - 20, 27);
+  const run = (t * 1.25) % (steps.length + 8), order = [0, 1, 2, 3, 1, 2, 3, 1, 2, 3, 4, 5, 6, 7, 8], now = order[Math.min(order.length - 1, Math.floor(run))];
+  steps.forEach(([n, loop], j) => { const y = dy + 22 + j * 49 + (loop ? 8 : j > 3 ? 16 : 0), hot = t > 2.8 && now === j && run < order.length, done = t > 2.8 && (run >= order.length || order.indexOf(j) < run); x.fillStyle = hot ? C.o : done ? C.lb : '#fff'; x.strokeStyle = C.ink; x.lineWidth = 3.5; x.beginPath(); x.rect(dx + (loop ? 34 : 0), y, 300, 38); x.fill(); x.stroke(); txt(x, n, dx + (loop ? 50 : 16), y + 20, 22, C.ink, 'left', 700); if (j) trace(x, [[dx + 60, y - (j === 1 || j === 4 ? 19 : 11)], [dx + 60, y]], 1, C.ink, 3.5); });
+  const ya = dy + 22 + 49 + 8, yb = ya + 98 + 38; trace(x, [[dx + 342, yb - 19], [dx + 378, yb - 19], [dx + 378, ya + 19], [dx + 346, ya + 19]], 1, C.b, 5); poly(x, [[dx + 338, ya + 19], [dx + 354, ya + 9], [dx + 354, ya + 29]], C.b, null); txt(x, '3 rounds', dx + 392, (ya + yb) / 2, 23, C.b); x.globalAlpha = 1;
+  set('#score', Math.round(mix(A.score, B.score, u))); set('#who', i === 0 && u < 0.5 ? 'first plan' : `${(u >= 0.5 ? B : A).by === 'model' ? 'Qwen' : 'search'}: ${MOVE[(u >= 0.5 ? B : A).note] || (u >= 0.5 ? B : A).note}`);
+}
+const MOVE = { swap_rooms: 'two rooms swapped', resize_room: 'size corrected', arrange: 'rooms arranged anew', move_door: 'door moved', change_piece: 'furniture changed' };
+function gauge(x, px, py, r, v) { x.lineWidth = 7; x.strokeStyle = '#fff'; x.lineCap = 'round'; x.beginPath(); x.arc(px, py, r, Math.PI, 0); x.stroke(); const a = Math.PI * (1 + v); trace(x, [[px, py], [px + Math.cos(a) * r * 0.8, py + Math.sin(a) * r * 0.8]], 1, '#fff', 7); }
+
+// ---------------------------------------------------------------- running them
+const set = (q, v) => { const e = document.querySelector(q); if (e && e.textContent !== String(v)) e.textContent = v; };
+const SC = (() => {
+  const draw = { s1, s2, s3, s4, s5 }, cv = {}; let shown = -1, t0 = 0, frozen = null;
+  document.querySelectorAll('canvas[data-w]').forEach((c) => { const k = 1.7, w = +c.dataset.w, h = +c.dataset.h; c.width = w * k; c.height = h * k; c.style.width = `${w}px`; c.style.height = `${h}px`; cv[c.closest('.slide').id] = { x: c.getContext('2d'), w, h, k }; });
+  const frame = (now) => {
+    if (shown !== cur) { shown = cur; t0 = now; }
+    const id = slides[cur].id, q = cv[id], t = frozen ?? (now - t0) / 1000;
+    if (q) { q.x.setTransform(q.k, 0, 0, q.k, 0, 0); q.x.clearRect(0, 0, q.w, q.h); q.x.globalAlpha = 1; draw[id](q.x, t, q.w, q.h); }
+    slides[cur].querySelectorAll('[data-at]').forEach((e) => e.classList.toggle('in', t >= +e.dataset.at));
+    if (frozen == null) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  document.addEventListener('keydown', (e) => { if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey) t0 = performance.now(); });
+  return { at(t) { const was = frozen; frozen = t; if (t != null) frame(performance.now()); else if (was != null) requestAnimationFrame(frame); } };
+})();
+window.SC = SC;
+</script>

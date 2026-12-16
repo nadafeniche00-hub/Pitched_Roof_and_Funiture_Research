@@ -11,7 +11,8 @@ text form `rulebook()` is part of the prompt that reads a flat description (`ser
 |---|---|---|---|---|
 | Wohnflächenverordnung (WoFlV) § 4 | statute, federal | clear height 2.0 m or more counts 100 %, 1.0 to 2.0 m 50 %, below 1.0 m 0 % | `engine.js` DEFAULT_RULES, `plans.js` countedArea | in use since the start, a test ties the file to the engine |
 | Landesbauordnungen (LBO), after the Musterbauordnung | statute, **differs by state** | habitable attic room: 2.20 m clear height over at least half of the floor; windows 1/8 of the floor; doors 2.0 m high | `plans.js` finding `lbo-height`; the rest documented | typical values, **marked verify**: look them up in the LBO of the building |
-| Neufert, Bauentwurfslehre | standard | bed: 1.50 m over the head end (sitting up), 1.00 m over the rest, 0.60 m beside it, 0.50 m at the foot; standing room 1.80 m before wardrobe and WC, 1.90 m at the basin, 2.00 m in the shower; circulation 0.90 m; door leaf 0.90 m | `catalog.js` (bodyH, useH, headH, headLen), `engine.js` evalOne | rounded to the 5 cm of the plans; edition and page not cited |
+| Neufert, Bauentwurfslehre | standard | bed: 1.50 m over the head end (sitting up), 1.00 m over the rest, 0.60 m beside it, 0.50 m at the foot; standing room 1.80 m before wardrobe and WC, 1.90 m at the basin, 2.00 m in the shower; circulation 0.90 m; door leaf 0.90 m | `catalog.js` (bodyH, useH, headH, headLen), `engine.js` evalOne | rounded to the 5 cm of the plans; edition and page not cited. `KNOWLEDGE_SOURCES` in `shared/neufert.js` compares them with the 4th English edition |
+| Neufert, *Architects' Data*, 4th English edition 2012, p. 28, 102, 121, 122, 158, 159, 162 | standard | creative space under the slope: reach and posture in front of an eaves cabinet, hanging height, bed, sill of the dormer, mezzanine by use, ways up, guard rail | `shared/neufert.js` (page and figure with every number), `shared/creativeNeufert.js`, the training reward | in use: see [CREATIVE_TRAINING.md](CREATIVE_TRAINING.md) |
 | Space syntax, functional adjacency graphs | graph | wanted neighbours (bath next to bedrooms, kitchen next to living), unwelcome ones (bath door into kitchen or living), no walk through a bedroom, depth from the stair hall | `plans.js` findings `adjacency` and the access score | rules from the literature, not fitted to data |
 | RPLAN, LIFULL HOME'S, FloorNet, ArchGraph and similar graph collections | datasets | described in `shared/knowledge.js` (DATASETS) | not used | **nothing downloaded**: they are large, have their own licences and would need your permission |
 
@@ -43,7 +44,8 @@ What changed for each of the three criticisms of that plan:
 * It does not train or fine-tune a model, and it does not read the datasets. A next step with data would be to count how often room types touch in RPLAN or LIFULL plans and use those
   frequencies instead of the hand-written adjacency list.
 * It does not replace the Landesbauordnung of your state, a fire-safety concept or an architect's signature.
-* Window area (1/8 of the floor) and escape windows are documented, not yet checked: the plan builder asks for a gable wall or a dormer as daylight.
+* Window area (1/8 of the floor) and escape windows are documented, not yet checked. Since 15 Dec 2026 a living space needs a window or dormer that is really there (`daylightOf` in `shared/plans.js`): where there is none, the plan
+  adds one if the roof is high enough, draws it in orange, and cannot get the grade A.
 
 ## Adding to it
 

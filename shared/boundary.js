@@ -2,7 +2,7 @@
 // All coordinates are in metres; GRID_STEP = 0.5 m (50 cm).
 import { sanitizeRoom, itemRects, stairRect } from './engine.js';
 import { defOf } from './params.js';
-import { countedArea, hallRect, planFromRects, sanitizeBrief } from './plans.js';
+import { countedArea, hallRect, planFromRects, planRoom, sanitizeBrief } from './plans.js';
 import { defaultLinks } from './links.js';
 import { furnishPlan } from './furnish.js';
 import { fitProblems } from './pitchwiseTools.js';
@@ -475,7 +475,7 @@ export function evaluateSketchedSpaces(roomIn, spaces, { seed = 1, boundary = nu
   const plan = planFromRects(room, brief, rects, boundary ? { boundary } : {});
   if (!plan) return { ok: false, overlaps, error: 'Could not evaluate sketched spaces.' };
 
-  const furn = furnishPlan(room, plan, { seed });
+  const furn = furnishPlan(planRoom(room, plan), plan, { seed });
   const fit = fitProblems(room, plan, furn.items);
   const w = watchPlan(room, plan, { items: furn.items, boundary, seed });
   const creative = findCreativeSolutions(room, plan, furn.items, { boundary });
@@ -503,12 +503,13 @@ export function evaluateSketchedSpaces(roomIn, spaces, { seed = 1, boundary = nu
     topology: 'sketched-spaces',
     watch: {
       ok: w.ok && overlaps.length === 0 && autoHall.stairOverlaps.length === 0,
-      grade: (overlaps.length || autoHall.stairOverlaps.length) && w.grade === 'A' ? 'C' : w.grade,
+      grade: (overlaps.length || autoHall.stairOverlaps.length) && w.ok ? 'C' : w.grade,
       compositeScore: Math.round(w.compositeScore * 100),
       walkthroughs: w.metrics.walkthroughs,
       furniturePassed: w.metrics.furniturePassed,
       furnitureTotal: w.metrics.furnitureTotal,
       blockers: [...autoHall.stairOverlaps, ...overlaps.map((o) => `Spaces ${o.a} and ${o.b} overlap`), ...w.blockers],
+      compromises: w.compromises,
     },
     rooms: plan.rooms.filter((r) => r.type !== 'hall').map((r) => ({
       id: r.id,

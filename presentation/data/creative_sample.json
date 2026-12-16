@@ -1,0 +1,655 @@
+{
+ "ask": "Two bedrooms, a study and a bathroom next to the main bedroom.",
+ "qwen": "qwen3.8-27b",
+ "eyes": false,
+ "stopped": "nothing left to repair",
+ "unavoidable": [
+  "1 room needs a new window"
+ ],
+ "frames": [
+  {
+   "note": "first plan",
+   "grade": "B",
+   "score": 88,
+   "problems": [
+    "1 room needs a new window",
+    "Bedroom (bed2) 6.5 m² instead of 14 m²"
+   ],
+   "rooms": [
+    {
+     "id": "hall",
+     "type": "hall",
+     "rect": [
+      2.3,
+      0,
+      4.739999999999999,
+      2.99
+     ],
+     "m2": 6
+    },
+    {
+     "id": "bed1",
+     "type": "bedroom",
+     "rect": [
+      0,
+      2.99,
+      3.2,
+      10
+     ],
+     "m2": 16.8
+    },
+    {
+     "id": "bed2",
+     "type": "bedroom",
+     "rect": [
+      4.739999999999999,
+      0,
+      8,
+      2.99
+     ],
+     "m2": 6.5
+    },
+    {
+     "id": "stu",
+     "type": "study",
+     "rect": [
+      3.2,
+      2.99,
+      8,
+      10
+     ],
+     "m2": 26.7
+    },
+    {
+     "id": "bath",
+     "type": "bath",
+     "rect": [
+      0,
+      0,
+      2.3,
+      2.99
+     ],
+     "m2": 4
+    }
+   ]
+  },
+  {
+   "note": "swap_rooms",
+   "grade": "B",
+   "score": 89,
+   "problems": [
+    "1 room needs a new window",
+    "Study (stu) 6.5 m² instead of 10 m²"
+   ],
+   "rooms": [
+    {
+     "id": "hall",
+     "type": "hall",
+     "rect": [
+      2.3,
+      0,
+      4.739999999999999,
+      2.99
+     ],
+     "m2": 6
+    },
+    {
+     "id": "bed1",
+     "type": "bedroom",
+     "rect": [
+      0,
+      2.99,
+      3.2,
+      10
+     ],
+     "m2": 16.8
+    },
+    {
+     "id": "bed2",
+     "type": "bedroom",
+     "rect": [
+      3.2,
+      2.99,
+      8,
+      10
+     ],
+     "m2": 26.7
+    },
+    {
+     "id": "stu",
+     "type": "study",
+     "rect": [
+      4.739999999999999,
+      0,
+      8,
+      2.99
+     ],
+     "m2": 6.5
+    },
+    {
+     "id": "bath",
+     "type": "bath",
+     "rect": [
+      0,
+      0,
+      2.3,
+      2.99
+     ],
+     "m2": 4
+    }
+   ],
+   "by": "rules",
+   "moves": [
+    {
+     "do": "swap_rooms",
+     "a": "bed2",
+     "b": "stu"
+    }
+   ]
+  },
+  {
+   "note": "resize_room",
+   "grade": "B",
+   "score": 91,
+   "problems": [
+    "1 room needs a new window"
+   ],
+   "rooms": [
+    {
+     "id": "hall",
+     "type": "hall",
+     "rect": [
+      2.06,
+      0,
+      4.739999999999999,
+      3.44
+     ],
+     "m2": 7.7
+    },
+    {
+     "id": "bed1",
+     "type": "bedroom",
+     "rect": [
+      0,
+      3.44,
+      3.2,
+      10
+     ],
+     "m2": 15.7
+    },
+    {
+     "id": "bed2",
+     "type": "bedroom",
+     "rect": [
+      3.2,
+      3.44,
+      8,
+      10
+     ],
+     "m2": 24.9
+    },
+    {
+     "id": "stu",
+     "type": "study",
+     "rect": [
+      4.739999999999999,
+      0,
+      8,
+      3.44
+     ],
+     "m2": 7.6
+    },
+    {
+     "id": "bath",
+     "type": "bath",
+     "rect": [
+      0,
+      0,
+      2.06,
+      3.44
+     ],
+     "m2": 4
+    }
+   ],
+   "by": "model",
+   "moves": [
+    {
+     "do": "resize_room",
+     "room": "stu",
+     "area": 10
+    }
+   ]
+  }
+ ],
+ "roof": {
+  "width": 8,
+  "depth": 10,
+  "knee": 1,
+  "pitch": 45,
+  "top": 5.5,
+  "dormers": [
+   {
+    "side": "left",
+    "center": 5,
+    "width": 2,
+    "depth": 1.4,
+    "height": 2.4,
+    "source": {
+     "width": "Room default",
+     "depth": "Room default",
+     "height": "Room default"
+    },
+    "rect": [
+     0,
+     4,
+     1.4,
+     6
+    ]
+   }
+  ],
+  "stair": [
+   3.55,
+   0.3,
+   4.45,
+   2.6999999999999997
+  ],
+  "windows": [
+   {
+    "wall": "N",
+    "pos": 4,
+    "width": 1.2
+   },
+   {
+    "wall": "S",
+    "pos": 4,
+    "width": 1.2
+   }
+  ]
+ },
+ "scene": {
+  "w": 8,
+  "d": 10,
+  "rooms": [
+   {
+    "id": "hall",
+    "type": "hall",
+    "rect": [
+     2.06,
+     0,
+     4.74,
+     3.44
+    ],
+    "light": false
+   },
+   {
+    "id": "bed1",
+    "type": "bedroom",
+    "rect": [
+     0,
+     3.44,
+     3.2,
+     10
+    ],
+    "light": true
+   },
+   {
+    "id": "bed2",
+    "type": "bedroom",
+    "rect": [
+     3.2,
+     3.44,
+     8,
+     10
+    ],
+    "light": true
+   },
+   {
+    "id": "stu",
+    "type": "study",
+    "rect": [
+     4.74,
+     0,
+     8,
+     3.44
+    ],
+    "light": true
+   },
+   {
+    "id": "bath",
+    "type": "bath",
+    "rect": [
+     0,
+     0,
+     2.06,
+     3.44
+    ],
+    "light": false
+   }
+  ],
+  "windows": [
+   {
+    "wall": "N",
+    "pos": 4,
+    "width": 1.2
+   },
+   {
+    "wall": "S",
+    "pos": 4,
+    "width": 1.2
+   },
+   {
+    "wall": "N",
+    "pos": 5.45,
+    "width": 1
+   },
+   {
+    "wall": "W",
+    "pos": 5,
+    "width": 1.4
+   }
+  ],
+  "roofWindows": [],
+  "stair": [
+   3.55,
+   0.3,
+   4.45,
+   2.7
+  ],
+  "doors": [
+   {
+    "mid": [
+     2.63,
+     3.44
+    ],
+    "vertical": false,
+    "width": 0.9,
+    "swing": [
+     2.18,
+     3.44,
+     3.08,
+     4.34
+    ]
+   },
+   {
+    "mid": [
+     3.958,
+     3.44
+    ],
+    "vertical": false,
+    "width": 0.9,
+    "swing": [
+     3.508,
+     3.44,
+     4.408,
+     4.34
+    ]
+   },
+   {
+    "mid": [
+     4.74,
+     2.682
+    ],
+    "vertical": true,
+    "width": 0.9,
+    "swing": [
+     4.74,
+     2.232,
+     5.64,
+     3.132
+    ]
+   },
+   {
+    "mid": [
+     2.06,
+     2.682
+    ],
+    "vertical": true,
+    "width": 0.9,
+    "swing": [
+     1.16,
+     2.232,
+     2.06,
+     3.132
+    ]
+   }
+  ],
+  "items": [
+   {
+    "type": "bed_double",
+    "rot": 0,
+    "room": "bed1",
+    "rect": [
+     0.5,
+     3.5,
+     2.1,
+     5.5
+    ]
+   },
+   {
+    "type": "wardrobe",
+    "rot": 1,
+    "room": "bed1",
+    "rect": [
+     2.5,
+     8.4,
+     3.1,
+     9.6
+    ]
+   },
+   {
+    "type": "bed_double",
+    "rot": 0,
+    "room": "bed2",
+    "rect": [
+     5.6,
+     3.5,
+     7.2,
+     5.5
+    ]
+   },
+   {
+    "type": "wardrobe",
+    "rot": 3,
+    "room": "bed2",
+    "rect": [
+     3.3,
+     4.4,
+     3.9,
+     5.6
+    ]
+   },
+   {
+    "type": "desk",
+    "rot": 1,
+    "room": "stu",
+    "rect": [
+     6.9,
+     0.4,
+     7.6,
+     1.8
+    ]
+   },
+   {
+    "type": "shelf",
+    "rot": 3,
+    "room": "stu",
+    "rect": [
+     4.8,
+     0.7,
+     5.1,
+     1.5
+    ]
+   },
+   {
+    "type": "toilet",
+    "rot": 3,
+    "room": "bath",
+    "rect": [
+     0.4,
+     0.9,
+     1.1,
+     1.3
+    ]
+   },
+   {
+    "type": "basin",
+    "rot": 0,
+    "room": "bath",
+    "rect": [
+     1.4,
+     0.4,
+     2,
+     0.85
+    ]
+   }
+  ],
+  "storage": [
+   [
+    7.035,
+    5.5,
+    7.635,
+    9.6
+   ],
+   [
+    0.365,
+    6,
+    0.965,
+    9.6
+   ],
+   [
+    7.035,
+    1.8,
+    7.635,
+    3.35
+   ],
+   [
+    0.365,
+    1.3,
+    0.965,
+    2.2
+   ]
+  ]
+ },
+ "storage": [
+  {
+   "use": "shelves",
+   "side": "right",
+   "y0": 5.5,
+   "y1": 9.6,
+   "depth": 0.6,
+   "height": 1.95,
+   "m3": 4.1,
+   "m2": 2.46,
+   "posture": "stand",
+   "ok": true,
+   "replaces": [
+    "chest"
+   ],
+   "room": "bed2",
+   "roomLabel": "Bedroom",
+   "cites": [
+    "Neufert p. 28 f. 16",
+    "Neufert p. 159 f. 1",
+    "Neufert p. 28 f. 19"
+   ]
+  },
+  {
+   "use": "shelves",
+   "side": "left",
+   "y0": 6,
+   "y1": 9.6,
+   "depth": 0.6,
+   "height": 1.95,
+   "m3": 3.66,
+   "m2": 2.16,
+   "posture": "stand",
+   "ok": true,
+   "replaces": [
+    "chest"
+   ],
+   "room": "bed1",
+   "roomLabel": "Bedroom",
+   "cites": [
+    "Neufert p. 28 f. 16",
+    "Neufert p. 159 f. 1",
+    "Neufert p. 28 f. 19"
+   ]
+  },
+  {
+   "use": "shelves",
+   "side": "right",
+   "y0": 1.8,
+   "y1": 3.35,
+   "depth": 0.6,
+   "height": 1.95,
+   "m3": 1.55,
+   "m2": 0.93,
+   "posture": "stand",
+   "ok": true,
+   "replaces": [],
+   "room": "stu",
+   "roomLabel": "Study",
+   "cites": [
+    "Neufert p. 28 f. 16",
+    "Neufert p. 159 f. 1",
+    "Neufert p. 28 f. 19"
+   ]
+  },
+  {
+   "use": "shelves",
+   "side": "left",
+   "y0": 1.3,
+   "y1": 2.2,
+   "depth": 0.6,
+   "height": 1.95,
+   "m3": 0.9,
+   "m2": 0.54,
+   "posture": "stand",
+   "ok": true,
+   "replaces": [],
+   "room": "bath",
+   "roomLabel": "Bathroom",
+   "cites": [
+    "Neufert p. 28 f. 16",
+    "Neufert p. 159 f. 1",
+    "Neufert p. 28 f. 19"
+   ]
+  }
+ ],
+ "storageM3": 10.2,
+ "mezzanine": {
+  "use": "sleep",
+  "x0": 3,
+  "x1": 5,
+  "y0": 2.7,
+  "y1": 6.7,
+  "deckHeight": 2.2,
+  "access": {
+   "type": "stair",
+   "x0": 3.75,
+   "x1": 4.25,
+   "y0": 6.7,
+   "y1": 8.8
+  },
+  "m2": 8,
+  "edgeFree": 1.8,
+  "ridgeFree": 2.8,
+  "guard": {
+   "height": 0.9,
+   "run_m": 11.5,
+   "cite": "Neufert p. 122"
+  },
+  "ok": true,
+  "room": "bed2",
+  "roomLabel": "Bedroom",
+  "wayLabel": "additional stair 21/21",
+  "wayRun": 2.1,
+  "wayWide": 0.5,
+  "cites": [
+   "Neufert p. 28 f. 1",
+   "Neufert p. 121 f. 3",
+   "Neufert p. 122"
+  ]
+ },
+ "mezzM2": 8
+}

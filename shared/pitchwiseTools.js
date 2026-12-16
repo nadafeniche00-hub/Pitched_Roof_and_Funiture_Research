@@ -7,11 +7,11 @@
 // Pure functions of plain data (browser, Node, tests).
 import { sanitizeRoom, evaluate } from './engine.js';
 import { CATALOG } from './catalog.js';
-import { capacity, generatePlans, sanitizeBrief, typeOf, ROOM_TYPES } from './plans.js';
+import { capacity, countedArea, generatePlans, netRect, planRoom, sanitizeBrief, typeOf, ROOM_TYPES } from './plans.js';
 import { furnishPlan } from './furnish.js';
-import { swingRects } from './doors.js';
+import { freeRects } from './doors.js';
 import { roofOptions } from './roofOptions.js';
-import { rankPlansWithWatcher, watchPlan } from './watcher.js';
+import { gradeWord, rankPlansWithWatcher, watchPlan } from './watcher.js';
 import { findCreativeSolutions } from './creativeSolutions.js';
 
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -20,7 +20,7 @@ const countByType = (rooms) => rooms.reduce((m, r) => { if (r.type !== 'hall') m
 /** The 4 clean, easy-to-understand tools exposed to the Qwen LLM (+ finish). */
 export const TOOLS = {
   plan_rooms: 'args {"rooms":[{"id":"short-id","type":"' + Object.keys(ROOM_TYPES).join('|') + '","area":number}],"links":[["id-a","id-b","near|must"]]} OR for follow-ups {"resize":[...],"add":[...],"remove":[...]}. Records or updates the rooms and checks if the roof can hold them.',
-  make_layouts: 'args {"seed":integer optional}. Generates up to 3 layouts under this roof (respecting any sketched boundary) and ranks them with the Architectural Watcher (grade A/B/C/FAIL, walk-throughs, furniture fit).',
+  make_layouts: 'args {"seed":integer optional}. Generates up to 3 layouts under this roof (respecting any sketched boundary) and ranks them with the Architectural Watcher (grade A = everything asked for, B = works with the listed compromises, C = a room is missing, FAIL; walk-throughs, furniture fit).',
   furnish_and_watch: 'args {"option":1|2|3,"repair":boolean optional (default true)}. Furnishes that option, automatically repairs fit issues when possible, and returns the full Architectural Watcher check.',
   creative_solutions: 'args {"option":1|2|3 optional,"includeRoofOptions":boolean optional}. Finds measured creative pitched-roof furniture & storage ideas (sloped eaves wardrobes, platform beds, dormer nooks, under-stair cupboards, ridge mezzanines) and optional roof changes.',
 };
@@ -51,9 +51,10 @@ export function missingRooms(asked, plan) {
 }
 
 /** The fit check of the technical plan (the same evaluate() call) on the placed furniture. A piece that found a place can still fail it. */
-export function fitProblems(room, plan, items, preEval = null) {
+export function fitProblems(roomIn, plan, items, preEval = null) {
+  const room = planRoom(roomIn, plan);
   const byId = Object.fromEntries(items.map((it) => [it.id, it]));
-  const swings = swingRects(plan);
+  const swings = freeRects(plan);
   const checked = (preEval || evaluate(swings.length ? { ...room, swings } : room, items)).items;
   return {
     passed: checked.filter((c) => c.status === 'ok').length,
@@ -78,19 +79,23 @@ export function layoutFacts(session, i) {
       furniturePassed: w.metrics.furniturePassed,
       furnitureTotal: w.metrics.furnitureTotal,
       blockers: w.blockers,
+      compromises: w.compromises || [],
     } : null,
     rooms: plan.rooms.filter((r) => r.type !== 'hall').map((r) => ({ id: r.id, type: r.type, wantedM2: session.brief.rooms.find((q) => q.id === r.id)?.area ?? null, countedM2: r1(r.counted), usableShare: Math.round(r.share * 100) })),
     warnings: plan.findings.filter((x) => x.severity === 'warn').map((x) => x.msg),
     missing: missingRooms(session.firstBrief, plan),
-    changes: plan.adjusted || [],
+    changes: [...(plan.adjusted || []), ...(session.spare ? [session.spare] : [])],
     furniture: f ? { placed: f.placed, total: f.total, byRoom: f.byRoom, passed: f.passed, problems: f.problems, seed: f.seed ?? session.seed } : null,
   };
 }
 
 const furnishAt = (room, plan, seed) => {
-  const f = furnishPlan(room, plan, { seed });
+  const f = furnishPlan(planRoom(room, plan), plan, { seed });
   return { ...f, ...fitProblems(room, plan, f.items), seed };
 };
+
+/** The model gets one score, the one on the screen: with two it quoted the other one. */
+const forModel = (w) => { if (!w) return w; const { compositeScore, ...rest } = w; return rest; }; // eslint-disable-line no-unused-vars
 
 const isBetterFit = (a, b) => a.passed > b.passed || (a.passed === b.passed && a.placed > b.placed) || (a.passed === b.passed && a.placed === b.placed && a.problems.length < b.problems.length);
 
@@ -140,7 +145,7 @@ function doMakeLayouts(s, args) {
     s.plans = []; s.watches = []; s._watchFurn = {}; s.furnished = {};
     throw new Error('no layout could be made for this brief under this roof');
   }
-  const rankedAll = rankPlansWithWatcher(s.room, raw, { boundary: s.boundary, seed, repairAttempts: 0 });
+  const rankedAll = rankPlansWithWatcher(s.room, raw, { boundary: s.boundary, seed, repairAttempts: 0, asked: s.firstBrief });
   const passing = rankedAll.filter((r) => r.watch.ok);
   const ranked = (passing.length ? passing : rankedAll.slice(0, 1)).slice(0, 3);
   s.plans = ranked.map((r) => r.plan);
@@ -163,7 +168,9 @@ function doMakeLayouts(s, args) {
     };
   });
   s.seed = seed; s.furnished = {};
-  return { layouts: s.plans.map((_, i) => layoutFacts(s, i)).map(({ furniture, rooms, warnings, ...x }) => ({ ...x, rooms, warnings: warnings.slice(0, 4) })) };
+  const c = { ...capacity(s.room, s.brief), have: countedArea(s.room, netRect(s.room, [0, 0, s.room.width, s.room.depth])).counted }; // between the outer walls
+  s.spare = !s.boundary && c.need < 0.6 * c.have ? `The roof gives ${c.have.toFixed(0)} m² of usable floor and this request needs about ${c.need.toFixed(0)} m²: there is room for more.` : null;
+  return { layouts: s.plans.map((_, i) => layoutFacts(s, i)).map(({ furniture, rooms, warnings, watch, ...x }) => ({ ...x, watch: forModel(watch), rooms, warnings: warnings.slice(0, 4) })) };
 }
 
 function doFurnishAndWatch(s, args, { autoRepair = true } = {}) {
@@ -183,13 +190,14 @@ function doFurnishAndWatch(s, args, { autoRepair = true } = {}) {
     }
   }
   s.furnished[i] = best;
-  const w = watchPlan(s.room, s.plans[i], { items: best.items, boundary: s.boundary, seed: best.seed ?? fseed });
+  const w = watchPlan(s.room, s.plans[i], { items: best.items, boundary: s.boundary, seed: best.seed ?? fseed, asked: s.firstBrief });
   s.watches[i] = w;
   const { placed, total, byRoom, passed, problems, seed: usedSeed } = best;
   return {
     option: i + 1,
     seed: usedSeed ?? fseed,
-    watcher: { ok: w.ok, grade: w.grade, compositeScore: Math.round(w.compositeScore * 100), walkthroughs: w.metrics.walkthroughs, blockers: w.blockers },
+    score: Math.round(s.plans[i].score * 100),
+    watcher: { ok: w.ok, grade: w.grade, meaning: gradeWord(w).toLowerCase(), compromises: w.compromises, walkthroughs: w.metrics.walkthroughs, blockers: w.blockers },
     placed,
     total,
     passedFitCheck: passed,
@@ -224,11 +232,16 @@ function doCreativeSolutions(s, args) {
     eavesCabinets: cr.storage.length,
     storageM2: cr.customStorageM2,
     storageM3: cr.customStorageM3,
-    mezzaninePossible: !!cr.mezzanine,
-    bestMezzanineM2: cr.mezzM2,
-    bestDeckHeightM: cr.mezzanine ? cr.mezzanine.deckHeight : null,
-    freeAboveM: cr.mezzanine ? cr.mezzanine.freeAbove : null,
-    feasibleMezzanineOptions: cr.feasibleMezzanineOptions,
+    // with a way up, and clear of the furniture: the area that height alone would allow is not given to the model, it advertised that one
+    mezzaninePossible: cr.neufert ? !!cr.neufert.mezzanine : !!cr.mezzanine,
+    bestMezzanineM2: cr.neufert ? cr.neufert.mezzM2 : cr.mezzM2,
+    ...(cr.neufert ? {} : { bestDeckHeightM: cr.mezzanine ? cr.mezzanine.deckHeight : null, freeAboveM: cr.mezzanine ? cr.mezzanine.freeAbove : null, feasibleMezzanineOptions: cr.feasibleMezzanineOptions }),
+    // what a person can really reach and use in this plan (Neufert): prefer these numbers
+    checkedWithNeufert: cr.neufert && {
+      storageM3: cr.neufert.storageM3,
+      units: cr.neufert.storage.map((u) => ({ room: u.roomLabel, use: u.use, lengthM: +(u.y1 - u.y0).toFixed(2), depthM: u.depth, heightM: u.height, m3: u.m3, ...(u.replaces.length ? { replaces: u.replaces.join(' and ') } : {}), source: u.cites.join('; ') })),
+      mezzanine: cr.neufert.mezzanine ? { use: cr.neufert.mezzanine.use, m2: cr.neufert.mezzM2, deckHeightM: cr.neufert.mezzanine.deckHeight, freeUnderRidgeM: cr.neufert.mezzanine.ridgeFree, wayUp: `${cr.neufert.mezzanine.wayLabel}, ${cr.neufert.mezzanine.wayWide} x ${cr.neufert.mezzanine.wayRun} m, ${cr.neufert.mezzanine.roomLabel}`, guardRailM: cr.neufert.mezzanine.guard?.height ?? null, source: cr.neufert.mezzanine.cites.join('; ') } : 'none: no deck with a way up fits this roof and plan',
+    },
     solutions: cr.solutions.map((x) => ({ room: x.roomLabel, category: x.category, title: x.title, measured: x.measured, why: x.why })),
     roofOptions: roofSummary,
   };

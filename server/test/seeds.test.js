@@ -32,7 +32,7 @@ test('the generator takes the seeds up, a plan can name the flat it comes from, 
     { rooms: [{ id: 'bed', type: 'bedroom', area: 16 }, { id: 'kid', type: 'child', area: 12 }, { id: 'bath', type: 'bath', area: 5 }], links: [] }];
   for (const b of briefs) {
     for (let seed = 1; seed <= 6; seed++) {
-      const plans = generatePlans(room, b, { seed });
+      const plans = generatePlans(room, b, { seed, keep: 14 }); // the whole pool: since the walls of every candidate slide to their best place, the real flats compete but seldom reach the first three
       assert.ok(plans.length > 0);
       for (const p of plans) { all += 1; if (p.inspiredBy) { named += 1; assert.match(p.inspiredBy.id, /^msd\d+$/); } else assert.equal(p.inspiredBy, null); }
     }

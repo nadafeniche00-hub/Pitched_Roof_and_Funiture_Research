@@ -6,7 +6,7 @@ import { Icon } from './Icon.jsx';
 import { save } from './PlanExport.jsx';
 import { demoJson } from '../lib/revitExport.js';
 import { techPrimitives, toDxf, toSheetSvg } from '../lib/techPlan.js';
-import { watchPlan } from '@shared/watcher.js';
+import { gradeWord, watchPlan } from '@shared/watcher.js';
 
 // The steps after "describe" of the guided view (Guided.jsx). The first two reuse the planner's own views, sized to the window; the last two are the way out of the app.
 
@@ -28,7 +28,7 @@ function WatcherStrip() {
         boxShadow: '3px 3px 0 rgba(20,22,28,0.18)',
       }}
     >
-      Watcher Grade {watch.grade} ({watch.ok ? 'PASS' : 'BLOCKED'}) · {watch.metrics.walkthroughs} walk-through{watch.metrics.walkthroughs === 1 ? '' : 's'} · {watch.metrics.furniturePassed}/{watch.metrics.furnitureTotal} fit
+      Watcher Grade {watch.grade} ({gradeWord(watch)}) · {watch.metrics.walkthroughs} walk-through{watch.metrics.walkthroughs === 1 ? '' : 's'} · {watch.metrics.furniturePassed}/{watch.metrics.furnitureTotal} fit
       {watch.blockers.length > 0 ? ` · ${watch.blockers[0]}` : ''}
     </div>
   );

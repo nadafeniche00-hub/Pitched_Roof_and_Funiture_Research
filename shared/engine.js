@@ -69,7 +69,7 @@ export function sanitizeRoom(r = {}) {
       ? { x: clamp(r.stair.x, 0, width, 2), y: clamp(r.stair.y, 0, depth, 0.2), w: clamp(r.stair.w, 0.5, 3, 0.9), d: clamp(r.stair.d, 0.5, 5, 2) }
       : null,
     doors: (Array.isArray(r.doors) ? r.doors : []).slice(0, 6).map((d) => ({ wall: wall(d.wall), pos: clamp(d.pos, 0, 14, 1), width: clamp(d.width, 0.6, 1.5, 0.9) })),
-    windows: (Array.isArray(r.windows) ? r.windows : []).slice(0, 8).map((d) => ({ wall: wall(d.wall), pos: clamp(d.pos, 0, 14, 1), width: clamp(d.width, 0.4, 4, 1) })),
+    windows: (Array.isArray(r.windows) ? r.windows : []).slice(0, 8).map((d) => ({ wall: wall(d.wall), pos: clamp(d.pos, 0, 14, 1), width: clamp(d.width, 0.4, 4, 1), ...(d.new ? { new: true } : {}) })), // new = a plan asks for it, it is not there yet
   };
 }
 

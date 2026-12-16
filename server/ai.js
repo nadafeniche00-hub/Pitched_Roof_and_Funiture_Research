@@ -24,7 +24,12 @@ const cfg = () => ({
 });
 export const configured = () => { const c = cfg(); return !!(c.url && c.key && c.model); };
 
-async function call(path, body, { timeout = 60000, method = 'POST' } = {}) {
+/** A kept-alive connection can be closed by the server while the engine calculates: the next request then fails at once, without an answer. That one is sent again, once. */
+async function call(path, body, opts = {}) {
+  const t0 = Date.now();
+  try { return await callOnce(path, body, opts); } catch (e) { if (e instanceof TypeError && Date.now() - t0 < 5000) return callOnce(path, body, opts); throw e; }
+}
+async function callOnce(path, body, { timeout = 60000, method = 'POST' } = {}) {
   const c = cfg(), ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeout);
   try {
     const r = await fetch(`${c.url}${path}`, { method, signal: ctl.signal, headers: { Authorization: `Bearer ${c.key}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -394,6 +399,7 @@ export async function analyzeProvidedPlan(dataUrl, opts = {}) {
       furniturePassed: w.metrics.furniturePassed,
       furnitureTotal: w.metrics.furnitureTotal,
       blockers: w.blockers,
+      compromises: w.compromises,
     },
     rooms: plan.rooms.filter((r) => r.type !== 'hall').map((r) => ({
       id: r.id,

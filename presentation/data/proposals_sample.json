@@ -1,0 +1,176 @@
+{
+ "room": {
+  "width": 8,
+  "knee": 1,
+  "pitch": 45,
+  "top": 5.5,
+  "depth": 10
+ },
+ "wish": {
+  "storage_m3": 10,
+  "hang_m": 0,
+  "bed": false,
+  "desk": false,
+  "loft": {
+   "use": "sleep",
+   "area": 8
+  }
+ },
+ "proposals": [
+  {
+   "mistake": "no way up",
+   "proposal": {
+    "storage": [
+     {
+      "use": "shelves",
+      "side": "right",
+      "y0": 0.4,
+      "y1": 9.6,
+      "depth": 0.6,
+      "height": 1.95
+     },
+     {
+      "use": "shelves",
+      "side": "left",
+      "y0": 0.4,
+      "y1": 1.2,
+      "depth": 0.6,
+      "height": 1.95
+     }
+    ],
+    "mezzanine": {
+     "use": "sleep",
+     "x0": 3,
+     "x1": 5,
+     "y0": 5.6,
+     "y1": 9.6,
+     "deckHeight": 2.2
+    }
+   },
+   "reward": 0.7838,
+   "errors": []
+  },
+  {
+   "mistake": "too tall for the slope",
+   "proposal": {
+    "storage": [
+     {
+      "use": "shelves",
+      "side": "right",
+      "y0": 0.4,
+      "y1": 9.6,
+      "depth": 0.6,
+      "height": 1.95
+     },
+     {
+      "use": "shelves",
+      "side": "left",
+      "y0": 0.4,
+      "y1": 1.2,
+      "depth": 0.6,
+      "height": 2
+     }
+    ],
+    "mezzanine": {
+     "use": "sleep",
+     "x0": 3,
+     "x1": 5,
+     "y0": 5.6,
+     "y1": 9.6,
+     "deckHeight": 2.2,
+     "access": {
+      "type": "stair",
+      "x0": 3.75,
+      "x1": 4.25,
+      "y0": 3.5,
+      "y1": 5.6
+     }
+    }
+   },
+   "reward": 0,
+   "errors": [
+    "storage 2: the roof is only 1.96 m high at its front edge, the unit is 2 m"
+   ]
+  },
+  {
+   "mistake": null,
+   "proposal": {
+    "storage": [
+     {
+      "use": "shelves",
+      "side": "right",
+      "y0": 0.4,
+      "y1": 9.6,
+      "depth": 0.6,
+      "height": 1.95
+     },
+     {
+      "use": "shelves",
+      "side": "left",
+      "y0": 0.4,
+      "y1": 1.2,
+      "depth": 0.6,
+      "height": 1.95
+     }
+    ],
+    "mezzanine": {
+     "use": "sleep",
+     "x0": 3,
+     "x1": 5,
+     "y0": 5.6,
+     "y1": 9.6,
+     "deckHeight": 2.2,
+     "access": {
+      "type": "stair",
+      "x0": 3.75,
+      "x1": 4.25,
+      "y0": 3.5,
+      "y1": 5.6
+     }
+    }
+   },
+   "reward": 0.9998,
+   "errors": []
+  },
+  {
+   "mistake": "deck too low to walk under",
+   "proposal": {
+    "storage": [
+     {
+      "use": "shelves",
+      "side": "right",
+      "y0": 0.4,
+      "y1": 9.6,
+      "depth": 0.6,
+      "height": 1.95
+     },
+     {
+      "use": "shelves",
+      "side": "left",
+      "y0": 0.4,
+      "y1": 1.2,
+      "depth": 0.6,
+      "height": 1.95
+     }
+    ],
+    "mezzanine": {
+     "use": "sleep",
+     "x0": 3,
+     "x1": 5,
+     "y0": 5.6,
+     "y1": 9.6,
+     "deckHeight": 1.9,
+     "access": {
+      "type": "stair",
+      "x0": 3.75,
+      "x1": 4.25,
+      "y0": 3.5,
+      "y1": 5.6
+     }
+    }
+   },
+   "reward": 0.7878,
+   "errors": []
+  }
+ ]
+}

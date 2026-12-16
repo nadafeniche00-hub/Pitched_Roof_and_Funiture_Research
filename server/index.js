@@ -18,7 +18,7 @@ import { scrapeUrl } from './scrape.js';
 import { guessType } from '../shared/furnitureTypes.js';
 import { aiStatus, briefFromText, planFromSketch, roofFromPhoto, analyzeProvidedPlan } from './ai.js';
 import { devOnly } from './devOnly.js';
-import { runPitchWise, runFixed, askCreativeSolutions } from './pitchwise.js';
+import { runPitchWise, runQuick, askCreativeSolutions } from './pitchwise.js';
 import { watchPlan } from '../shared/watcher.js';
 import { listSavedSessions, saveSessionRecord, deleteSavedSession } from './sessionsStore.js';
 
@@ -131,7 +131,7 @@ app.post('/api/pitchwise', async (req, res) => {
   if (!text.trim()) return res.status(400).json({ error: 'Say which rooms you want under the roof.' });
   const prev = req.body?.prev && typeof req.body.prev === 'object' ? req.body.prev : null;
   const boundary = req.body?.boundary && typeof req.body.boundary === 'object' ? req.body.boundary : null;
-  try { res.json(req.body?.quick ? runFixed(text, req.body?.room, { note: 'Quick layout: no language model was asked.', prev, boundary }) : await runPitchWise(text, req.body?.room, { prev, boundary })); } catch (e) { console.error(e); res.status(500).json({ error: e.message || 'pitchWise failed' }); }
+  try { res.json(req.body?.quick ? await runQuick(text, req.body?.room, { note: 'Quick layout: no language model was asked.', prev, boundary }) : await runPitchWise(text, req.body?.room, { prev, boundary })); } catch (e) { console.error(e); res.status(500).json({ error: e.message || 'pitchWise failed' }); }
 });
 
 // Dedicated creative furniture & storage step (Qwen LLM grounded in measured sloped-roof geometry, with engine fallback)
@@ -155,7 +155,7 @@ app.post('/api/watch', (req, res) => {
     const boundary = req.body?.boundary && typeof req.body.boundary === 'object' ? req.body.boundary : null;
     const seed = Number.isInteger(+req.body?.seed) ? +req.body.seed : 1;
     const w = watchPlan(room, plan, { items, boundary, seed });
-    res.json({ ok: w.ok, grade: w.grade, compositeScore: w.compositeScore, blockers: w.blockers, warnings: w.warnings, metrics: w.metrics });
+    res.json({ ok: w.ok, grade: w.grade, compositeScore: w.compositeScore, blockers: w.blockers, compromises: w.compromises, warnings: w.warnings, metrics: w.metrics });
   } catch (e) { res.status(400).json({ error: e.message || 'watch failed' }); }
 });
 

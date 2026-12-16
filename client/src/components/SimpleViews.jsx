@@ -8,6 +8,8 @@ import { modelLayers, projector, drawn, partitions, furnitureBoxes, CUT } from '
 
 export const ROOM_COLORS = { hall: '#8d8f96', bedroom: '#1f4e8c', child: '#2b63a8', living: '#7a2f6b', kitchen: '#8a6038', study: '#1f6b45', bath: '#1d5c70', wc: '#144a5c', storage: '#5a3d22' };
 
+const NEW_WINDOW = '#d9822b'; // a window the plan asks for, it is not there yet
+
 export function FloorPlan({ room, plan, items, bad, boundary = null, showGrid = true }) {
   const W = room.width, D = room.depth, sr = stairRect(room), T = WALLS.inner, O = WALLS.outer;
   const gx = showGrid ? Array.from({ length: Math.floor(W / 0.5) + 1 }, (_, i) => +(i * 0.5).toFixed(2)) : [];
@@ -33,7 +35,7 @@ export function FloorPlan({ room, plan, items, bad, boundary = null, showGrid = 
         </g>
       )}
       <g clipPath={hasCustom ? `url(#${clipId})` : undefined}>
-        {plan?.rooms.map((r) => <rect key={r.id} x={r.rect[0]} y={r.rect[1]} width={r.w ?? r.rect[2] - r.rect[0]} height={r.d ?? r.rect[3] - r.rect[1]} fill={ROOM_COLORS[r.type] || '#888'} opacity="0.14" />)}
+        {plan?.rooms.map((r) => <rect key={r.id} x={r.rect[0]} y={r.rect[1]} width={r.rect[2] - r.rect[0]} height={r.rect[3] - r.rect[1]} fill={ROOM_COLORS[r.type] || '#888'} opacity="0.14" />)}
       </g>
       {furnitureBoxes(items).map((f) => <rect key={f.id} x={f.rect[0]} y={f.rect[1]} width={f.rect[2] - f.rect[0]} height={f.rect[3] - f.rect[1]} fill={f.def.color} opacity="0.8" stroke={bad.has(f.id) ? '#e8452c' : '#14161c'} strokeWidth={bad.has(f.id) ? 0.09 : 0.025}><title>{`${f.def.label}${bad.has(f.id) ? ': does not pass fit or boundary check' : ''}`}</title></rect>)}
       {room.dormers.map((d, i) => { const r = dormerRect(room, d); return <rect key={i} x={r[0]} y={r[1]} width={r[2] - r[0]} height={r[3] - r[1]} fill="none" stroke="#14161c" strokeWidth="0.03" strokeDasharray="0.14 0.1" />; })}
@@ -71,7 +73,8 @@ export function FloorPlan({ room, plan, items, bad, boundary = null, showGrid = 
       ) : (
         <rect x={O / 2} y={O / 2} width={W - O} height={D - O} fill="none" stroke="#14161c" strokeWidth={O} />
       )}
-      {!hasCustom && room.windows.map((w, i) => { const horiz = w.wall === 'N' || w.wall === 'S', c = w.wall === 'N' || w.wall === 'W' ? O / 2 : (horiz ? D : W) - O / 2; return <line key={i} x1={horiz ? w.pos - w.width / 2 : c} y1={horiz ? c : w.pos - w.width / 2} x2={horiz ? w.pos + w.width / 2 : c} y2={horiz ? c : w.pos + w.width / 2} stroke="#7fc4e8" strokeWidth={O * 0.6} />; })}
+      {!hasCustom && room.windows.map((w, i) => { const horiz = w.wall === 'N' || w.wall === 'S', c = w.wall === 'N' || w.wall === 'W' ? O / 2 : (horiz ? D : W) - O / 2; return <line key={i} x1={horiz ? w.pos - w.width / 2 : c} y1={horiz ? c : w.pos - w.width / 2} x2={horiz ? w.pos + w.width / 2 : c} y2={horiz ? c : w.pos + w.width / 2} stroke={w.new ? NEW_WINDOW : '#7fc4e8'} strokeWidth={O * 0.6}><title>{w.new ? 'New window: this plan needs it' : 'Window'}</title></line>; })}
+      {!hasCustom && Object.values(plan?.daylight || {}).filter((d) => d.by === 'new-roof').map((d, i) => <g key={`rw${i}`}><rect x={d.rect[0]} y={d.rect[1]} width={d.rect[2] - d.rect[0]} height={d.rect[3] - d.rect[1]} fill={NEW_WINDOW} fillOpacity="0.25" stroke={NEW_WINDOW} strokeWidth="0.05" strokeDasharray="0.14 0.08"><title>New roof window: this plan needs it</title></rect></g>)}
       {plan?.rooms.filter((r) => r.id !== 'hall').map((r) => (
         <g key={r.id} className="pw-roomname">
           <text x={(r.rect[0] + r.rect[2]) / 2} y={(r.rect[1] + r.rect[3]) / 2} textAnchor="middle" className="pw-lbl">{typeOf(r.type).label}</text>

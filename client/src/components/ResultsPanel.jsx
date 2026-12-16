@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { defOf } from '@shared/params.js';
 import { CATALOG } from '@shared/catalog.js';
 import { checkLayout, factCheckItem, factCheckRoom } from '@shared/rules.js';
-import { watchPlan } from '@shared/watcher.js';
+import { gradeWord, watchPlan } from '@shared/watcher.js';
 import lod2 from '@shared/lod2Patterns.json';
 import { uiActions } from '../store/uiSlice.js';
 import { itemsActions } from '../store/itemsSlice.js';
@@ -111,11 +111,12 @@ export default function ResultsPanel() {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700 }}>
             <span>Watcher · Grade {watch.grade}</span>
-            <span style={{ color: watch.ok ? '#166534' : '#991b1b' }}>{watch.ok ? 'PASS' : 'BLOCKED'}</span>
+            <span style={{ color: watch.ok ? '#166534' : '#991b1b' }}>{gradeWord(watch)}</span>
           </div>
           <div style={{ marginTop: 2, color: '#334155' }}>
             {watch.metrics.walkthroughs} walk-through{watch.metrics.walkthroughs === 1 ? '' : 's'} · {watch.metrics.furniturePassed}/{watch.metrics.furnitureTotal} fit · score {Math.round(watch.compositeScore * 100)}
           </div>
+          {watch.compromises.length > 0 && <div style={{ marginTop: 4, color: '#7a4a12' }}>{watch.compromises.join('; ')}</div>}
           {watch.blockers.length > 0 && (
             <div style={{ marginTop: 4, color: '#991b1b' }}>{watch.blockers[0]}</div>
           )}

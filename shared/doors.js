@@ -31,16 +31,19 @@ export const sharedRun = (ra, rb, vertical, bounds = null) => {
 
 /**
  * The centre of a door on the wall two rooms share (`edge` = sharedEdge() of the plan builder). A door goes close to the end of the wall that is farther from
- * `away` (the stair), so its leaf can lie against the wall behind it; a wall too short for that keeps the door in the middle.
+ * `away` (the stair), so its leaf can lie against the wall behind it; a wall too short for that keeps the door in the middle. `fits(p)` = the roof is high enough for a door at p: a door that would
+ * stand under the slope moves along the wall to where it fits.
  */
-export function placeDoor(edge, ra, rb, width = DOOR_WIDTH, away = null, bounds = null) {
+export function placeDoor(edge, ra, rb, width = DOOR_WIDTH, away = null, bounds = null, fits = null) {
   const [lo, hi] = sharedRun(ra, rb, edge.vertical, bounds);
-  if (hi - lo < width + 2 * END_GAP) return edge.mid;
   const pt = (s) => (edge.vertical ? [edge.mid[0], s] : [s, edge.mid[1]]);
-  const a = pt(lo + END_GAP + width / 2), b = pt(hi - END_GAP - width / 2);
-  if (!away) return a;
-  const far = (p) => Math.hypot(p[0] - away[0], p[1] - away[1]);
-  return far(a) >= far(b) ? a : b;
+  const a = pt(lo + END_GAP + width / 2), b = pt(hi - END_GAP - width / 2), far = (p) => (away ? Math.hypot(p[0] - away[0], p[1] - away[1]) : 0);
+  const first = hi - lo < width + 2 * END_GAP ? edge.mid : !away || far(a) >= far(b) ? a : b;
+  if (!fits || fits(first)) return first;
+  // under the slope there: the nearest place along the wall where the door has its height
+  let best = null;
+  for (let s = lo + width / 2; s <= hi - width / 2 + 1e-6; s += 0.05) { const p = pt(+s.toFixed(3)), off = Math.hypot(p[0] - first[0], p[1] - first[1]); if (fits(p) && (!best || off < best.off)) best = { p, off }; }
+  return best ? best.p : first;
 }
 
 /**
@@ -63,10 +66,19 @@ export function doorSwing(door, rects) {
   return { rect, side, hinge, into: door.b, w };
 }
 
-/** The swing squares of all the doors of a plan, ready for the furniture engine (room.swings). */
-export function swingRects(plan) {
+const APPROACH = 0.6; // m of free floor in front of a door that leads on from a room
+
+/** The swing squares of all the doors of a plan. */
+export const swingRects = (plan) => freeRects(plan).slice(0, doorsOf(plan).length);
+const doorsOf = (plan) => { const ids = new Set((plan.rooms || []).map((r) => r.id)); return (plan.doors || []).filter((d) => ids.has(d.a) && ids.has(d.b)); };
+
+/** Where nothing may stand, ready for the furniture engine (room.swings): the swing squares, and after them the floor in front of every door that is reached through another room. */
+export function freeRects(plan) {
   const rects = Object.fromEntries((plan.rooms || []).map((r) => [r.id, r.rect]));
-  return (plan.doors || []).filter((d) => rects[d.a] && rects[d.b]).map((d) => doorSwing(d, rects).rect);
+  const doors = doorsOf(plan).map((d) => ({ d, s: doorSwing(d, rects) }));
+  return [...doors.map(({ s }) => s.rect), ...doors.filter(({ d }) => d.a !== 'hall').map(({ d, s: { rect: [x0, y0, x1, y1] } }) => (d.vertical
+    ? (x0 < d.mid[0] - 0.01 ? [x1, y0, x1 + APPROACH, y1] : [x0 - APPROACH, y0, x0, y1])
+    : (y0 < d.mid[1] - 0.01 ? [x0, y1, x1, y1 + APPROACH] : [x0, y0 - APPROACH, x1, y0])))];
 }
 
 const overlap = (a, b) => a[0] < b[2] - 1e-6 && b[0] < a[2] - 1e-6 && a[1] < b[3] - 1e-6 && b[1] < a[3] - 1e-6;

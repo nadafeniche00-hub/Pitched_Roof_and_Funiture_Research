@@ -7,6 +7,7 @@ import { TOOLS, createSession, runTool, layoutFacts } from '../shared/pitchwiseT
 import { findCreativeSolutions } from '../shared/creativeSolutions.js';
 import { parseBriefText } from '../shared/briefText.js';
 import { chat, configured, modelName } from './ai.js';
+import { dinoEyes, selfRepair } from './selfRepair.js';
 
 export const MAX_STEPS = 10;
 const MAX_BAD = 2; // replies in a row that are not a tool call
@@ -19,11 +20,11 @@ ${Object.entries(TOOLS).map(([k, v]) => `- ${k}: ${v}`).join('\n')}
 Always follow this clear 4-step order:
 1. plan_rooms (record requested rooms, or patch them during a follow-up)
 2. make_layouts (generate Watcher-ranked layouts)
-3. furnish_and_watch (furnish, auto-repair, and verify with the Architectural Watcher — prefer options with watcher.ok: true, grade A/B, 0 walk-throughs)
-4. creative_solutions (ALWAYS run this dedicated step to propose tailored sloped-roof furniture, eaves storage, dormer nooks, under-stair cupboards, or a ridge mezzanine)
+3. furnish_and_watch (furnish, auto-repair, and verify with the Architectural Watcher — prefer options with watcher.ok: true, the best grade, the fewest compromises, 0 walk-throughs)
+4. creative_solutions (ALWAYS run this dedicated step to propose tailored sloped-roof furniture, eaves storage, dormer nooks, or a ridge mezzanine)
 Then call finish. You have at most ${MAX_STEPS} replies.
 In plan_rooms, record only the rooms asked for (defaults when no size is given: bedroom 12, child 10, living 18, kitchen 9, study 8, bath 5, wc 2.5, storage 4). Do not drop rooms to chase a score.
-In finish, use the person's language, at most 130 words. Quote only numbers from tool results. State the Watcher grade, any warnings/problems, and highlight 2-3 specific creative furniture & storage solutions from creative_solutions. Concept layout, not a permit drawing.`;
+In finish, use the person's language, at most 130 words. Quote only numbers from tool results. State the Watcher grade. Name every entry of watcher.compromises plainly (a missing room, a new window, a wide hall): never call a plan complete when that list is not empty. Then highlight 2-3 specific creative furniture & storage solutions from creative_solutions. Concept layout, not a permit drawing.`;
 
 /** The first complete JSON object of a reply (a reasoning block and text around it are ignored). */
 export function parseCall(text) {
@@ -79,6 +80,7 @@ function result(session, { option, message, engine, steps, note, request, seen, 
     furnitureItems: chosenF ? chosenF.items : null,
     roofSuggestions: session.roofSuggestions,
     creative: session.creative,
+    repair: session.repairs?.[i] || null,
     state: session.brief ? { brief: session.brief, seed: session.seed, chosen: i >= 0 ? i + 1 : null } : null,
     briefChanged: !!session.brief && !!session.firstBrief && briefKey(session.brief) !== briefKey(session.firstBrief),
     message: message || null,
@@ -87,7 +89,7 @@ function result(session, { option, message, engine, steps, note, request, seen, 
 }
 
 /** The same 4 tools in fixed order, no model: the fallback, and the baseline the agent can be compared with. */
-export function runFixed(request, room, { steps = [], note, t0 = Date.now(), prev = null, boundary = null } = {}) {
+export function runFixed(request, room, { steps = [], note, t0 = Date.now(), prev = null, boundary = null, keepSession = false } = {}) {
   const session = createSession(room, { seed: prev?.seed ?? 1, brief: prev?.brief || null, boundary });
   const call = (tool, args) => { const out = runTool(session, tool, args); steps.push({ by: 'rules', tool, args, ok: !out.error, error: out.error || null }); return out; };
   let briefOk = false;
@@ -96,13 +98,38 @@ export function runFixed(request, room, { steps = [], note, t0 = Date.now(), pre
     const hasEdit = patch.resize.length || patch.add.length || patch.remove.length || patch.links.length;
     briefOk = hasEdit ? !call('plan_rooms', patch).error : true;
   } else {
-    briefOk = !call('plan_rooms', parseBriefText(request).brief).error;
+    const read = parseBriefText(request);
+    if (read.ignored.length) note = `${note ? `${note} ` : ''}Not understood: "${read.ignored.join('", "')}".`;
+    briefOk = !call('plan_rooms', read.brief).error;
   }
   if (briefOk && !call('make_layouts', {}).error) {
     call('furnish_and_watch', { option: 1, repair: true });
     call('creative_solutions', { option: 1 });
   }
-  return result(session, { engine: 'rules', steps, note, request, seen: [], t0 });
+  const out = result(session, { engine: 'rules', steps, note, request, seen: [], t0 });
+  return keepSession ? { ...out, session } : out;
+}
+
+/** The repair loop on one option (server/selfRepair.js), once per option: the plan is repaired in place, then furnished and judged again. Returns the new check, or null when nothing was done. */
+async function repairOption(session, option, steps, { ask, look }) {
+  const i = option - 1;
+  session.repairs ||= {};
+  if (!session.plans[i] || session.repairs[i] || session.boundary) return null; // a sketched outline keeps its walls
+  const log = session.repairs[i] = await selfRepair(session, i, { ask, look });
+  for (const r of log.rounds) steps.push({ by: r.report.some((q) => q.kept) ? r.report.find((q) => q.kept).by : r.by, tool: 'repair', args: { problems: r.problems.length, tries: r.report.length + (r.searched || 0) }, ok: true, error: null, why: r.report.find((q) => q.kept) ? `kept: ${r.report.find((q) => q.kept).moves.map((m) => m.do.replace('_', ' ')).join(' + ')}` : 'no try was better' });
+  return log.changed ? runTool(session, 'furnish_and_watch', { option, repair: true }) : null;
+}
+
+/** pitchWise without the language model: the fixed sequence plus the repair loop with the built-in search (and Grounding DINO, if it runs). */
+export async function runQuick(request, room, opts = {}) {
+  const t0 = Date.now(), steps = [];
+  let look = null;
+  const out = runFixed(request, room, { ...opts, steps, t0, keepSession: true }), { session } = out;
+  delete out.session;
+  if (!out.ok || opts.repair === false || session.boundary) return out;
+  look = await dinoEyes(session.room);
+  if (await repairOption(session, out.chosen, steps, { ask: null, look })) runTool(session, 'creative_solutions', { option: out.chosen });
+  return result(session, { option: out.chosen, engine: 'rules', steps, note: out.note, request, seen: [], t0 });
 }
 
 /** Dedicated Qwen creative furniture & storage brainstormer for an existing plan (or sketched spaces). */
@@ -114,7 +141,7 @@ export async function askCreativeSolutions(room, plan, items, { boundary = null,
     return { ok: true, engine: 'rules', model: null, ms: Date.now() - t0, creative: measured, message: null, note: 'No model server is set: measured creative proposals come directly from the pitched-roof geometry engine.' };
   }
   const sys = `You are pitchWise, a pitched-roof interior architect. Using ONLY the measured creative storage and furniture options provided, write a concise, practical design recommendation (at most 110 words) highlighting the 3 best creative furniture & storage solutions for this roof and rooms. Never invent dimensions or volumes not present in the data. Respond in plain text (no JSON, no markdown code blocks).`;
-  const usr = `Roof: ${room.width}x${room.depth} m, pitch ${room.pitch}°, knee wall ${room.kneeWall} m, max height ${room.maxHeight} m${boundary && !boundary.isRect ? `, custom polygon ${boundary.area} m²` : ''}.\n${goal ? `User focus: ${goal}\n` : ''}Measured creative opportunities: ${JSON.stringify({ storageM2: measured.customStorageM2, storageM3: measured.customStorageM3, mezzM2: measured.mezzM2, solutions: measured.solutions })}`;
+  const usr = `Roof: ${room.width}x${room.depth} m, pitch ${room.pitch}°, knee wall ${room.kneeWall} m, max height ${room.maxHeight} m${boundary && !boundary.isRect ? `, custom polygon ${boundary.area} m²` : ''}.\n${goal ? `User focus: ${goal}\n` : ''}Measured creative opportunities: ${JSON.stringify({ storageM2: measured.customStorageM2, storageM3: measured.customStorageM3, mezzanineM2: measured.neufert ? measured.neufert.mezzM2 : measured.mezzM2, solutions: measured.solutions })}`;
   try {
     const raw = await runner([{ role: 'system', content: sys }, { role: 'user', content: usr }]);
     const message = String(raw || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim().slice(0, 1200);
@@ -165,6 +192,11 @@ export async function runPitchWise(request, room, opts = {}) {
     }
     const out = runTool(session, call.tool, call.args);
     steps.push({ by: 'model', tool: call.tool, args: call.args || {}, why: call.why || null, ok: !out.error, error: out.error || null });
+    if (!out.error && /^furnish/.test(call.tool) && (opts.repair ?? (!opts.ask || !!opts.repairAsk))) { // with a stand-in for the model the loop runs only when asked for
+      const option = Number(call.args?.option ?? 1), again = await repairOption(session, option, steps, { ask: opts.repairAsk || ((m) => chat(m, modelName(), 60000, { temperature: 0.3, chat_template_kwargs: { enable_thinking: false } })), look: await dinoEyes(session.room) }), log = session.repairs?.[option - 1];
+      if (again) Object.assign(out, again);
+      if (log) out.selfRepair = { changed: log.changed, before: { grade: log.before.grade, score: log.before.score }, solved: log.before.problems.filter((p) => !log.after.problems.includes(p)), unavoidable: log.unavoidable };
+    }
     const observation = JSON.stringify(out);
     seen.push(observation);
     messages.push({ role: 'user', content: `Result of ${call.tool}: ${observation}` });

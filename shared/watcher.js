@@ -2,20 +2,29 @@
 // Pure functions of plain data (browser, Node, tests). Used by the live app, the agent, and the v2 training-data generator.
 import { evaluate, sanitizeRoom } from './engine.js';
 import { furnishPlan } from './furnish.js';
-import { swingRects } from './doors.js';
+import { freeRects } from './doors.js';
 import { checkBoundaryConstraints } from './boundary.js';
+import { HALL_SHARE, planRoom, typeOf } from './plans.js';
 
 export const NO_PASS_THROUGH = new Set(['bedroom', 'child', 'bath', 'wc', 'storage']);
 
-/** Inspect a generated or sketched plan + its furnished items and return hard blockers, warnings, and a furniture-aware composite score. */
-export function watchPlan(roomIn, plan, { items = null, boundary = null, seed = 1 } = {}) {
-  const room = sanitizeRoom(roomIn);
+const SMALL = 0.75; // a room below this share of the area asked for is a compromise
+/** What the grade means, in words. */
+export const gradeWord = (w) => (!w?.ok ? 'BLOCKED' : w.grade === 'A' ? 'PASS' : w.grade === 'C' ? 'NOT EVERYTHING ASKED FOR' : 'PASS WITH COMPROMISES');
+
+/**
+ * Inspect a generated or sketched plan + its furnished items and return hard blockers, warnings, and a furniture-aware composite score.
+ * Grades: A = everything asked for, every living space has a window, the furniture fits. B = works, with the compromises that are listed. C = a requested room is missing, or a blocker. FAIL = does not work.
+ * `asked` = the brief as requested, before rooms were left out or made smaller: without it missing rooms cannot be seen.
+ */
+export function watchPlan(roomIn, plan, { items = null, boundary = null, seed = 1, asked = null } = {}) {
   if (!plan || !Array.isArray(plan.rooms) || !plan.rooms.length) {
-    return { ok: false, grade: 'FAIL', compositeScore: 0, blockers: ['No valid plan rooms.'], warnings: [], metrics: {} };
+    return { ok: false, grade: 'FAIL', compositeScore: 0, blockers: ['No valid plan rooms.'], warnings: [], compromises: [], metrics: {} };
   }
+  const room = planRoom(sanitizeRoom(roomIn), plan); // with the windows this plan adds or moves
 
   const furn = items ? { items, placed: items.filter((i) => i.placed).length, total: items.length } : furnishPlan(room, plan, { seed });
-  const swings = swingRects(plan);
+  const swings = freeRects(plan);
   const evalRes = evaluate(swings.length ? { ...room, swings } : room, furn.items);
   const byId = Object.fromEntries(furn.items.map((it) => [it.id, it]));
   const failedItems = evalRes.items.filter((c) => c.status !== 'ok');
@@ -29,7 +38,12 @@ export function watchPlan(roomIn, plan, { items = null, boundary = null, seed = 
   const narrow = plan.narrow || 0;
   const clashes = plan.clashes || 0;
   const doorConflicts = (plan.findings || []).filter((f) => f.rule === 'door-swing').length;
-  const missingLight = (plan.findings || []).filter((f) => /no gable wall or dormer/i.test(f.msg)).length;
+  const missingLight = plan.dark || 0, newWindows = plan.newWindows || 0, movedWindows = plan.replacedWindows?.length || 0;
+  const count = (list, type) => list.filter((r) => r.type === type).length;
+  const missingRooms = asked ? [...new Set(asked.rooms.map((r) => r.type))].map((type) => ({ type, asked: count(asked.rooms, type), there: count(plan.rooms, type) })).filter((m) => m.there < m.asked) : [];
+  const service = new Set(['bath', 'wc', 'storage']); // a big living space is a gift, a big WC is a mistake
+  const large = asked ? plan.rooms.filter((r) => service.has(r.type)).map((r) => ({ r, want: asked.rooms.find((q) => q.id === r.id)?.area })).filter(({ r, want }) => want && r.counted > 2 * want + 2) : [];
+  const small = asked ? plan.rooms.map((r) => ({ r, want: asked.rooms.find((q) => q.id === r.id)?.area })).filter(({ r, want }) => want && r.counted < SMALL * want) : [];
 
   // Check core fixtures: every bedroom needs a placed bed, every bath needs toilet + basin
   const missingCore = [];
@@ -67,13 +81,33 @@ export function watchPlan(roomIn, plan, { items = null, boundary = null, seed = 
   if (doorConflicts > 0) warnings.push(`${doorConflicts} door swing conflict(s)`);
   if (missingLight > 0) warnings.push(`${missingLight} habitable room(s) lacking direct daylight`);
 
+  // what works, but is not what was asked for or costs something: named, and no grade A
+  const many = (n, one, more) => (n === 1 ? `1 ${one}` : `${n} ${more}`);
+  const of = (rule) => (plan.findings || []).filter((f) => f.rule === rule).map((f) => f.msg.replace(/\.$/, ''));
+  const compromises = [
+    ...missingRooms.map((m) => `${typeOf(m.type).label} missing (${m.there} of ${m.asked})`),
+    ...of('no-daylight'),
+    newWindows ? many(newWindows, 'room needs a new window', 'rooms need a new window') : null,
+    movedWindows ? many(movedWindows, 'gable window has to move', 'gable windows have to move') : null,
+    plan.hallShare > HALL_SHARE ? `the hall takes ${Math.round(plan.hallShare * 100)} % of the floor` : null,
+    ...(asked ? of('link') : []), // a sketch has usual links, not asked ones
+    ...small.map(({ r, want }) => `${typeOf(r.type).label} (${r.id}) ${r.counted.toFixed(1)} m² instead of ${want.toFixed(0)} m²`),
+    ...large.map(({ r, want }) => `${typeOf(r.type).label} (${r.id}) ${r.counted.toFixed(0)} m², only ${want.toFixed(0)} m² asked`),
+    ...of('lbo-height'),
+    ...of('door-height'),
+    ...of('wall-dormer'),
+    doorConflicts ? many(doorConflicts, 'pair of doors swings into the same corner', 'pairs of doors swing into the same corner') : null,
+    total > 0 && passRate < 0.99 ? `${passed} of ${total} pieces of furniture fit` : null,
+    ...Object.entries(plan.pieces || {}).filter(([id]) => plan.rooms.some((r) => r.id === id)).flatMap(([id, x]) => [...(x.remove || []).map((t) => `no ${t.replace('_', ' ')} in ${id}`), ...Object.entries(x.replace || {}).map(([f, t]) => `${t.replace('_', ' ')} instead of ${f.replace('_', ' ')} in ${id}`)]),
+  ].filter(Boolean);
+
   // Furniture-aware composite score (0..1): 60% architectural layout score + 40% furniture fit pass rate, minus hard defect penalties
   const base = Number.isFinite(plan.score) ? plan.score : 0;
   const penalty = 0.15 * walkthroughs + 0.25 * unreachable + 0.1 * narrow + 0.1 * clashes + 0.12 * missingCore.length + 0.08 * bCheck.outsideItemIds.size;
   const compositeScore = +Math.max(0, Math.min(1, base * 0.6 + passRate * 0.4 - penalty)).toFixed(4);
 
   const ok = blockers.length === 0;
-  const grade = ok && passRate >= 0.99 && missingLight === 0 ? 'A' : ok ? 'B' : compositeScore >= 0.55 ? 'C' : 'FAIL';
+  const grade = ok && missingRooms.length ? 'C' : ok && !compromises.length ? 'A' : ok ? 'B' : compositeScore >= 0.55 ? 'C' : 'FAIL';
 
   return {
     ok,
@@ -81,6 +115,7 @@ export function watchPlan(roomIn, plan, { items = null, boundary = null, seed = 
     compositeScore,
     blockers,
     warnings,
+    compromises,
     items: furn.items,
     evalRes,
     seed,
@@ -96,6 +131,10 @@ export function watchPlan(roomIn, plan, { items = null, boundary = null, seed = 
       clashes,
       doorConflicts,
       missingLight,
+      newWindows,
+      movedWindows,
+      missingRooms: missingRooms.reduce((s, m) => s + m.asked - m.there, 0),
+      hallShare: +(plan.hallShare || 0).toFixed(3),
       missingCore: missingCore.length,
       boundaryBreaches: bCheck.outsideItemIds.size,
       usableIndex: +(evalRes.metrics?.index ?? 0).toFixed(4),
@@ -104,7 +143,7 @@ export function watchPlan(roomIn, plan, { items = null, boundary = null, seed = 
 }
 
 /** Re-rank candidate plans using the Watcher (furniture fit + hard architectural gates), returning best-first with attached `watch` results. */
-export function rankPlansWithWatcher(room, plans, { boundary = null, seed = 1, repairAttempts = 1 } = {}) {
+export function rankPlansWithWatcher(room, plans, { boundary = null, seed = 1, repairAttempts = 1, asked = null } = {}) {
   const byWatch = (a, b) =>
     Number(b.watch.ok) - Number(a.watch.ok)
     || a.watch.metrics.walkthroughs - b.watch.metrics.walkthroughs
@@ -113,7 +152,7 @@ export function rankPlansWithWatcher(room, plans, { boundary = null, seed = 1, r
     || b.plan.score - a.plan.score;
 
   // First pass: single furnish + watch per candidate
-  const scored = (plans || []).map((plan) => ({ plan, watch: watchPlan(room, plan, { boundary, seed }) }));
+  const scored = (plans || []).map((plan) => ({ plan, watch: watchPlan(room, plan, { boundary, seed, asked }) }));
   scored.sort(byWatch);
 
   // Second pass: only run extra furniture-repair seeds on the top 2 candidates if not already 100% passing (keeps interactive latency low)
@@ -122,7 +161,7 @@ export function rankPlansWithWatcher(room, plans, { boundary = null, seed = 1, r
       let best = scored[idx].watch;
       if (best.ok && best.metrics.furniturePassRate >= 0.999) continue;
       for (let k = 1; k <= repairAttempts; k++) {
-        const cand = watchPlan(room, scored[idx].plan, { boundary, seed: seed + k * 7 });
+        const cand = watchPlan(room, scored[idx].plan, { boundary, seed: seed + k * 7, asked });
         if (cand.compositeScore > best.compositeScore || (cand.compositeScore === best.compositeScore && cand.metrics.furniturePassed > best.metrics.furniturePassed)) {
           best = cand;
           best.seed = seed + k * 7;

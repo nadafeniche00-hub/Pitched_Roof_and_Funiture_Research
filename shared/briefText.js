@@ -6,11 +6,11 @@ const WORDS = { ein: 1, eine: 1, einen: 1, one: 1, a: 1, an: 1, zwei: 2, two: 2,
 // longest keyword first, so "kinderzimmer" is a child room and not just "kind"
 const KEYS = [
   ['schlafzimmer', 'bedroom'], ['bedroom', 'bedroom'], ['schlafen', 'bedroom'], ['bedrooms', 'bedroom'], ['master', 'bedroom'],
-  ['kinderzimmer', 'child'], ['child', 'child'], ['kids', 'child'], ['kid', 'child'], ['kinder', 'child'], ['nursery', 'child'],
+  ['kinderzimmer', 'child'], ['child', 'child'], ['kids', 'child'], ['kid', 'child'], ['kinder', 'child'], ['nursery', 'child'], ['nurseries', 'child'],
   ['wohnzimmer', 'living'], ['living', 'living'], ['wohnen', 'living'], ['lounge', 'living'], ['wohn', 'living'],
   ['kueche', 'kitchen'], ['kitchen', 'kitchen'], ['kochen', 'kitchen'],
-  ['arbeitszimmer', 'study'], ['buero', 'study'], ['study', 'study'], ['office', 'study'], ['arbeiten', 'study'], ['homeoffice', 'study'],
-  ['badezimmer', 'bath'], ['bathroom', 'bath'], ['bath', 'bath'], ['bad', 'bath'], ['dusche', 'bath'], ['shower', 'bath'],
+  ['arbeitszimmer', 'study'], ['buero', 'study'], ['study', 'study'], ['studies', 'study'], ['office', 'study'], ['arbeiten', 'study'], ['homeoffice', 'study'],
+  ['badezimmer', 'bath'], ['baeder', 'bath'], ['bathroom', 'bath'], ['bath', 'bath'], ['bad', 'bath'], ['dusche', 'bath'], ['shower', 'bath'],
   ['gaeste-wc', 'wc'], ['gaestewc', 'wc'], ['toilette', 'wc'], ['toilet', 'wc'], ['wc', 'wc'],
   ['abstellraum', 'storage'], ['abstell', 'storage'], ['storage', 'storage'], ['kammer', 'storage'], ['speicher', 'storage'], ['lager', 'storage'], ['closet', 'storage'],
 ].sort((a, b) => b[0].length - a[0].length);

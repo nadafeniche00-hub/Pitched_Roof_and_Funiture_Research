@@ -41,6 +41,7 @@
 .pw-hint, .pw-limit { color: var(--muted); font-size: 13px; }
 .pw .pw-note { padding: 7px 10px; border: 2px solid var(--ink); border-left-width: 8px; font-size: 13px; }
 .pw-note.ok { border-left-color: #2f7d4f; }
+.pw .pw-note.part { border-left-color: #d9822b; }
 .pw .pw-note.bad { border-left-color: var(--hot); }
 .pw-steps { margin: 6px 0 0; padding-left: 20px; font-size: 13px; }
 .pw-steps li span { display: block; color: var(--muted); }
