@@ -6,6 +6,7 @@
 // Input  { version: 1, footprint: { w, d }, rooms: [ { id, type?, x, y, w, d } ] }   (origin top-left, x right, y down: the format of planImport.js and of the sketch prompt)
 // Output { ok, findings: [ { code, severity: 'error' | 'warn' | 'info', room?, msg } ], stats }   ok = no error
 import { ROOM_TYPES, typeOf, countedArea } from './plans.js';
+import { depthAt, outlineOf } from './outline.js';
 
 const OUTSIDE = 0.15; // m a room may stick out of the outline (drawing line widths, rounding)
 const OVERLAP_M2 = 0.1; // m2 of shared area that counts as an overlap
@@ -53,8 +54,10 @@ export function checkSketchPlan(data, opts = {}) {
 
   // 3 the rooms tile the outline: how much of it is covered
   let cells = 0, covered = 0;
+  const o = opts.room ? outlineOf(opts.room) : null, kx = o ? opts.room.width / fp.w : 1, ky = o ? opts.room.depth / fp.d : 1; // on an outline only the ground inside it has to be covered
   for (let x = STEP / 2; x < fp.w; x += STEP) {
     for (let y = STEP / 2; y < fp.d; y += STEP) {
+      if (o && depthAt(o, x * kx, y * ky) < 0) continue;
       cells += 1;
       if (rooms.some((r) => x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1)) covered += 1;
     }

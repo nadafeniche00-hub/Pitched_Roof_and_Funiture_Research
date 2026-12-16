@@ -7,11 +7,13 @@
 // on what a person can use, not on its floor area.
 //
 // Pure functions of plain data (browser, Node, tests). Thresholds are planning rules of thumb for exploration, not code requirements.
-import { getGrid, mulberry32, stairRect, dormerRect, roofHeight, DEFAULT_RULES } from './engine.js';
+import { getGrid, mulberry32, stairRect, dormerRect, roofHeight, wallLine, DEFAULT_RULES } from './engine.js';
 import { ADJACENCY, LBO, WALLS } from './knowledge.js';
 import { defaultLinks } from './links.js';
 import { seedTrees } from './seeds.js';
 import { DOOR_WIDTH, placeDoor, swingConflicts, boundsOf } from './doors.js';
+import { angledSides, clearRun, depthAt, floorArea, outerSides, outlineOf, outlineParts, roomFits, roomWalls, shapeOf, trimRects } from './outline.js';
+import { withOutline } from './outlineFit.js';
 
 const EPS = 1e-6;
 const RES = 0.1;
@@ -92,7 +94,7 @@ export function shareAbove(room, r, h) {
   const i0 = Math.max(0, Math.floor(r[0] / RES + EPS)), i1 = Math.min(g.nx, Math.ceil(r[2] / RES - EPS));
   const j0 = Math.max(0, Math.floor(r[1] / RES + EPS)), j1 = Math.min(g.ny, Math.ceil(r[3] / RES - EPS));
   let n = 0, hit = 0;
-  for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { n += 1; if (g.h[j * g.nx + i] >= h - EPS) hit += 1; }
+  for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { if (g.off && g.off[j * g.nx + i]) continue; n += 1; if (g.h[j * g.nx + i] >= h - EPS) hit += 1; }
   return n ? hit / n : 0;
 }
 
@@ -101,12 +103,15 @@ const EDGE = 0.02; // a room edge or wall end within 2 cm of the footprint line 
 
 /** The room as a person can use it: the layout rectangle minus the outer wall on a footprint edge and half a partition wall on every other edge (WALLS, shared/knowledge.js). */
 export function netRect(room, r) {
-  const { outer: to, inner: ti } = WALLS;
+  const { outer: to, inner: ti } = WALLS, o = outlineOf(room);
+  if (o) { const on = new Set(outerSides(o, r).map((s) => s.side)), t = (side) => (on.has(side) ? to : ti / 2); return [r[0] + t('W'), r[1] + t('N'), r[2] - t('E'), r[3] - t('S')]; }
   return [r[0] + (r[0] <= EDGE ? to : ti / 2), r[1] + (r[1] <= EDGE ? to : ti / 2), r[2] - (r[2] >= room.width - EDGE ? to : ti / 2), r[3] - (r[3] >= room.depth - EDGE ? to : ti / 2)];
 }
 
-/** Where partition walls end on the outer wall: [{ side: 'N' | 'S' | 'W' | 'E', c }], c = position of the partition along that outer wall. */
+/** Where partition walls end on the outer wall: [{ side: 'N' | 'S' | 'W' | 'E', c }], c = position of the partition along that outer wall. On an outline also at = the line of that wall, p = the point. */
 export function junctions(room, rects) {
+  const o = outlineOf(room);
+  if (o) return outlineJunctions(o, rects);
   const seen = new Set(), out = [];
   const add = (side, c) => { const k = side + c.toFixed(2); if (!seen.has(k)) { seen.add(k); out.push({ side, c }); } };
   for (const [x0, y0, x1, y1] of Object.values(rects)) {
@@ -116,13 +121,31 @@ export function junctions(room, rects) {
   return out;
 }
 
+function outlineJunctions(o, rects) {
+  const seen = new Set(), out = [];
+  for (const r of Object.values(rects)) for (const k of [0, 1]) for (const c of [r[k], r[k + 2]]) for (const e of o.edges) { // a partition on the line c, from one side of the room to the other, meets an outer wall
+    const ends = [r[1 - k], r[3 - k]], d = e.b[k] - e.a[k];
+    if (Math.abs(d) < 1e-3) continue; // a wall along the partition
+    const t = (c - e.a[k]) / d, at = e.a[1 - k] + t * (e.b[1 - k] - e.a[1 - k]);
+    if (t * e.len < EDGE || t * e.len > e.len - EDGE || at < ends[0] - EDGE || at > ends[1] + EDGE) continue;
+    const key = `${e.wall}|${at.toFixed(2)}|${c.toFixed(2)}`;
+    if (!seen.has(key)) { seen.add(key); out.push({ side: e.wall, c, at, p: k ? [at, c] : [c, at], ...(e.angled ? { angled: true } : {}) }); }
+  }
+  return out;
+}
+
+const mid2 = ([a, b]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+/** Is the opening w in the wall where the junction j is? */
+const sameWall = (room, j, w) => (w.line || j.angled ? !!w.line && !!j.angled : w.wall === j.side && (j.at === undefined || Math.abs(wallLine(room, w) - j.at) < EDGE));
+const hits = (j, w, half) => (w.line ? Math.hypot(...mid2(w.line).map((v, i) => v - j.p[i])) < half + w.width / 2 : j.c + half > w.pos - w.width / 2 && j.c - half < w.pos + w.width / 2);
+
 /** The junctions that fall inside a window opening: the partition would end on the window. `clear` = extra distance kept from the opening, in metres. */
 export function windowClashes(room, rects, clear = 0.05) {
   const half = WALLS.inner / 2 + clear;
-  return junctions(room, rects).filter((j) => (room.windows || []).some((w) => w.wall === j.side && j.c + half > w.pos - w.width / 2 && j.c - half < w.pos + w.width / 2));
+  return junctions(room, rects).filter((j) => (room.windows || []).some((w) => sameWall(room, j, w) && hits(j, w, half)));
 }
 
-export function countedArea(room, r, rules = DEFAULT_RULES) {
+export function countedArea(room, r, rules = DEFAULT_RULES, { walls = false } = {}) { // on an outline only the floor between its walls counts; walls: the ground under them too, like the full rectangle of a plain storey
   // each grid cell counts by its own height, weighted by how much of the cell lies inside the rectangle: walls that are not on the 10 cm grid
   // no longer move area from one room to its neighbour (found by comparing with Shapely, COMPAS, TopologicPy and IfcOpenShell)
   const g = getGrid(room, RES);
@@ -130,9 +153,11 @@ export function countedArea(room, r, rules = DEFAULT_RULES) {
   const j0 = Math.max(0, Math.floor(r[1] / RES + EPS)), j1 = Math.min(g.ny, Math.ceil(r[3] / RES - EPS));
   const cover = (k, lo, hi) => Math.max(0, Math.min((k + 1) * RES, hi) - Math.max(k * RES, lo)) / RES;
   let counted = 0, gross = 0;
+  const off = walls ? g.out : g.off;
   for (let j = j0; j < j1; j++) {
     const wy = cover(j, r[1], r[3]);
     for (let i = i0; i < i1; i++) {
+      if (off && off[j * g.nx + i]) continue;
       const w = cover(i, r[0], r[2]) * wy, h = g.h[j * g.nx + i];
       gross += w;
       counted += w * (h >= rules.fullH - EPS ? 1 : h >= rules.halfH - EPS ? rules.halfFactor : 0);
@@ -158,15 +183,17 @@ const touches = (room, wall, r) => (wall === 'N' ? r[1] <= EDGE : wall === 'S' ?
  * An outer wall alone is not daylight. Until 15 Dec 2026 it counted as such, and rooms without a window passed.
  */
 export function daylightOf(room, rect, net = netRect(room, rect)) {
-  const along = (w) => (w.wall === 'N' || w.wall === 'S' ? [rect[0], rect[2]] : [rect[1], rect[3]]);
-  const seen = (w) => { const [lo, hi] = along(w); return touches(room, w.wall, rect) ? Math.min(hi, w.pos + w.width / 2) - Math.max(lo, w.pos - w.width / 2) : 0; };
+  const o = outlineOf(room), along = (w) => (w.wall === 'N' || w.wall === 'S' ? [rect[0], rect[2]] : [rect[1], rect[3]]);
+  const walls = o ? roomWalls(o, rect) : null;
+  const seen = (w) => { const [lo, hi] = along(w); if (w.line) return w.line.every((p) => p[0] > rect[0] - 0.1 && p[0] < rect[2] + 0.1 && p[1] > rect[1] - 0.1 && p[1] < rect[3] + 0.1) ? w.width : 0; if (o) return Math.max(0, ...walls.filter((s) => s.side === w.wall && Math.abs(s.at - wallLine(room, w)) < EDGE).map((s) => Math.min(s.hi, w.pos + w.width / 2) - Math.max(s.lo, w.pos - w.width / 2))); return touches(room, w.wall, rect) ? Math.min(hi, w.pos + w.width / 2) - Math.max(lo, w.pos - w.width / 2) : 0; };
   const there = (room.windows || []).filter((w) => seen(w) >= Math.min(0.5, w.width / 2));
   if (there.length) return { by: 'window' };
   const bays = (room.dormers || []).map((d) => dormerRect(room, d));
   if (bays.some((b) => Math.min(b[3], rect[3]) - Math.max(b[1], rect[1]) >= 0.5 && Math.min(b[2], rect[2]) - Math.max(b[0], rect[0]) >= 0.5)) return { by: 'dormer' };
   const { width: w, head, gap } = NEW_WINDOW;
+  if (o) { const at = newWallWindow(room, o, rect, net); if (at) return at; }
   let best = null;
-  for (const wall of ['N', 'S']) {
+  for (const wall of o ? [] : ['N', 'S']) {
     if (!touches(room, wall, rect)) continue;
     const y = wall === 'N' ? net[1] : net[3], mid = (net[0] + net[2]) / 2;
     for (let pos = net[0] + gap + w / 2; pos <= net[2] - gap - w / 2 + EPS; pos += 0.1) {
@@ -179,23 +206,49 @@ export function daylightOf(room, rect, net = netRect(room, rect)) {
   if (best) return { by: 'new-gable', wall: best.wall, pos: best.pos, width: w };
   const tan = Math.tan((room.pitch * Math.PI) / 180);
   for (const side of room.pitch >= 15 ? ['left', 'right'] : []) {
-    if (!touches(room, side === 'left' ? 'W' : 'E', rect)) continue;
+    if (o ? !outerSides(o, rect).some((s) => s.side === (side === 'left' ? 'W' : 'E') && Math.abs(s.at - (side === 'left' ? 0 : room.width)) < EDGE) : !touches(room, side === 'left' ? 'W' : 'E', rect)) continue;
     const at = (u) => (side === 'left' ? u : room.width - u), u1 = (head - 0.1 - room.kneeWall) / tan, u0 = Math.max(WALLS.outer, Math.min(u1 - 0.6, (1 - room.kneeWall) / tan));
     if (u1 - u0 < 0.5 || (side === 'left' ? u1 > net[2] : room.width - u1 < net[0])) continue;
     for (let pos = (net[1] + net[3]) / 2, k = 0; k < 40; k += 1, pos = (net[1] + net[3]) / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.15) {
       if (pos - w / 2 < net[1] + gap || pos + w / 2 > net[3] - gap) continue;
       if (bays.some((b) => b[1] < pos + w / 2 + gap && b[3] > pos - w / 2 - gap && b[0] < Math.max(at(u0), at(u1)) && b[2] > Math.min(at(u0), at(u1)))) continue;
       if (roofHeight(room, at(u1), pos) < head - 0.15) continue;
+      if (o && [u0, u1].some((u) => [pos - w / 2, pos + w / 2].some((y) => depthAt(o, at(u), y) < 0.2))) continue; // the roof ends with the outline
       return { by: 'new-roof', side, pos: +pos.toFixed(2), width: w, rect: [Math.min(at(u0), at(u1)), pos - w / 2, Math.max(at(u0), at(u1)), pos + w / 2] };
     }
   }
   return { by: 'none' };
 }
 
+/** A window to add in an outer wall of an outline: any wall the room touches, also the one of a recess or an angled one, as long as the roof above it is high enough. The highest place wins. */
+function newWallWindow(room, o, rect, net) {
+  const { width: w, head, gap } = NEW_WINDOW;
+  let best = null;
+  const offer = (h, off, d) => { if (h >= head && (!best || h > best.h + EPS || (h > best.h - EPS && off < best.off))) best = { h, off, d }; };
+  for (const s of roomWalls(o, rect, w)) {
+    const k = s.side === 'N' || s.side === 'S' ? 0 : 1, sign = s.side === 'N' || s.side === 'W' ? 1 : -1, face = s.at + sign * WALLS.outer, lo = Math.max(s.lo, net[k]), hi = Math.min(s.hi, net[k + 2]), mid = (lo + hi) / 2;
+    const taken = (room.windows || []).filter((q) => !q.line && q.wall === s.side && Math.abs(wallLine(room, q) - s.at) < EDGE);
+    for (let pos = lo + gap + w / 2; pos <= hi - gap - w / 2 + EPS; pos += 0.1) {
+      if (taken.some((q) => Math.abs(q.pos - pos) < (q.width + w) / 2 + gap)) continue;
+      if ([pos - w / 2, pos + w / 2].some((p) => (k ? depthAt(o, face, p) : depthAt(o, p, face)) < WALLS.outer - 0.02)) continue; // the next wall begins there
+      offer(Math.min(...[pos - w / 2, pos + w / 2].map((p) => (k ? roofHeight(room, face, p) : roofHeight(room, p, face)))), Math.abs(pos - mid), { by: 'new-gable', wall: s.side, pos: +pos.toFixed(2), width: w, at: s.at });
+    }
+  }
+  for (const { edge: e, a, b, len } of angledSides(o, rect, w + 2 * WALLS.outer)) {
+    const u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], p = (t) => [a[0] + u[0] * t, a[1] + u[1] * t], taken = (room.windows || []).filter((q) => q.line).map((q) => mid2(q.line));
+    for (let t = WALLS.outer + w / 2; t <= len - WALLS.outer - w / 2 + EPS; t += 0.1) {
+      const line = [p(t - w / 2), p(t + w / 2)], face = line.map(([x, y]) => [x + e.nx * WALLS.outer, y + e.ny * WALLS.outer]), m = p(t);
+      if (taken.some((q) => Math.hypot(q[0] - m[0], q[1] - m[1]) < w + gap) || face.some(([x, y]) => x < net[0] || x > net[2] || y < net[1] || y > net[3] || depthAt(o, x, y) < WALLS.outer - 0.02)) continue;
+      offer(Math.min(...face.map(([x, y]) => roofHeight(room, x, y))), Math.abs(t - len / 2), { by: 'new-gable', wall: e.wall, pos: +(e.wall === 'N' || e.wall === 'S' ? m[0] : m[1]).toFixed(2), width: w, line: line.map((q) => q.map((v) => +v.toFixed(3))) });
+    }
+  }
+  return best && best.d;
+}
+
 /** The roof storey as one plan needs it: its new gable windows added, the windows it has to move taken out. Furniture, checks and drawings use this room. */
 export function planRoom(room, plan) {
-  const same = (a, b) => a.wall === b.wall && Math.abs(a.pos - b.pos) < 0.02;
-  const gone = plan?.replacedWindows || [], add = Object.values(plan?.daylight || {}).filter((d) => d.by === 'new-gable').map(({ wall, pos, width }) => ({ wall, pos, width, new: true }));
+  const same = (a, b) => a.wall === b.wall && Math.abs(a.pos - b.pos) < 0.02 && a.at === b.at && !a.line === !b.line;
+  const gone = plan?.replacedWindows || [], add = Object.values(plan?.daylight || {}).filter((d) => d.by === 'new-gable').map(({ wall, pos, width, at, line }) => ({ wall, pos, width, ...(at === undefined ? {} : { at }), ...(line ? { line } : {}), new: true }));
   const kept = (room.windows || []).filter((w) => w.new || !gone.some((g) => same(g, w)));
   const fresh = add.filter((a) => !kept.some((w) => same(a, w)));
   return fresh.length || kept.length !== (room.windows || []).length ? { ...room, windows: [...kept, ...fresh] } : room;
@@ -215,15 +268,34 @@ const cloneTree = (n) => (n.leaf !== undefined ? { ...n } : { ...n, a: cloneTree
 
 function weight(n, target) { return n.leaf !== undefined ? target[n.leaf] : weight(n.a, target) + weight(n.b, target); }
 
-/** Lay a tree out in a rectangle. `stair` is never crossed by a cut: the cut snaps to its edge. */
-function layout(n, r, target, stair, out = {}) {
+/** On an outline a cut shares the floor that is there, not the rectangle around it: the place where part a of r has `frac` of the floor. A tree from cutsOnLines() may name a line of the outline instead. */
+function floorCut(o, r, along, frac, line) {
+  const k = along ? 0 : 1, lo = r[k], hi = r[k + 2];
+  if (line !== undefined) {
+    const at = (along ? o.xs : o.ys).filter((c) => c > lo + 0.8 && c < hi - 0.8);
+    if (at.length) return at[Math.floor(line * at.length)];
+  }
+  const part = (c) => floorArea(o, along ? [lo, r[1], c, r[3]] : [r[0], lo, r[2], c]), want = frac * floorArea(o, r);
+  let a = lo, b = hi;
+  for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (part(m) < want) a = m; else b = m; }
+  return (a + b) / 2;
+}
+
+/** Some cuts of a random tree lie on the lines of the outline, so that rooms end where the building does. */
+function cutsOnLines(tree, rng) {
+  for (const n of cutsOf(tree)) if (rng() < 0.35) n.line = rng();
+  return tree;
+}
+
+/** Lay a tree out in a rectangle. `stair` is never crossed by a cut: the cut snaps to its edge. `o` = the outline it lies on, if there is one. */
+function layout(n, r, target, stair, out = {}, o = null) {
   if (n.leaf !== undefined) { out[n.leaf] = r; return out; }
   const wa = weight(n.a, target), wb = weight(n.b, target);
   const w = r[2] - r[0], d = r[3] - r[1];
   const along = n.axis ? n.axis === 'x' : (w >= d) === (n.flip >= 0.2); // a tree read from a real flat (shared/seeds.js) says its direction; a random one cuts across the longer side, most of the time
   const frac = Math.min(0.85, Math.max(0.15, wa / (wa + wb) + n.t));
   const lo = along ? r[0] : r[1], hi = along ? r[2] : r[3];
-  let c = lo + frac * (hi - lo);
+  let c = o ? floorCut(o, r, along, frac, n.line) : lo + frac * (hi - lo);
   if (stair) {
     const s0 = along ? stair[0] : stair[1], s1 = along ? stair[2] : stair[3];
     const o0 = along ? stair[1] : stair[0], o1 = along ? stair[3] : stair[2];
@@ -236,8 +308,8 @@ function layout(n, r, target, stair, out = {}) {
   c = Math.min(hi - 0.6, Math.max(lo + 0.6, c));
   const ra = along ? [r[0], r[1], c, r[3]] : [r[0], r[1], r[2], c];
   const rb = along ? [c, r[1], r[2], r[3]] : [r[0], c, r[2], r[3]];
-  layout(n.a, ra, target, stair, out);
-  layout(n.b, rb, target, stair, out);
+  layout(n.a, ra, target, stair, out, o);
+  layout(n.b, rb, target, stair, out, o);
   return out;
 }
 
@@ -245,8 +317,12 @@ function layout(n, r, target, stair, out = {}) {
 
 const SEVERITY_ORDER = { warn: 0, info: 1 };
 
+/** The name of the outer wall an opening is in. */
+export const wallName = (room, d) => (d.line ? 'angled outer wall' : Math.abs(wallLine(room, d) - wallLine(room, { wall: d.wall })) > EDGE || (outlineOf(room) && (d.wall === 'W' || d.wall === 'E')) ? `outer wall on the ${{ N: 'upper', S: 'lower', W: 'left', E: 'right' }[d.wall]} side, at the recess` : `${d.wall === 'N' ? 'upper' : 'lower'} gable wall`);
+
 /** Score one layout (rects by id). Returns { score, parts, findings, routes, rooms }. */
-export function scorePlan(room, brief, rects, opts = {}) {
+export function scorePlan(roomIn, brief, rects, opts = {}) {
+  const room = withOutline(roomIn, opts.boundary), outline = outlineOf(room);
   const rules = opts.rules || DEFAULT_RULES;
   const ids = ['hall', ...brief.rooms.map((r) => r.id)];
   const kind = Object.fromEntries([['hall', 'hall'], ...brief.rooms.map((r) => [r.id, r.type])]);
@@ -255,7 +331,8 @@ export function scorePlan(room, brief, rects, opts = {}) {
   const findings = [];
   const rooms = ids.map((id) => {
     const rect = rects[id], net = netRect(room, rect); // judged on the room between the walls, not on the rectangle that includes them
-    const { counted, gross } = countedArea(room, net, rules);
+    const { counted, gross } = countedArea(room, net, rules), shape = outline ? shapeOf(outline, rect) : null;
+    if (shape?.bite && shape.main) { const m = netRect(room, shape.main); return { id, type: kind[id], rect, net, counted, gross, share: gross > 0 ? counted / gross : 0, w: m[2] - m[0], d: m[3] - m[1], main: shape.main, arm: shape.arm }; } // L-shaped: its largest rectangle has to be a good room by itself
     return { id, type: kind[id], rect, net, counted, gross, share: gross > 0 ? counted / gross : 0, w: net[2] - net[0], d: net[3] - net[1] };
   });
 
@@ -271,12 +348,14 @@ export function scorePlan(room, brief, rects, opts = {}) {
   // 2 shape: not too narrow between the walls, not a corridor
   let shapeS = 0, narrowN = 0;
   for (const r of rooms) {
-    const t = typeOf(r.type), lo = Math.min(r.w, r.d), hi = Math.max(r.w, r.d);
-    const maxA = t.maxAspect || 2.5, ratio = hi / lo;
+    const t = typeOf(r.type), hi = Math.max(r.w, r.d), maxA = t.maxAspect || 2.5, ratio = hi / Math.min(r.w, r.d);
+    let lo = Math.min(r.w, r.d);
+    if (outline?.angled && !r.main && r.gross < 0.98 * r.w * r.d) lo = Math.min(lo, r.gross / hi); // cut by an angled wall: its mean width counts
     const narrow = Math.min(1, lo / t.min), aspect = ratio <= maxA ? 1 : Math.max(0, 1 - (ratio - maxA) / maxA);
     shapeS += narrow * narrow * 0.6 + aspect * 0.4;
     if (ratio > maxA * THIN) narrowN += 1; // too thin for a room of its kind
-    if (lo < t.min || (t.minArea && r.w * r.d < t.minArea)) narrowN += 1; // narrower than the rule, or smaller than the provisional minimum area (a planning rule of thumb), between the walls
+    if (r.id === 'hall' && r.arm < HALL.min + 0.3) { narrowN += 1; findings.push({ room: r.id, severity: 'warn', msg: `The hall is only ${(r.arm - 0.3).toFixed(2)} m wide beside the recess (rule of thumb: at least ${HALL.min} m).` }); }
+    if (lo < t.min || (t.minArea && (outline ? r.gross : r.w * r.d) < t.minArea)) narrowN += 1; // narrower than the rule, or smaller than the provisional minimum area (a planning rule of thumb), between the walls
     if (lo < t.min * 0.9) findings.push({ room: r.id, severity: 'warn', msg: `${label(r.id)} is only ${lo.toFixed(2)} m wide between the walls (rule of thumb: at least ${t.min} m).` });
     else if (ratio > maxA * THIN) findings.push({ room: r.id, severity: 'warn', msg: `${label(r.id)} is long and thin (${hi.toFixed(1)} × ${lo.toFixed(1)} m): 95 % of real rooms of its kind are at most ${maxA}:1.` });
   }
@@ -294,26 +373,37 @@ export function scorePlan(room, brief, rects, opts = {}) {
   headS = headN ? headS / headN : 1;
 
   // 4 access graph: doors are shared walls of at least 0.9 m
-  const edge = (a, b) => { const e = sharedEdge(rects[a], rects[b]); return e && e.len >= 0.9 ? e : null; };
+  const edges = {};
+  const edge = (a, b) => {
+    const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+    if (edges[key] !== undefined) return edges[key];
+    let e = sharedEdge(rects[a], rects[b]);
+    if (!e || e.len < 0.9) e = null;
+    else if (outline) { // the stretch of the shared wall that is clear of the outer walls has to hold the door
+      const at = e.vertical ? e.mid[0] : e.mid[1], m = e.vertical ? e.mid[1] : e.mid[0], run = clearRun(outline, e.vertical, at, m - e.len / 2 + WALLS.inner / 2, m + e.len / 2 - WALLS.inner / 2);
+      e = run[1] - run[0] < DOOR_WIDTH ? null : { ...e, run, mid: e.vertical ? [at, (run[0] + run[1]) / 2] : [(run[0] + run[1]) / 2, at] };
+    }
+    return (edges[key] = e);
+  };
   const adj = Object.fromEntries(ids.map((a) => [a, ids.filter((b) => b !== a && edge(a, b))]));
   const dist = { hall: 0 }, parent = {}, queue = ['hall'];
   while (queue.length) {
     const a = queue.shift();
     for (const b of adj[a]) if (dist[b] === undefined) { dist[b] = dist[a] + 1; parent[b] = a; queue.push(b); }
   }
-  let accessS = 0, walkthroughs = 0;
+  let accessS = 0, walkthroughs = 0, detours = 0;
   const routes = {};
-  const NO_PASS = new Set(['bedroom', 'child', 'bath', 'wc', 'storage']);
+  const NO_PASS = new Set(['bedroom', 'child', ...(outline ? ['study'] : []), 'bath', 'wc', 'storage']); // the wings of an outline tempt the search to put a room behind the study
   // a door sits close to the end of its wall, away from the stair, so the open leaf lies against the wall (shared/doors.js)
   const sr = stairRect(room), away = sr ? [(sr[0] + sr[2]) / 2, (sr[1] + sr[3]) / 2] : null;
   const high = (p) => roofHeight(room, p[0], p[1]) >= DOOR_HEAD;
   const doors = Object.keys(parent).map((id) => {
     const e = edge(parent[id], id), width = Math.min(DOOR_WIDTH, e.len), at = opts.doorAt?.[id];
     if (at !== undefined) { // a repair (planRepair.js) says where along the shared wall: 0 = left or upper end, 1 = right or lower end
-      const k = e.vertical ? 1 : 0, p = rects[parent[id]], q = rects[id], lo = Math.max(p[k], q[k]) + 0.1 + width / 2, hi = Math.min(p[k + 2], q[k + 2]) - 0.1 - width / 2;
-      if (hi > lo) { const c = +(lo + at * (hi - lo)).toFixed(3), mid = e.vertical ? [e.mid[0], c] : [c, e.mid[1]]; if (high(mid)) return { a: parent[id], b: id, mid, vertical: e.vertical, width }; }
+      const k = e.vertical ? 1 : 0, p = rects[parent[id]], q = rects[id], lo = (e.run ? e.run[0] : Math.max(p[k], q[k]) + 0.1) + width / 2, hi = (e.run ? e.run[1] : Math.min(p[k + 2], q[k + 2]) - 0.1) - width / 2;
+      if (hi > lo) { const c = +(lo + at * (hi - lo)).toFixed(3), mid = e.vertical ? [e.mid[0], c] : [c, e.mid[1]]; if (high(mid)) return { a: parent[id], b: id, mid, vertical: e.vertical, width, ...(e.run ? { run: e.run } : {}) }; }
     }
-    return { a: parent[id], b: id, mid: placeDoor(e, rects[parent[id]], rects[id], width, away, boundsOf(rects), high), vertical: e.vertical, width };
+    return { a: parent[id], b: id, mid: placeDoor(e, rects[parent[id]], rects[id], width, away, boundsOf(rects), high), vertical: e.vertical, width, ...(e.run ? { run: e.run } : {}) };
   });
   for (const d of doors) if (!high(d.mid)) findings.push({ room: d.b, severity: 'warn', rule: 'door-height', msg: `The door to ${label(d.b)} stands under the slope: ${roofHeight(room, d.mid[0], d.mid[1]).toFixed(2)} m high, a door needs ${DOOR_HEAD.toFixed(2)} m.` });
   for (const r of rooms) {
@@ -330,6 +420,9 @@ export function scorePlan(room, brief, rects, opts = {}) {
       walkthroughs += 1;
       s *= 0.25;
       findings.push({ room: r.id, severity: 'warn', rule: 'walkthrough', msg: `To reach ${label(r.id)} you walk through ${label(through[0])}.` });
+    } else if (outline && path.length > 2) { // through the living room or the kitchen: possible, and worth saying
+      detours += 1;
+      findings.push({ room: r.id, severity: 'info', rule: 'detour', msg: `${label(r.id)} has no door to the hall: the way leads through ${label(path[path.length - 2])}.` });
     }
     accessS += s;
   }
@@ -359,7 +452,7 @@ export function scorePlan(room, brief, rects, opts = {}) {
     if (d.by === 'none') { dark += 1; findings.push({ room: r.id, severity: 'warn', rule: 'no-daylight', msg: `${label(r.id)} has no window, and no place for one.` }); continue; }
     newWindows += 1;
     lightS += 0.5;
-    findings.push({ room: r.id, severity: 'warn', rule: 'new-window', msg: `${label(r.id)} has no window yet. It needs a new ${d.by === 'new-gable' ? `window in the ${d.wall === 'N' ? 'upper' : 'lower'} gable wall` : `roof window in the ${d.side} slope`}, about ${d.width.toFixed(1)} m wide.` });
+    findings.push({ room: r.id, severity: 'warn', rule: 'new-window', msg: `${label(r.id)} has no window yet. It needs a new ${d.by === 'new-gable' ? `window in the ${wallName(room, d)}` : `roof window in the ${d.side} slope`}, about ${d.width.toFixed(1)} m wide.` });
   }
   lightS = lightN ? lightS / lightN : 1;
 
@@ -386,28 +479,27 @@ export function scorePlan(room, brief, rects, opts = {}) {
   const W = { area: 0.22, shape: 0.18, headroom: 0.14, access: 0.18, links: 0.18, light: 0.1 };
   // a partition wall that ends on a window cannot be built as drawn: the opening would meet the wall
   const clashes = windowClashes(room, rects);
-  for (const c of clashes) findings.push({ room: ids[0], severity: 'warn', rule: 'wall-window', msg: `A partition wall meets the ${c.side} wall at ${c.c.toFixed(2)} m, inside a window.` });
+  for (const c of clashes) findings.push({ room: ids[0], severity: 'warn', rule: 'wall-window', msg: `A partition wall meets the ${outline ? wallName(room, { wall: c.side, at: c.at, line: c.angled }) : `${c.side} wall`} at ${c.c.toFixed(2)} m, inside a window.` });
   // a partition that ends inside a dormer cuts its window in two
-  const inDormer = junctions(room, rects).filter((j) => (room.dormers || []).some((d) => { const b = dormerRect(room, d); return (j.side === 'W') === (d.side !== 'right') && (j.side === 'W' || j.side === 'E') && j.c > b[1] + 0.05 && j.c < b[3] - 0.05; }));
+  const inDormer = junctions(room, rects).filter((j) => (room.dormers || []).some((d) => { const b = dormerRect(room, d); return (j.side === 'W') === (d.side !== 'right') && (j.side === 'W' || j.side === 'E') && (j.at === undefined || Math.abs(j.at - (j.side === 'W' ? 0 : room.width)) < EDGE) && j.c > b[1] + 0.05 && j.c < b[3] - 0.05; }));
   for (const j of inDormer) findings.push({ room: ids[0], severity: 'warn', rule: 'wall-dormer', msg: `A partition wall ends inside the dormer on the ${j.side === 'W' ? 'left' : 'right'}.` });
   const warns = findings.filter((f) => f.severity === 'warn').length;
-  const bPts = opts.boundary && !opts.boundary.isRect && Array.isArray(opts.boundary.points) && opts.boundary.points.length >= 3 ? opts.boundary.points : null;
-  let outsideBoundary = 0;
-  if (bPts) {
+  let outsideBoundary = 0; // rooms drawn where the building is not
+  if (outline) {
     for (const r of rooms) {
-      if (rectOutsidePoly(r.rect, bPts) > 0.04) outsideBoundary += 1;
+      if (!roomFits(outline, r.rect)) outsideBoundary += 1;
     }
   }
   const score = Math.max(0, Object.keys(W).reduce((s, k) => s + W[k] * parts[k], 0) - 0.03 * warns - 0.06 * narrowN - 0.08 * clashes.length - 0.08 * walkthroughs - 0.25 * outsideBoundary
     - 0.05 * inDormer.length - 0.02 * newWindows - 0.1 * dark - 0.6 * Math.max(0, hallShare - 0.15));
   findings.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
-  return { score, parts, findings, routes, doors, rooms, narrow: narrowN, clashes: clashes.length, walkthroughs, outsideBoundary, daylight, newWindows, dark, hallShare };
+  return { score, parts, findings, routes, doors, rooms, narrow: narrowN, clashes: clashes.length, walkthroughs, outsideBoundary, ...(outline ? { unreachable: rooms.filter((r) => dist[r.id] === undefined).length, detours } : {}), daylight, newWindows, dark, hallShare };
 }
 
 /** What the brief asks for against what the roof can give: counted m2 of the whole floor. */
 export function capacity(room, briefIn, rules = DEFAULT_RULES) {
   const brief = sanitizeBrief(briefIn);
-  const have = countedArea(room, [0, 0, room.width, room.depth], rules).counted;
+  const have = countedArea(room, [0, 0, room.width, room.depth], rules, { walls: true }).counted;
   const need = brief.rooms.reduce((s, r) => s + r.area, 0) + HALL.area;
   return { need, have, ok: need <= have };
 }
@@ -416,9 +508,9 @@ export function capacity(room, briefIn, rules = DEFAULT_RULES) {
 
 function place(room, brief, tree, target) {
   const stair = stairRect(room);
-  const foot = [0, 0, room.width, room.depth];
+  const foot = [0, 0, room.width, room.depth], o = outlineOf(room);
   for (let k = 0; k < 4; k++) {
-    const rects = layout(tree, foot, target, stair);
+    const rects = layout(tree, foot, target, stair, {}, o);
     if (!stair) return rects;
     const sc = centre(stair);
     const holder = Object.keys(rects).find((id) => rects[id][0] <= sc[0] && sc[0] <= rects[id][2] && rects[id][1] <= sc[1] && sc[1] <= rects[id][3]);
@@ -432,6 +524,29 @@ function place(room, brief, tree, target) {
   return null;
 }
 
+const floorOf = (o, rects) => Object.values(rects).reduce((s, r) => s + floorArea(o, r), 0);
+/** After a wall moved: do the rooms still fill the same floor? A side that lies half on an outer wall and half on a partition cannot move, and would leave a gap or an overlap behind. */
+const sameFloor = (o, a, b) => !o || Math.abs(floorOf(o, a) - floorOf(o, b)) < 0.02;
+
+/** On an outline the wings differ a lot (width, light, way to the hall), so which room goes where matters as much as the walls: rooms trade places as long as the plan gets better. */
+function tradePlaces(room, brief, cur, opts) {
+  const ids = brief.rooms.map((r) => r.id);
+  for (let round = 0; round < 4; round++) {
+    let best = cur;
+    const rects = Object.fromEntries(cur.rooms.map((r) => [r.id, r.rect]));
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const next = scorePlan(room, brief, { ...rects, [ids[i]]: rects[ids[j]], [ids[j]]: rects[ids[i]] }, opts);
+      if (byValidity(next, best) < 0) best = next;
+    }
+    if (best === cur) break;
+    cur = { ...best, from: cur.from, topology: cur.topology };
+  }
+  return cur;
+}
+
+/** Does this side (0 left, 1 upper, 2 right, 3 lower) of a room lie on an outer wall of the outline? Then it stays when the partitions on the same line move. */
+const fixedSide = (o, r, e) => !!o && outerSides(o, r, 0.02).some((s) => s.side === 'WNES'[e]);
+
 /**
  * Generate layouts for a brief. Returns the best `keep` different plans, best first:
  * [{ score, parts, findings, routes, rooms }]. Seeded, so the same inputs give the same plans.
@@ -443,12 +558,12 @@ function place(room, brief, tree, target) {
 function repairWindows(room, brief, cur, opts) {
   let rects = Object.fromEntries(cur.rooms.map((r) => [r.id, r.rect.slice()]));
   let res = cur;
-  const st = stairRect(room);
+  const st = stairRect(room), o = outlineOf(room);
   const half = WALLS.inner / 2 + 0.07;
   for (let it = 0; it < 6; it++) {
     const clash = windowClashes(room, rects)[0];
     if (!clash) break;
-    const win = (room.windows || []).find((w) => w.wall === clash.side && clash.c + half > w.pos - w.width / 2 && clash.c - half < w.pos + w.width / 2);
+    const win = (room.windows || []).find((w) => sameWall(room, clash, w) && hits(clash, w, half));
     if (!win) break;
     const vertical = clash.side === 'N' || clash.side === 'S'; // the wall line runs along y at x = c (or along x at y = c)
     const [k0, k1] = vertical ? [0, 2] : [1, 3];
@@ -459,12 +574,12 @@ function repairWindows(room, brief, cur, opts) {
       let ok = true;
       for (const [id, r] of Object.entries(rects)) {
         const n = r.slice();
-        for (const k of [k0, k1]) if (Math.abs(n[k] - clash.c) < 0.011) n[k] = c2;
-        if (n[2] - n[0] < 0.8 || n[3] - n[1] < 0.8) ok = false;
+        for (const k of [k0, k1]) if (Math.abs(n[k] - clash.c) < 0.011 && !fixedSide(o, r, k)) n[k] = c2;
+        if (n[2] - n[0] < 0.8 || n[3] - n[1] < 0.8 || (o && !roomFits(o, n))) ok = false;
         if (st && id !== 'hall' && n[0] < st[2] - EPS && st[0] < n[2] - EPS && n[1] < st[3] - EPS && st[1] < n[3] - EPS) ok = false; // never through the stair
         next[id] = n;
       }
-      if (ok) { moved = next; break; }
+      if (ok && sameFloor(o, rects, next)) { moved = next; break; }
     }
     if (!moved) break;
     rects = moved;
@@ -477,8 +592,8 @@ function repairWindows(room, brief, cur, opts) {
  * Any layout, also one that no tree describes, gets better by sliding its walls: one wall line at a time, all the rooms on it moving along, as long as no room is under 0.8 m and the stair stays
  * inside the hall. Only steps that make the plan better are kept.
  */
-export function slideWalls(room, brief, cur, opts, rng, steps) {
-  const st = stairRect(room), size = [room.width, room.depth];
+export function slideWalls(roomIn, brief, cur, opts, rng, steps) {
+  const room = withOutline(roomIn, opts.boundary), st = stairRect(room), size = [room.width, room.depth], o = outlineOf(room);
   for (let n = 0; n < steps; n++) {
     const k = rng() < 0.5 ? 0 : 1, lines = [...new Set(cur.rooms.flatMap((r) => [r.rect[k], r.rect[k + 2]]).filter((c) => c > EDGE && c < size[k] - EDGE))];
     if (!lines.length) continue;
@@ -486,12 +601,13 @@ export function slideWalls(room, brief, cur, opts, rng, steps) {
     let ok = true;
     for (const r of cur.rooms) {
       const q = r.rect.slice();
-      for (const e of [k, k + 2]) if (Math.abs(q[e] - c) < 0.011) q[e] = c2;
+      for (const e of [k, k + 2]) if (Math.abs(q[e] - c) < 0.011 && !fixedSide(o, r.rect, e)) q[e] = c2;
+      if (o && !roomFits(o, q)) ok = false;
       if (q[2] - q[0] < 0.8 || q[3] - q[1] < 0.8 || q[k] < -EPS || q[k + 2] > size[k] + EPS) ok = false;
       if (st && (r.id === 'hall' ? q[0] > st[0] + EPS || q[1] > st[1] + EPS || q[2] < st[2] - EPS || q[3] < st[3] - EPS : q[0] < st[2] - EPS && st[0] < q[2] - EPS && q[1] < st[3] - EPS && st[1] < q[3] - EPS)) ok = false;
       rects[r.id] = q;
     }
-    if (!ok) continue;
+    if (!ok || !sameFloor(o, Object.fromEntries(cur.rooms.map((r) => [r.id, r.rect])), rects)) continue;
     const next = scorePlan(room, brief, rects, opts);
     if (byValidity(next, cur) < 0) cur = { ...next, from: cur.from, topology: cur.topology };
   }
@@ -502,89 +618,14 @@ export function slideWalls(room, brief, cur, opts, rng, steps) {
 const byValidity = (a, b) =>
   ((a.outsideBoundary || 0) > 0) - ((b.outsideBoundary || 0) > 0)
   || (a.outsideBoundary || 0) - (b.outsideBoundary || 0)
+  || (a.unreachable || 0) - (b.unreachable || 0) // known on an outline only: there a wing can be cut off from the hall
   || (a.narrow > 0 || a.clashes > 0) - (b.narrow > 0 || b.clashes > 0)
   || (a.walkthroughs > 0) - (b.walkthroughs > 0)
   || (a.walkthroughs || 0) - (b.walkthroughs || 0)
+  || (a.detours || 0) - (b.detours || 0) // also known on an outline only
   || b.score - a.score;
 
-// ---------------------------------------------------------------- polygon-aware packing (self-contained to avoid circular imports)
-
-function ptInPoly(x, y, pts, tol = 0.02) {
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i], b = pts[(i + 1) % pts.length];
-    const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
-    const t = l2 > 1e-12 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l2)) : 0;
-    if (Math.hypot(x - (a.x + t * dx), y - (a.y + t * dy)) <= tol) return true;
-  }
-  let inside = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
-    if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi + 1e-15) + xi)) inside = !inside;
-  }
-  return inside;
-}
-
-function rectOutsidePoly(rect, pts) {
-  const [x0, y0, x1, y1] = rect;
-  const nx = Math.max(3, Math.ceil((x1 - x0) / 0.35)), ny = Math.max(3, Math.ceil((y1 - y0) / 0.35));
-  let out = 0, tot = 0;
-  for (let i = 0; i < nx; i++) {
-    const x = x0 + ((i + 0.5) * (x1 - x0)) / nx;
-    for (let j = 0; j < ny; j++) {
-      const y = y0 + ((j + 0.5) * (y1 - y0)) / ny;
-      tot++;
-      if (!ptInPoly(x, y, pts, 0.02)) out++;
-    }
-  }
-  return tot ? out / tot : 0;
-}
-
-function decomposePolyRects(pts) {
-  const xs = [...new Set(pts.map((p) => +p.x.toFixed(2)))].sort((a, b) => a - b);
-  const ys = [...new Set(pts.map((p) => +p.y.toFixed(2)))].sort((a, b) => a - b);
-  if (xs.length < 2 || ys.length < 2) return [];
-  const insideCell = (x0, y0, x1, y1) => {
-    if (x1 - x0 < 0.4 || y1 - y0 < 0.4) return false;
-    const e = 0.05;
-    return [[(x0 + x1) / 2, (y0 + y1) / 2], [x0 + e, y0 + e], [x1 - e, y0 + e], [x1 - e, y1 - e], [x0 + e, y1 - e]].every(([cx, cy]) => ptInPoly(cx, cy, pts, 0.03));
-  };
-  const hRuns = [];
-  for (let j = 0; j + 1 < ys.length; j++) {
-    let i = 0;
-    while (i + 1 < xs.length) {
-      if (!insideCell(xs[i], ys[j], xs[i + 1], ys[j + 1])) { i++; continue; }
-      let k = i + 1;
-      while (k + 1 < xs.length && insideCell(xs[k], ys[j], xs[k + 1], ys[j + 1])) k++;
-      hRuns.push([xs[i], ys[j], xs[k], ys[j + 1]]);
-      i = k;
-    }
-  }
-  const hOut = [];
-  for (const r of hRuns) {
-    const prev = hOut.find((o) => Math.abs(o[0] - r[0]) < 0.02 && Math.abs(o[2] - r[2]) < 0.02 && Math.abs(o[3] - r[1]) < 0.02);
-    if (prev) prev[3] = r[3]; else hOut.push([...r]);
-  }
-  const vRuns = [];
-  for (let i = 0; i + 1 < xs.length; i++) {
-    let j = 0;
-    while (j + 1 < ys.length) {
-      if (!insideCell(xs[i], ys[j], xs[i + 1], ys[j + 1])) { j++; continue; }
-      let k = j + 1;
-      while (k + 1 < ys.length && insideCell(xs[i], ys[k], xs[i + 1], ys[k + 1])) k++;
-      vRuns.push([xs[i], ys[j], xs[i + 1], ys[k]]);
-      j = k;
-    }
-  }
-  const vOut = [];
-  for (const r of vRuns) {
-    const prev = vOut.find((o) => Math.abs(o[1] - r[1]) < 0.02 && Math.abs(o[3] - r[3]) < 0.02 && Math.abs(o[2] - r[0]) < 0.02);
-    if (prev) prev[2] = r[2]; else vOut.push([...r]);
-  }
-  const res = [];
-  if (hOut.length) res.push(hOut);
-  if (vOut.length && JSON.stringify(vOut) !== JSON.stringify(hOut)) res.push(vOut);
-  return res;
-}
+// ---------------------------------------------------------------- packing on an outline that is not a rectangle (shared/outline.js)
 
 /** Place a slicing tree strictly inside `boundRect`, ensuring `hall` contains `stair` if stair lies in `boundRect`. */
 function placeInRect(boundRect, idList, target, stair, rng) {
@@ -608,11 +649,8 @@ function placeInRect(boundRect, idList, target, stair, rng) {
 }
 
 /** Generate room layouts packed 100% strictly inside a non-rectangular boundary polygon (L-shape, T-shape, U-shape, stepped). */
-function polygonCandidates(room, brief, boundary, target, rng) {
-  const pts = boundary?.points;
-  if (!Array.isArray(pts) || pts.length < 3 || boundary.isRect) return [];
-  const decomps = decomposePolyRects(pts);
-  if (!decomps.length) return [];
+function polygonCandidates(room, brief, target, rng) {
+  const decomps = outlineParts(outlineOf(room));
   const st = stairRect(room);
   const stC = st ? centre(st) : null;
   const out = [];
@@ -934,14 +972,11 @@ const DROP_ORDER = ['storage', 'study', 'wc', 'child', 'kitchen', 'living', 'bat
  * A brief that asks for more than the roof gives is made to fit, so the plan is functional and not only drawn: the wanted areas are scaled down towards the minimum areas of their types; if even
  * the minima do not fit, the least important rooms are dropped one by one. Returns { brief, notes }: a plain sentence for every change, shown to the user. opts.fit === false skips it.
  */
-export function fitToRoof(room, briefIn, slack = 0.9, boundary = null) {
+export function fitToRoof(roomIn, briefIn, slack = 0.9, boundary = null) {
+  const room = withOutline(roomIn, boundary);
   const brief = sanitizeBrief(briefIn);
   const notes = [];
-  const rawHave = capacity(room, brief).have;
-  const polyRatio = boundary && !boundary.isRect && boundary.area > 0 && room.width * room.depth > 0
-    ? Math.min(1, boundary.area / (room.width * room.depth))
-    : 1;
-  const have = rawHave * polyRatio;
+  const have = capacity(room, brief).have;
   const budget = have * slack - HALL.area; // what is left for the rooms: walls, circulation and the hall take the rest
   const minOf = (r) => typeOf(r.type).minArea || 2;
   let rooms = brief.rooms.map((r) => ({ ...r }));
@@ -971,12 +1006,12 @@ export function aimAreas(room, brief) {
   return Object.fromEntries(brief.rooms.map((r) => [r.id, r.area + (spare > 0 && live.includes(r) ? (spare * r.area) / sum : 0)]));
 }
 
-export function generatePlans(roomIn, briefIn, optsIn = {}) {
+export function generatePlans(roomRaw, briefIn, optsIn = {}) {
   let opts = optsIn;
+  const roomIn = withOutline(roomRaw, opts.boundary), o = outlineOf(roomIn); // on an outline every layout is cut to it: rooms end at its walls, and what does not fit is thrown away
   // opts.moveWindows: search as if the gables were blank; the windows that no partition hits are put back at the end, the others have to move and the plan says so
   const room = opts.moveWindows ? { ...roomIn, windows: (roomIn.windows || []).filter((w) => w.wall === 'E' || w.wall === 'W') } : roomIn;
-  const hasCustomBoundary = !!(opts.boundary && !opts.boundary.isRect && Array.isArray(opts.boundary.points) && opts.boundary.points.length >= 3);
-  const fit = opts.fit === false ? { brief: sanitizeBrief(briefIn), notes: [] } : fitToRoof(room, briefIn, opts.slack, hasCustomBoundary ? opts.boundary : null);
+  const fit = opts.fit === false ? { brief: sanitizeBrief(briefIn), notes: [] } : fitToRoof(room, briefIn, opts.slack);
   const brief = fit.brief;
   if (!brief.rooms.length) return [];
   const { seed = 1, tries = 300, keep = 3, refine = 40 } = opts;
@@ -989,32 +1024,36 @@ export function generatePlans(roomIn, briefIn, optsIn = {}) {
   const sample = (n) => {
     for (let i = 0; i < n; i++) {
       const order = [...ids].sort(() => rng() - 0.5);
-      const tree = buildTree(order, rng);
-      const rects = place(room, brief, tree, target);
+      const tree = o ? cutsOnLines(buildTree(order, rng), rng) : buildTree(order, rng);
+      const aim = o && rng() < 0.5 ? { ...target, hall: target.hall * (1.3 + 1.7 * rng()) } : target; // the wings of an outline often need a longer hall than the stair does
+      const rects = trimRects(room, place(room, brief, tree, aim));
       if (!rects) continue;
-      pool.push({ tree, ...scorePlan(room, brief, rects, opts) });
+      pool.push({ tree, aim, ...scorePlan(room, brief, rects, opts) });
     }
   };
   sample(tries);
   // real flats as starting layouts (shared/seeds.js): their trees compete with the random ones and carry the flat they come from
   for (const seed of opts.seeds === false ? [] : seedTrees(room, brief, { max: opts.seedMax ?? 10 })) {
-    const rects = place(room, brief, seed.tree, target);
+    const rects = trimRects(room, place(room, brief, seed.tree, target));
     if (rects) pool.push({ tree: seed.tree, from: seed.from, ...scorePlan(room, brief, rects, opts) });
   }
   // architectural ridge-spine corridor candidates (central hall under the ridge -> direct door to every room, zero walk-throughs)
   if (opts.spine !== false) {
-    for (const rects of spineCandidates(room, brief, target, rng)) {
-      pool.push({ tree: null, from: null, topology: 'ridge-spine', ...scorePlan(room, brief, rects, opts) });
+    for (const spine of spineCandidates(room, brief, target, rng)) {
+      const rects = trimRects(room, spine);
+      if (rects) pool.push({ tree: null, from: null, topology: 'ridge-spine', ...scorePlan(room, brief, rects, opts) });
     }
   }
-  // polygon-aware packing candidates when a non-rectangular boundary polygon is active (zero rooms outside boundary)
-  if (hasCustomBoundary) {
-    for (const rects of polygonCandidates(room, brief, opts.boundary, target, rng)) {
-      pool.push({ tree: null, from: null, topology: 'polygon-fit', ...scorePlan(room, brief, rects, opts) });
+  // on an outline: rooms packed wing by wing
+  if (o) {
+    for (const wings of polygonCandidates(room, brief, target, rng)) {
+      const rects = trimRects(room, wings);
+      if (rects) pool.push({ tree: null, from: null, topology: 'polygon-fit', ...scorePlan(room, brief, rects, opts) });
     }
   }
   // no layout without a too-small room or a wall on a window yet: look harder before giving up (a brief that cannot fit stays flagged: the findings say which room)
   if (!pool.some((p) => !(p.narrow > 0 || p.clashes > 0))) sample(opts.hardTries ?? tries * 4);
+  else if (o && !pool.some((p) => !(p.narrow > 0 || p.clashes > 0 || p.walkthroughs || p.unreachable || p.detours))) sample(opts.hardTries ?? tries * 4); // on an outline: also when no room plan has a door to the hall for every room
   pool.sort(byValidity);
   const sig = (p) => p.rooms.map((r) => centre(r.rect).map((v) => Math.round(v)).join(',')).join('|');
   const takeUnique = (arr, limit) => {
@@ -1030,7 +1069,7 @@ export function generatePlans(roomIn, briefIn, optsIn = {}) {
   };
   const spineCap = Math.min(8, Math.max(keep * 2, 6));
   const treeCap = Math.min(12, Math.max(keep * 2, 8));
-  const polyCap = hasCustomBoundary ? Math.max(keep * 3, 10) : 0;
+  const polyCap = o ? Math.max(keep * 3, 10) : 0;
   // Give polygon-fit, ridge-spine corridors, slicing trees, AND real-flat MSD seeds balanced slots into refinement so none starves another
   const nonSpine = pool.filter((p) => p.topology !== 'ridge-spine' && p.topology !== 'polygon-fit');
   const msdSeeds = takeUnique(nonSpine.filter((p) => p.from), 2);
@@ -1052,20 +1091,24 @@ export function generatePlans(roomIn, briefIn, optsIn = {}) {
         if (!cuts.length) break;
         const cut = cuts[Math.floor(rng() * cuts.length)];
         cut.t += (rng() - 0.5) * 0.14;
-        const rects = place(room, brief, tree, target);
+        const rects = trimRects(room, place(room, brief, tree, cur.aim || target));
         if (!rects) continue;
-        const next = { tree, from: cur.from, ...scorePlan(room, brief, rects, opts) };
+        const next = { tree, aim: cur.aim, from: cur.from, ...scorePlan(room, brief, rects, opts) };
         if (byValidity(next, cur) < 0) cur = next;
       }
     }
     const fixed = repairWindows(room, brief, cur, opts);
     if (fixed !== cur) { fixed.from = cur.from; fixed.topology = cur.topology; }
     best[k] = slideWalls(room, brief, byValidity(fixed, cur) < 0 ? fixed : cur, opts, rng, refine * 2);
+    if (o) { // trade places, then set the walls for the new places; longer while something is still wrong
+      const wrong = (p) => p.unreachable || p.walkthroughs || p.narrow || p.clashes || p.detours;
+      for (let turn = 0; turn < (wrong(best[k]) ? 3 : 1); turn++) best[k] = slideWalls(room, brief, tradePlaces(room, brief, best[k], opts), opts, rng, refine * 2);
+    }
     if (opts.moveWindows) {
       const rects = Object.fromEntries(best[k].rooms.map((r) => [r.id, r.rect])), all = roomIn.windows || [];
       const moved = all.filter((w) => windowClashes({ ...room, windows: [w] }, rects).length);
       const again = scorePlan({ ...room, windows: all.filter((w) => !moved.includes(w)) }, brief, rects, opts);
-      for (const w of moved) again.findings.unshift({ room: 'hall', severity: 'warn', rule: 'window-moved', msg: `The window in the ${w.wall === 'N' ? 'upper' : 'lower'} gable wall has to move: a partition wall ends there. The rooms beside it get their own windows.` });
+      for (const w of moved) again.findings.unshift({ room: 'hall', severity: 'warn', rule: 'window-moved', msg: `The window in the ${wallName(room, w)} has to move: a partition wall ends there. The rooms beside it get their own windows.` });
       best[k] = { ...again, score: Math.max(0, again.score - 0.05 * moved.length), from: best[k].from, topology: best[k].topology, replacedWindows: moved };
     }
   }
@@ -1081,7 +1124,13 @@ export function generatePlans(roomIn, briefIn, optsIn = {}) {
   }
   const bad = (p) => p.narrow > 0 || p.clashes > 0;
   const kept = out.some((p) => !bad(p)) ? out.filter((p) => !bad(p)) : out; // when a functional layout exists, the ones that are not are not offered
-  const result = kept.map(({ tree, from, topology, ...rest }) => ({ ...rest, inspiredBy: from || null, topology: topology || 'slicing-tree', adjusted: fit.notes, fitted: { rooms: brief.rooms, links: brief.links } })); // eslint-disable-line no-unused-vars
+  let result = kept.map(({ tree, aim, from, topology, ...rest }) => ({ ...rest, inspiredBy: from || null, topology: topology || 'slicing-tree', adjusted: fit.notes, fitted: { rooms: brief.rooms, links: brief.links } })); // eslint-disable-line no-unused-vars
+  // on an outline one search can end with a room behind another one: up to two more from other starts before that stays
+  const stuck = (p) => bad(p) || p.unreachable > 0 || p.walkthroughs > 0;
+  for (let k = 1; o && k <= 2 && !opts._inner && result.length && stuck(result[0]); k++) {
+    const more = generatePlans(room, brief, { ...opts, seed: seed + 101 * k, fit: false, _inner: true });
+    result = [...result, ...more.map((p) => ({ ...p, adjusted: fit.notes }))].sort(byValidity).slice(0, keep);
+  }
   // still a room too small or a wall on a window after the whole search: a functional plan with a little less is better than a drawn one that is not. In this order: every wanted area 15 % smaller;
   // a gable window moved, so that a partition can end there; then the least important room left out, at most three, each time first with the windows as they are. The plan says what was changed.
   // The first valid layout wins; if none is found the best effort stays, with its warnings.

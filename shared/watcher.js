@@ -5,6 +5,7 @@ import { furnishPlan } from './furnish.js';
 import { bedToDoors, freeRects, roomDoors } from './doors.js';
 import { defOf } from './params.js';
 import { checkBoundaryConstraints } from './boundary.js';
+import { withOutline } from './outlineFit.js';
 import { HALL_SHARE, planRoom, typeOf } from './plans.js';
 
 export const NO_PASS_THROUGH = new Set(['bedroom', 'child', 'bath', 'wc', 'storage']);
@@ -22,7 +23,7 @@ export function watchPlan(roomIn, plan, { items = null, boundary = null, seed = 
   if (!plan || !Array.isArray(plan.rooms) || !plan.rooms.length) {
     return { ok: false, grade: 'FAIL', compositeScore: 0, blockers: ['No valid plan rooms.'], warnings: [], compromises: [], metrics: {} };
   }
-  const room = planRoom(sanitizeRoom(roomIn), plan); // with the windows this plan adds or moves
+  const room = planRoom(sanitizeRoom(withOutline(roomIn, boundary)), plan); // with the windows this plan adds or moves
 
   const furn = items ? { items, placed: items.filter((i) => i.placed).length, total: items.length } : furnishPlan(room, plan, { seed });
   const swings = freeRects(plan);
@@ -70,6 +71,7 @@ export function watchPlan(roomIn, plan, { items = null, boundary = null, seed = 
   if (clashes > 0) blockers.push(`${clashes} partition wall(s) ending inside a window`);
   if (missingCore.length > 0) blockers.push(...missingCore);
   if (bCheck.outsideItemIds.size > 0) blockers.push(`${bCheck.outsideItemIds.size} furniture piece(s) outside sketched boundary`);
+  if (plan.outsideBoundary > 0) blockers.push(`${plan.outsideBoundary} room(s) reach outside the sketched outline`);
   if (total > 0 && passRate < 0.85) blockers.push(`Furniture fit pass rate too low (${passed}/${total} = ${Math.round(passRate * 100)}%)`);
 
   const warnings = [
@@ -94,6 +96,7 @@ export function watchPlan(roomIn, plan, { items = null, boundary = null, seed = 
     ...(asked ? of('link') : []), // a sketch has usual links, not asked ones
     ...small.map(({ r, want }) => `${typeOf(r.type).label} (${r.id}) ${r.counted.toFixed(1)} m² instead of ${want.toFixed(0)} m²`),
     ...large.map(({ r, want }) => `${typeOf(r.type).label} (${r.id}) ${r.counted.toFixed(0)} m², only ${want.toFixed(0)} m² asked`),
+    ...of('detour'),
     ...of('lbo-height'),
     ...of('door-height'),
     ...of('wall-dormer'),

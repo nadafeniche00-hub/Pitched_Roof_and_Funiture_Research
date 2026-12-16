@@ -1,6 +1,6 @@
 // How a partition door sits and opens: one rule for the plan builder (where the door goes), the technical plan (how it is drawn), the furniture (the swing stays
 // free) and the checks. Plain data in, plain data out (browser, Node, tests). A door of a plan: { a, b, mid:[x,y], vertical, width }, a = the room on the stair
-// side, b = the room behind the door.
+// side, b = the room behind the door. On an outline that is not a rectangle it also has run: [lo, hi], the stretch of its wall clear of the outer walls.
 //
 // The rule (Neufert, circulation): a door opens into the room behind it, is hinged next to a wall end so that the open leaf lies against that wall, and nothing
 // stands inside its swing. A door in the middle of a wall, opening into the hall, leaves a pocket on each side of the leaf and takes the hall away.
@@ -35,7 +35,7 @@ export const sharedRun = (ra, rb, vertical, bounds = null) => {
  * stand under the slope moves along the wall to where it fits.
  */
 export function placeDoor(edge, ra, rb, width = DOOR_WIDTH, away = null, bounds = null, fits = null) {
-  const [lo, hi] = sharedRun(ra, rb, edge.vertical, bounds);
+  const [lo, hi] = edge.run || sharedRun(ra, rb, edge.vertical, bounds);
   const pt = (s) => (edge.vertical ? [edge.mid[0], s] : [s, edge.mid[1]]);
   const a = pt(lo + END_GAP + width / 2), b = pt(hi - END_GAP - width / 2), far = (p) => (away ? Math.hypot(p[0] - away[0], p[1] - away[1]) : 0);
   const first = hi - lo < width + 2 * END_GAP ? edge.mid : !away || far(a) >= far(b) ? a : b;
@@ -55,7 +55,7 @@ export function placeDoor(edge, ra, rb, width = DOOR_WIDTH, away = null, bounds 
  */
 export function doorSwing(door, rects) {
   const w = door.width || DOOR_WIDTH, ra = rects[door.a], rb = rects[door.b];
-  const [lo, hi] = sharedRun(ra, rb, door.vertical, boundsOf(rects));
+  const [lo, hi] = door.run || sharedRun(ra, rb, door.vertical, boundsOf(rects));
   const along = door.vertical ? door.mid[1] : door.mid[0], c = door.vertical ? door.mid[0] : door.mid[1];
   const s0 = along - w / 2, s1 = along + w / 2;
   const hinge = s0 - lo <= hi - s1 ? 0 : 1;

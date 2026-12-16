@@ -1,5 +1,5 @@
 // A furnished plan as a scene to draw, in metres: what plan_draw.py draws and Grounding DINO looks at. Pure function of plain data.
-import { dormerRect, itemRects, stairRect } from './engine.js';
+import { dormerRect, itemRects, stairRect, wallOpening } from './engine.js';
 import { CATALOG } from './catalog.js';
 import { neufertSpace } from './creativeSolutions.js';
 import { doorSwing, swingRects } from './doors.js';
@@ -13,9 +13,9 @@ export function sceneOf(roomIn, plan, items, { storage = true } = {}) {
   const units = (space?.storage || []).map((u) => [u.side === 'left' ? 0.365 : room.width - 0.365 - u.depth, u.y0, u.side === 'left' ? 0.365 + u.depth : room.width - 0.365, u.y1].map(r2));
   const meet = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.02 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.02;
   return {
-    w: room.width, d: room.depth,
+    w: room.width, d: room.depth, ...(room.outline ? { outline: room.outline } : {}),
     rooms: plan.rooms.map((r) => ({ id: r.id, type: r.type, rect: r.rect.map(r2), light: !!plan.daylight?.[r.id] })),
-    windows: [...room.windows.map((w) => ({ wall: w.wall, pos: r2(w.pos), width: w.width })), ...room.dormers.map((d) => { const b = dormerRect(room, d); return { wall: d.side === 'right' ? 'E' : 'W', pos: r2((b[1] + b[3]) / 2), width: r2((b[3] - b[1]) * 0.7) }; })],
+    windows: [...room.windows.map((w) => ({ wall: w.wall, pos: r2(w.pos), width: w.width, ...(w.at !== undefined || w.line ? { quad: wallOpening(room, w).map((p) => p.map(r2)) } : {}) })), ...room.dormers.map((d) => { const b = dormerRect(room, d); return { wall: d.side === 'right' ? 'E' : 'W', pos: r2((b[1] + b[3]) / 2), width: r2((b[3] - b[1]) * 0.7) }; })],
     roofWindows: Object.values(plan.daylight || {}).filter((x) => x.by === 'new-roof').map((x) => x.rect.map(r2)),
     stair: stairRect(room)?.map(r2) || null,
     doors: plan.doors.map((d, i) => ({ mid: d.mid.map(r2), vertical: d.vertical, width: d.width, swing: swings[i]?.map(r2), hinge: rects[d.a] && rects[d.b] ? doorSwing(d, rects).hinge : 0 })).filter((d) => d.swing),
@@ -34,7 +34,9 @@ export function disproved(scene, sentence) {
   const [, what, id] = /^The drawing shows no (\w+) in (\S+)$/.exec(sentence) || [], r = scene.rooms.find((q) => q.id === id)?.rect;
   if (!r) return false;
   if (what !== 'window') return !!PIECE[what] && scene.items.some((it) => it.room === id && PIECE[what].test(it.type));
+  const within = (p) => p[0] > r[0] - 0.02 && p[0] < r[2] + 0.02 && p[1] > r[1] - 0.02 && p[1] < r[3] + 0.02;
+  if (scene.windows.some((w) => w.quad && within([(w.quad[0][0] + w.quad[2][0]) / 2, (w.quad[0][1] + w.quad[2][1]) / 2]))) return true; // in a wall of the outline: the middle of the hole lies in the room
   const at = { N: r[1] <= 0.02, S: r[3] >= scene.d - 0.02, W: r[0] <= 0.02, E: r[2] >= scene.w - 0.02 };
-  return scene.windows.some((w) => { const [lo, hi] = 'NS'.includes(w.wall) ? [r[0], r[2]] : [r[1], r[3]]; return at[w.wall] && Math.min(hi, w.pos + w.width / 2) - Math.max(lo, w.pos - w.width / 2) >= Math.min(0.4, w.width / 2); })
+  return scene.windows.some((w) => { const [lo, hi] = 'NS'.includes(w.wall) ? [r[0], r[2]] : [r[1], r[3]]; return !w.quad && at[w.wall] && Math.min(hi, w.pos + w.width / 2) - Math.max(lo, w.pos - w.width / 2) >= Math.min(0.4, w.width / 2); })
     || scene.roofWindows.some((b) => Math.min(b[2], r[2]) - Math.max(b[0], r[0]) > 0.2 && Math.min(b[3], r[3]) - Math.max(b[1], r[1]) > 0.2);
 }

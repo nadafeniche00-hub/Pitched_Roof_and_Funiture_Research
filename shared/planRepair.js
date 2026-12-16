@@ -4,7 +4,8 @@
 import { dormerRect, mulberry32, stairRect } from './engine.js';
 import { CATALOG } from './catalog.js';
 import { furnishPlan } from './furnish.js';
-import { HALL, aimAreas, generatePlans, planRoom, sanitizeBrief, scorePlan, slideWalls, typeOf, windowClashes } from './plans.js';
+import { HALL, aimAreas, generatePlans, planRoom, sanitizeBrief, scorePlan, slideWalls, typeOf, wallName, windowClashes } from './plans.js';
+import { outerSides, outlineOf, trimRects } from './outline.js';
 import { watchPlan } from './watcher.js';
 
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -66,7 +67,7 @@ function rescore(ctx, rects, tweak) {
   // the polish may have freed a window again
   const now = rectsOf(p), still = moved.filter((w) => windowClashes({ ...room, windows: [w] }, now).length);
   if (still.length !== moved.length) p = scorePlan({ ...room, windows: all.filter((w) => !still.includes(w)) }, tweak.brief, now, opts);
-  for (const w of still) p.findings.unshift({ room: 'hall', severity: 'warn', rule: 'window-moved', msg: `The window in the ${w.wall === 'N' ? 'upper' : 'lower'} gable wall has to move: a partition wall ends there. The rooms beside it get their own windows.` });
+  for (const w of still) p.findings.unshift({ room: 'hall', severity: 'warn', rule: 'window-moved', msg: `The window in the ${wallName(room, w)} has to move: a partition wall ends there. The rooms beside it get their own windows.` });
   return { ...p, score: Math.max(0, p.score - 0.05 * still.length), ...(still.length ? { replacedWindows: still } : {}) };
 }
 
@@ -131,7 +132,8 @@ export function applyMoves(ctx, plan, moves) {
       const lists = (Array.isArray(m.rows) ? m.rows : Array.isArray(m.columns) ? m.columns : []).map((r) => [r].flat()).filter((r) => r.length), all = lists.flat();
       const gone = [...ids].filter((id) => !all.includes(id)), odd = all.filter((id, i) => !ids.has(id) || all.indexOf(id) !== i);
       if (gone.length || odd.length) throw new Error(`arrange needs every room once${gone.length ? `, missing: ${gone.join(', ')}` : ''}${odd.length ? `, unknown or twice: ${odd.join(', ')}` : ''}`);
-      rects = arrangeRects(ctx.room, lists, tweak.aim, !Array.isArray(m.rows));
+      rects = trimRects(ctx.room, arrangeRects(ctx.room, lists, tweak.aim, !Array.isArray(m.rows)));
+      if (!rects) throw new Error('in this arrangement a room would lie outside the outline of the building');
       if (back.length) tweak.movable = Math.max(tweak.movable, 2); // for a whole room a gable window may move
       tweak.doorAt = {}; tweak.polish = 1; tweak.topology = 'arranged';
     } else if (m?.do === 'resize_room') {
@@ -142,9 +144,12 @@ export function applyMoves(ctx, plan, moves) {
       const id = need(m.room, true), k = sideOf[m.side], by = Number(m.by);
       if (k === undefined || !Number.isFinite(by) || !by) throw new Error('move_wall needs side left, right, upper or lower, and by in metres');
       const c = rects[id][k], size = k % 2 ? ctx.room.depth : ctx.room.width;
-      if (c < 0.02 || c > size - 0.02) throw new Error(`the ${m.side} side of ${id} is an outer wall`);
+      const o = outlineOf(ctx.room), fixed = (r, e) => !!o && outerSides(o, r, 0.02).some((s) => s.side === 'WNES'[e]);
+      if (c < 0.02 || c > size - 0.02 || fixed(rects[id], k)) throw new Error(`the ${m.side} side of ${id} is an outer wall`);
       const c2 = +(c + (k < 2 ? -by : by)).toFixed(2), next = {};
-      for (const [q, r] of Object.entries(rects)) { const n = r.slice(); for (const e of [k % 2, (k % 2) + 2]) if (Math.abs(n[e] - c) < 0.011) n[e] = c2; next[q] = n; }
+      for (const [q, r] of Object.entries(rects)) { const n = r.slice(); for (const e of [k % 2, (k % 2) + 2]) if (Math.abs(n[e] - c) < 0.011 && !fixed(r, e)) n[e] = c2; next[q] = n; }
+      if (o && !trimRects(ctx.room, next)) throw new Error('a room would reach outside the outline of the building');
+
       if (Object.values(next).some((r) => r[2] - r[0] < 0.8 || r[3] - r[1] < 0.8)) throw new Error('a room on that wall line would be narrower than 0.8 m');
       rects = next;
     } else if (m?.do === 'move_door') {
@@ -220,7 +225,8 @@ export function describePlan(room, cur) {
   const want = Object.fromEntries((cur.asked?.rooms || []).map((r) => [r.id, r.area])), out = (cur.asked?.rooms || []).filter((r) => !p.rooms.some((q) => q.id === r.id));
   return [
     `Roof storey ${room.width} x ${room.depth} m. x runs left to right between the eaves (low at both sides, ridge at x ${(room.width / 2).toFixed(1)}), y runs from the upper gable (0) to the lower gable (${room.depth}).`,
-    `${stairRect(room) ? `Stair (must stay inside the hall): ${at(stairRect(room))}. ` : ''}Windows: ${(room.windows || []).map((w) => `${name[w.wall]} at ${w.pos.toFixed(1)} (${w.width} m wide)`).join('; ') || 'none'}. Dormers: ${(room.dormers || []).map((d) => `${d.side} slope, ${at(dormerRect(room, d))}`).join('; ') || 'none'}.`,
+    ...(room.outline ? [`The building is NOT the full rectangle. Its outline runs through the corners (x, y): ${room.outline.map((q) => q.map(r1).join(',')).join(' - ')}. No room can lie outside it; rooms are cut to it.`] : []),
+    `${stairRect(room) ? `Stair (must stay inside the hall): ${at(stairRect(room))}. ` : ''}Windows: ${(room.windows || []).map((w) => `${w.at === undefined && !w.line ? name[w.wall] : wallName(room, w)} at ${w.pos.toFixed(1)} (${w.width} m wide)`).join('; ') || 'none'}. Dormers: ${(room.dormers || []).map((d) => `${d.side} slope, ${at(dormerRect(room, d))}`).join('; ') || 'none'}.`,
     `Rooms: ${p.rooms.map((r) => `${r.id} (${r.type}) ${at(r.rect)}, ${r1(r.counted)} m2 usable${want[r.id] ? ` of ${want[r.id]} asked` : ''}${p.daylight?.[r.id] ? `, light: ${{ window: 'window', dormer: 'dormer', 'new-gable': 'NONE YET, needs a new gable window', 'new-roof': 'NONE YET, needs a roof window', none: 'NONE' }[p.daylight[r.id].by]}` : ''}`).join(' | ')}`,
     ...(out.length ? [`MISSING, asked for but not in the plan: ${out.map((r) => `${r.id} (${r.type}, ${r.area} m2)`).join(', ')}.`] : []),
     `Doors: ${p.doors.map((d) => `${d.a}->${d.b} at ${d.mid.map((v) => v.toFixed(1)).join(',')}`).join('; ')}.`,

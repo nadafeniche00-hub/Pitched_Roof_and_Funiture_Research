@@ -3,10 +3,12 @@
 //
 // Plan coordinates: x to the right, y downwards, metres. Room = [0,W] x [0,D].
 // Gable roof, ridge parallel to y at x = W/2, eaves (knee walls) on x = 0 and x = W.
+// room.outline (shared/outline.js): the storey is not the whole rectangle but a polygon in it; its outer walls follow the polygon.
 import { CATALOG } from './catalog.js';
 import { WALLS } from './knowledge.js';
 import { defOf, resolveDormer, DORMER_DEFAULTS, DORMER_FIELDS } from './params.js';
 
+import { cleanOutline, outlineMasks } from './outline.js';
 import { meshHeight, sanitizeMesh } from './roofMesh.js';
 const EPS = 1e-6;
 
@@ -46,8 +48,12 @@ export function sanitizeRoom(r = {}) {
   const depth = clamp(r.depth, 2, 14, D.depth);
   const wall = (w) => (['N', 'S', 'E', 'W'].includes(w) ? w : 'N');
   const roof = sanitizeMesh(r.roof, width, depth); // an edited roof mesh, if any
+  const outline = r.outline ? cleanOutline(r.outline, width, depth) : null;
+  // on an outline an opening says which wall line it is in (at), or where an angled wall runs (line)
+  const place = (d) => (outline && Array.isArray(d.line) && d.line.length === 2 && d.line.flat().every(Number.isFinite) ? { line: d.line.map((p) => p.map((v) => +(+v).toFixed(3))) } : outline && Number.isFinite(d.at) ? { at: clamp(d.at, 0, 14, 0) } : {});
   return {
     ...(roof ? { roof } : {}),
+    ...(outline ? { outline } : {}),
     width,
     depth,
     kneeWall: clamp(r.kneeWall, 0, 2.5, D.kneeWall),
@@ -68,8 +74,8 @@ export function sanitizeRoom(r = {}) {
     stair: r.stair
       ? { x: clamp(r.stair.x, 0, width, 2), y: clamp(r.stair.y, 0, depth, 0.2), w: clamp(r.stair.w, 0.5, 3, 0.9), d: clamp(r.stair.d, 0.5, 5, 2) }
       : null,
-    doors: (Array.isArray(r.doors) ? r.doors : []).slice(0, 6).map((d) => ({ wall: wall(d.wall), pos: clamp(d.pos, 0, 14, 1), width: clamp(d.width, 0.6, 1.5, 0.9) })),
-    windows: (Array.isArray(r.windows) ? r.windows : []).slice(0, 8).map((d) => ({ wall: wall(d.wall), pos: clamp(d.pos, 0, 14, 1), width: clamp(d.width, 0.4, 4, 1), ...(d.new ? { new: true } : {}) })), // new = a plan asks for it, it is not there yet
+    doors: (Array.isArray(r.doors) ? r.doors : []).slice(0, 6).map((d) => ({ wall: wall(d.wall), pos: clamp(d.pos, 0, 14, 1), width: clamp(d.width, 0.6, 1.5, 0.9), ...place(d) })),
+    windows: (Array.isArray(r.windows) ? r.windows : []).slice(0, 8).map((d) => ({ wall: wall(d.wall), pos: clamp(d.pos, 0, 14, 1), width: clamp(d.width, 0.4, 4, 1), ...place(d), ...(d.new ? { new: true } : {}) })), // new = a plan asks for it, it is not there yet
   };
 }
 
@@ -169,29 +175,37 @@ export function dormerRect(room, dormer) {
   return [x0, d.center - d.width / 2, x0 + d.depth, d.center + d.width / 2];
 }
 
-export function doorRect(room, d) {
-  const { width: W, depth: D } = room;
-  const h = d.width / 2;
+/** The line of the outer wall an opening is in: the footprint, or on an outline the wall it names (`at`). */
+export const wallLine = (room, d) => d.at ?? (d.wall === 'S' ? room.depth : d.wall === 'E' ? room.width : 0);
+
+/** The floor right behind an opening in an outer wall, `deep` metres from the inner face of that wall. In an angled wall: the box around it. */
+function behindWall(room, d, deep) {
+  const h = d.width / 2, c = wallLine(room, d), o = WALLS.outer;
+  if (d.line) {
+    const [[ax, ay], [bx, by]] = d.line, len = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / len, ny = (bx - ax) / len, p = [o, o + deep].flatMap((t) => [[ax + nx * t, ay + ny * t], [bx + nx * t, by + ny * t]]);
+    return [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))];
+  }
   switch (d.wall) {
-    // the swing of a door in an outer wall starts at the inner face of the wall (WALLS.outer), not at the footprint line
-    case 'N': return [d.pos - h, WALLS.outer, d.pos + h, WALLS.outer + d.width];
-    case 'S': return [d.pos - h, D - WALLS.outer - d.width, d.pos + h, D - WALLS.outer];
-    case 'W': return [WALLS.outer, d.pos - h, WALLS.outer + d.width, d.pos + h];
-    default: return [W - WALLS.outer - d.width, d.pos - h, W - WALLS.outer, d.pos + h];
+    case 'N': return [d.pos - h, c + o, d.pos + h, c + o + deep];
+    case 'S': return [d.pos - h, c - o - deep, d.pos + h, c - o];
+    case 'W': return [c + o, d.pos - h, c + o + deep, d.pos + h];
+    default: return [c - o - deep, d.pos - h, c - o, d.pos + h];
   }
 }
 
-export function windowRect(room, d) {
-  const { width: W, depth: D } = room;
-  const h = d.width / 2;
-  const t = 0.3; // strip in front of the window that tall furniture must not block
-  switch (d.wall) {
-    case 'N': return [d.pos - h, WALLS.outer, d.pos + h, WALLS.outer + t];
-    case 'S': return [d.pos - h, D - WALLS.outer - t, d.pos + h, D - WALLS.outer];
-    case 'W': return [WALLS.outer, d.pos - h, WALLS.outer + t, d.pos + h];
-    default: return [W - WALLS.outer - t, d.pos - h, W - WALLS.outer, d.pos + h];
-  }
+/** The swing of a door in an outer wall: it starts at the inner face of the wall (WALLS.outer), not at the footprint line. */
+export const doorRect = (room, d) => behindWall(room, d, d.width);
+
+/** An opening in an outer wall as the four corners of the hole in plan, the outer face first: what a drawing shows. */
+export function wallOpening(room, d) {
+  const h = d.width / 2, c = wallLine(room, d), o = WALLS.outer;
+  const [a, b] = d.line || { N: [[d.pos - h, c], [d.pos + h, c]], E: [[c, d.pos - h], [c, d.pos + h]], S: [[d.pos + h, c], [d.pos - h, c]], W: [[c, d.pos + h], [c, d.pos - h]] }[d.wall];
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len;
+  return [a, b, [b[0] + nx * o, b[1] + ny * o], [a[0] + nx * o, a[1] + ny * o]];
 }
+
+/** The strip in front of a window that tall furniture must not block. */
+export const windowRect = (room, d) => behindWall(room, d, 0.3);
 
 export function stairRect(room) {
   const s = room.stair;
@@ -253,6 +267,8 @@ export function buildGrid(room, res = 0.05) {
     const x = (i + 0.5) * res, y = (j + 0.5) * res;
     if (x < WALLS.outer || x > room.width - WALLS.outer || y < WALLS.outer || y > room.depth - WALLS.outer) g.wall[j * nx + i] = 1;
   }
+  const mask = outlineMasks(room, nx, ny, res); // on an outline the walls follow the polygon, and what lies outside is no floor either
+  if (mask) { g.wall = mask.wall; g.off = mask.area; g.out = mask.out; }
   const sr = stairRect(room);
   if (sr) markRect(g.stair, g, sr);
   for (const d of room.doors) markRect(g.door, g, doorRect(room, d));

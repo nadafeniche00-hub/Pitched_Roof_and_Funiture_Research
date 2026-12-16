@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { sanitizeRoom } from '@shared/engine.js';
+import { fitOutline, withOutline } from '@shared/outlineFit.js';
 import { furnishPlan } from '@shared/furnish.js';
 import { planRoom, typeOf } from '@shared/plans.js';
 import { PRESETS } from '@shared/presets.js';
@@ -416,9 +417,11 @@ export default function PitchWise() {
   };
 
   // the roof the layouts were made for; when the inputs change afterwards, the drawings show the new roof alone
-  const stale = !!out && JSON.stringify(sanitizeRoom(out.room)) !== JSON.stringify(live);
+  const onOutline = useMemo(() => fitOutline(live, boundary), [live, boundary]); // the roof cut to the sketched outline, with its windows, dormers and stair moved to where a wall or floor is
+  const sameRoof = (r) => JSON.stringify(sanitizeRoom(withOutline(sanitizeRoom(r), boundary)));
+  const stale = !!out && sameRoof(out.room) !== sameRoof(live);
   const plan = out && !stale ? out.plans[pick] : null, facts = plan ? out.layouts[pick] : null;
-  const room = useMemo(() => (plan ? planRoom(out.room, plan) : live), [plan, out, live]); // with the windows the plan adds or moves
+  const room = useMemo(() => (plan ? planRoom(withOutline(out.room, boundary), plan) : onOutline.room), [plan, out, onOutline, boundary]); // with the windows the plan adds or moves
   const items = useMemo(() => {
     if (!plan) return [];
     if (out.furnitureItems && pick === (out.chosen || 1) - 1) return out.furnitureItems;
@@ -508,7 +511,7 @@ export default function PitchWise() {
   const usePreset = (id) => { const p = PRESETS.find((q) => q.id === id); if (p) { setBoundary(null); setDraftPts([]); setDraftClosed(false); setSpaces([]); dispatch(loadScenario({ name: p.name, note: p.note, room: p.room, items: [] })); } };
 
   const toTools = () => {
-    if (plan) { dispatch(itemsActions.setItems(items)); dispatch(layoutActions.setLayout(plan)); dispatch(uiActions.setGuidedStep(1)); }
+    if (plan && !room.outline) { dispatch(itemsActions.setItems(items)); dispatch(layoutActions.setLayout(plan)); dispatch(uiActions.setGuidedStep(1)); }
     dispatch(uiActions.setView('guided'));
   };
 
@@ -521,7 +524,7 @@ export default function PitchWise() {
           <button type="button" className={sessionMode ? 'on' : ''} onClick={() => setSessionMode((v) => !v)}>
             {sessionMode ? `Sessions · ${curSession.name}` : 'Session mode'}
           </button>
-          <button onClick={toTools}>{plan ? 'Open this plan in the full tools' : 'Full tools'}</button>
+          <button onClick={toTools} title={plan && room.outline ? 'The full tools draw rectangular storeys only, so a plan on a sketched outline stays here.' : undefined}>{plan && !room.outline ? 'Open this plan in the full tools' : 'Full tools'}</button>
         </div>
       </header>
       <main className={`pw-body${sessionMode ? ' with-rail' : ''}`}>
@@ -585,6 +588,12 @@ export default function PitchWise() {
             <p className={boundaryCheck.warnings.length ? 'pw-note bad' : 'pw-note ok'}>
               Sketched boundary: {boundary.width.toFixed(1)} × {boundary.depth.toFixed(1)} m ({boundary.area.toFixed(1)} m²{boundary.isRect ? '' : ', walls follow polygon'}).
               {boundaryCheck.warnings.length > 0 && ` ${boundaryCheck.warnings.length} boundary warning${boundaryCheck.warnings.length === 1 ? '' : 's'}.`}
+            </p>
+          )}
+          {boundary && !boundary.isRect && (
+            <p className="pw-note">
+              The rooms are planned inside this outline, under one gable roof over its full width and length.
+              {onOutline.notes.map((n, i) => <span key={i}> {n}</span>)}
             </p>
           )}
           {spaces.length > 0 && (
@@ -658,7 +667,7 @@ export default function PitchWise() {
               {sketching
                 ? (
                   <BoundarySketcher
-                    room={live}
+                    room={sketchTab === 'spaces' ? onOutline.room : live}
                     plan={plan}
                     boundary={boundary}
                     pts={draftPts}

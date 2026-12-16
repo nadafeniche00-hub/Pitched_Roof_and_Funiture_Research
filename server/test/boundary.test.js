@@ -89,7 +89,7 @@ test('boundaryWallSegments computes inward normals and clips partition walls cle
   assert.equal(clipSegmentToPolygon({ vertical: true, at: 8.5, from: 7, to: 12 }, b.points).length, 0);
 });
 
-test('checkBoundaryConstraints raises warnings for diagonal walls, short jogs, rooms, and furniture outside boundary', () => {
+test('checkBoundaryConstraints names diagonal walls and raises warnings for short jogs, rooms, and furniture outside boundary', () => {
   // Polygon with a diagonal wall & a short 0.5 m jog
   const diag = normalizeBoundary([
     { x: 0, y: 0 }, { x: 8, y: 0 }, { x: 8, y: 5 }, { x: 7.5, y: 5 }, { x: 5, y: 10 }, { x: 0, y: 10 },
@@ -101,7 +101,7 @@ test('checkBoundaryConstraints raises warnings for diagonal walls, short jogs, r
   const chk = checkBoundaryConstraints(room, diag, plan, items);
   assert.equal(chk.ok, false);
   assert.ok(chk.warnings.some((w) => /Short boundary wall jog/i.test(w)));
-  assert.ok(chk.warnings.some((w) => /Angled boundary wall/i.test(w)));
+  assert.ok(chk.notes.some((w) => /Angled boundary wall/i.test(w)), 'a wall at an angle is fine: the rooms are cut along it');
   assert.ok(chk.warnings.some((w) => /Stair opening extends/i.test(w)));
   assert.ok(chk.warnings.some((w) => /Room "living1"/i.test(w)));
   assert.ok(chk.warnings.some((w) => /Boundary breach/i.test(w)));
@@ -142,9 +142,9 @@ test('generatePlans packs rooms and furniture strictly inside an irregular L-sha
   const raw = generatePlans(room, brief, { keep: 3, boundary: lPoly });
   assert.ok(raw.length > 0);
   const top = rankPlansWithWatcher(room, raw, { boundary: lPoly, repairAttempts: 0 })[0];
-  assert.equal(top.plan.topology, 'polygon-fit');
   assert.equal(top.plan.outsideBoundary, 0, 'no room may spill outside the L-shape');
   assert.equal(top.watch.metrics.walkthroughs, 0, 'zero walk-through rooms');
+  assert.equal(top.plan.rooms.length, 5, 'every room is there');
   assert.equal(top.watch.metrics.boundaryBreaches, 0, 'zero furniture pieces outside the L-shape');
   assert.equal(top.watch.ok, true, `expected watcher PASS, got blockers: ${top.watch.blockers.join('; ')}`);
 });

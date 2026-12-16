@@ -9,6 +9,9 @@ import { fitProblems } from './pitchwiseTools.js';
 import { checkSketchPlan } from './planCheck.js';
 import { watchPlan } from './watcher.js';
 import { findCreativeSolutions } from './creativeSolutions.js';
+import { WALLS } from './knowledge.js';
+import { cleanOutline, depthAt, outlineOf, roomFits, spillOf } from './outline.js';
+import { withOutline } from './outlineFit.js';
 
 export const GRID_STEP = 0.5;
 export const MAX_W = 12;
@@ -332,14 +335,15 @@ export function decomposeBoundaryRects(boundary) {
 
 /**
  * Evaluate all architectural warnings for a sketched boundary against the roof, stair, generated/sketched rooms, and placed furniture.
- * Returns { ok, warnings: string[], outsideItemIds: Set<string>, clippedRooms: [{ id, type, outsidePct, outsideM2 }] }.
+ * Returns { ok, warnings: string[], notes: string[], outsideItemIds: Set<string>, clippedRooms: [{ id, type, outsidePct, outsideM2 }] }. notes = what is fine but worth knowing (angled walls).
  */
 export function checkBoundaryConstraints(room, boundary, plan = null, items = []) {
   const pts = boundary?.points;
-  const empty = { ok: true, warnings: [], outsideItemIds: new Set(), clippedRooms: [] };
+  const empty = { ok: true, warnings: [], notes: [], outsideItemIds: new Set(), clippedRooms: [] };
   if (!Array.isArray(pts) || pts.length < 3) return empty;
 
-  const warnings = [];
+  const warnings = [], notes = [];
+  const shape = room?.outline || cleanOutline(pts, room?.width ?? 0, room?.depth ?? 0), o = shape ? outlineOf({ outline: shape }) : null; // null for a rectangle
   const outsideItemIds = new Set();
   const clippedRooms = [];
   const segs = boundaryWallSegments(boundary);
@@ -353,7 +357,7 @@ export function checkBoundaryConstraints(room, boundary, plan = null, items = []
       warnings.push(`Short boundary wall jog (#${s.index}: ${s.len.toFixed(1)} m): narrow step for a 36.5 cm outer wall.`);
     }
     if (s.isDiagonal) {
-      warnings.push(`Angled boundary wall (#${s.index}: ${s.angleDeg}°, ${s.len.toFixed(1)} m): outer wall follows it, while rooms remain orthogonal.`);
+      notes.push(`Angled boundary wall (#${s.index}: ${s.angleDeg}°, ${s.len.toFixed(1)} m): the rooms behind it are cut along it, partitions stay at right angles.`);
     }
   }
 
@@ -369,7 +373,8 @@ export function checkBoundaryConstraints(room, boundary, plan = null, items = []
   // Room checks
   if (plan?.rooms?.length) {
     for (const r of plan.rooms) {
-      const outFrac = rectOutsideFraction(r.rect, pts);
+      if (o && roomFits(o, r.rect)) { if (spillOf(o, r.rect) > 0.05) notes.push(`Room "${r.id}" (${r.type}) is L-shaped around the recess.`); continue; }
+      const outFrac = o ? spillOf(o, r.rect) / Math.max(0.01, (r.rect[2] - r.rect[0]) * (r.rect[3] - r.rect[1])) : rectOutsideFraction(r.rect, pts); // what an angled wall cuts off is not outside: the room ends there
       if (outFrac > 0.05) {
         const gross = Math.max(0, (r.rect[2] - r.rect[0]) * (r.rect[3] - r.rect[1]));
         const outM2 = +(gross * outFrac).toFixed(1);
@@ -385,13 +390,13 @@ export function checkBoundaryConstraints(room, boundary, plan = null, items = []
     const def = defOf(it);
     const [x0, y0, x1, y1] = itemRects(def, it).body;
     const probes = [[(x0 + x1) / 2, (y0 + y1) / 2], [x0 + 0.03, y0 + 0.03], [x1 - 0.03, y0 + 0.03], [x1 - 0.03, y1 - 0.03], [x0 + 0.03, y1 - 0.03]];
-    if (probes.some(([px, py]) => !pointInPolygon(px, py, pts, 0.02))) {
+    if (probes.some(([px, py]) => (o ? depthAt(o, px, py) < WALLS.outer - 0.05 : !pointInPolygon(px, py, pts, 0.02)))) { // on an outline the wall itself is no place to stand either
       outsideItemIds.add(it.id);
       warnings.push(`Boundary breach: ${def?.label || it.type} stands outside the sketched boundary.`);
     }
   }
 
-  return { ok: warnings.length === 0, warnings, outsideItemIds, clippedRooms };
+  return { ok: warnings.length === 0, warnings, notes, outsideItemIds, clippedRooms };
 }
 
 /** Snap a dragged space rectangle to 50 cm inside a roof footprint [0..W, 0..D]. Returns null if smaller than 1.0 x 1.0 m. */
@@ -451,7 +456,7 @@ function fitAutoHall(room, nonHall) {
 
 /** Evaluate & furnish user-sketched spaces directly with the pitched-roof engine (scorePlan + furnishPlan + fitProblems). */
 export function evaluateSketchedSpaces(roomIn, spaces, { seed = 1, boundary = null } = {}) {
-  const room = sanitizeRoom(roomIn);
+  const room = withOutline(sanitizeRoom(roomIn), boundary);
   const list = Array.isArray(spaces) ? spaces.filter((s) => s && s.w >= MIN_SPACE && s.d >= MIN_SPACE) : [];
   const overlaps = findSpaceOverlaps(list);
   const nonHall = list.filter((s) => s.type !== 'hall');

@@ -64,7 +64,9 @@ def draw(scene, style=None, size=800):
         for a in ([x0 - half, y0, x0 + half, y1], [x1 - half, y0, x1 + half, y1], [x0, y0 - half, x1, y0 + half], [x0, y1 - half, x1, y1 + half]):
             d.rectangle(P(a), fill=wall)
     w, dd = scene["w"], scene["d"]
-    for a in ([0, 0, w, OUTER], [0, dd - OUTER, w, dd], [0, 0, OUTER, dd], [w - OUTER, 0, w, dd]):
+    if scene.get("outline"):
+        outer_walls(im, d, scene["outline"], lambda p: (ox + p[0] * scale, oy + p[1] * scale), wall, paper)
+    for a in () if scene.get("outline") else ([0, 0, w, OUTER], [0, dd - OUTER, w, dd], [0, 0, OUTER, dd], [w - OUTER, 0, w, dd]):
         d.rectangle(P(a), fill=wall)
     for o in scene["doors"]:
         x, y = o["mid"]
@@ -88,6 +90,13 @@ def draw(scene, style=None, size=800):
         d.line(P(leaf), fill=ink, width=lw + 1)
         out.append(("door", P(b)))
     for q in scene["windows"]:
+        if q.get("quad"):  # in a recessed or angled wall of an outline: the four corners of the hole, the outer face first
+            c = [(ox + x * scale, oy + y * scale) for x, y in q["quad"]]
+            d.polygon(c, fill=(255, 255, 255), outline=ink, width=lw)
+            mid = lambda m, n: ((m[0] + n[0]) / 2, (m[1] + n[1]) / 2)  # noqa: E731
+            d.line([mid(c[0], c[3]), mid(c[1], c[2])], fill=(110, 170, 220) if not vary or s.random() < 0.6 else ink, width=lw + 1)
+            out.append(("window", [min(x for x, _ in c), min(y for _, y in c), max(x for x, _ in c), max(y for _, y in c)]))
+            continue
         a, b = q["pos"] - q["width"] / 2, q["pos"] + q["width"] / 2
         r = {"N": [a, 0, b, OUTER], "S": [a, dd - OUTER, b, dd], "W": [0, a, OUTER, b], "E": [w - OUTER, a, w, b]}[q["wall"]]
         b = P(r)
@@ -105,6 +114,25 @@ def draw(scene, style=None, size=800):
         d.line([b[0], b[3], b[2], b[1]], fill=(60, 120, 190), width=lw)
         out.append(("window", b))
     return im, scale, ox, out
+
+
+def outer_walls(im, d, outline, at, wall, paper):
+    """The outer walls along every edge of an outline (clockwise, y down), inside it; what was drawn outside goes."""
+    n = len(outline)
+    normal = []
+    for k in range(n):
+        (ax, ay), (bx, by) = outline[k], outline[(k + 1) % n]
+        size = ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5 or 1
+        normal.append((-(by - ay) / size, (bx - ax) / size))
+    for k in range(n):
+        a, b, (nx, ny), (px, py) = outline[k], outline[(k + 1) % n], normal[k], normal[k - 1]
+        d.polygon([at(a), at(b), at((b[0] + nx * OUTER, b[1] + ny * OUTER)), at((a[0] + nx * OUTER, a[1] + ny * OUTER))], fill=wall)
+        if px * ny - py * nx < -1e-6:  # an inner corner of the outline: close the gap between the two walls
+            m = OUTER / (1 + px * nx + py * ny)
+            d.polygon([at(a), at((a[0] + px * OUTER, a[1] + py * OUTER)), at((a[0] + (px + nx) * m, a[1] + (py + ny) * m)), at((a[0] + nx * OUTER, a[1] + ny * OUTER))], fill=wall)
+    outside = Image.new("L", im.size, 255)
+    ImageDraw.Draw(outside).polygon([at(p) for p in outline], fill=0)
+    im.paste(paper, (0, 0), outside)
 
 
 def piece(d, it, b, ink, lw, fill, scale):

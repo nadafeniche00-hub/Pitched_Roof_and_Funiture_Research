@@ -114,7 +114,7 @@ export function runFixed(request, room, { steps = [], note, t0 = Date.now(), pre
 async function repairOption(session, option, steps, { ask, look }) {
   const i = option - 1;
   session.repairs ||= {};
-  if (!session.plans[i] || session.repairs[i] || session.boundary) return null; // a sketched outline keeps its walls
+  if (!session.plans[i] || session.repairs[i]) return null;
   const log = session.repairs[i] = await selfRepair(session, i, { ask, look });
   for (const r of log.rounds) steps.push({ by: r.report.some((q) => q.kept) ? r.report.find((q) => q.kept).by : r.by, tool: 'repair', args: { problems: r.problems.length, tries: r.report.length + (r.searched || 0) }, ok: true, error: null, why: r.report.find((q) => q.kept) ? `kept: ${r.report.find((q) => q.kept).moves.map((m) => m.do.replace('_', ' ')).join(' + ')}` : 'no try was better' });
   return log.changed ? runTool(session, 'furnish_and_watch', { option, repair: true }) : null;
@@ -126,7 +126,7 @@ export async function runQuick(request, room, opts = {}) {
   let look = null;
   const out = runFixed(request, room, { ...opts, steps, t0, keepSession: true }), { session } = out;
   delete out.session;
-  if (!out.ok || opts.repair === false || session.boundary) return out;
+  if (!out.ok || opts.repair === false) return out;
   look = await dinoEyes(session.room);
   if (await repairOption(session, out.chosen, steps, { ask: null, look })) runTool(session, 'creative_solutions', { option: out.chosen });
   return result(session, { option: out.chosen, engine: 'rules', steps, note: out.note, request, seen: [], t0 });
@@ -163,7 +163,7 @@ export async function runPitchWise(request, room, opts = {}) {
   const prevLine = session.brief ? `\nCurrent brief (follow-up mode): ${JSON.stringify(session.brief)}. Use plan_rooms with resize/add/remove to modify it instead of starting from scratch.` : '';
   const messages = [
     { role: 'system', content: SYSTEM },
-    { role: 'user', content: `Roof storey: ${roof.width} m wide, ${roof.depth} m long, knee wall ${roof.kneeWall} m, pitch ${roof.pitch} degrees, ${roof.dormers.length} dormer(s).${prevLine}\nRequest: ${request}` },
+    { role: 'user', content: `Roof storey: ${roof.width} m wide, ${roof.depth} m long, knee wall ${roof.kneeWall} m, pitch ${roof.pitch} degrees, ${roof.dormers.length} dormer(s).${roof.outline ? ` The outline is not the full rectangle: ${boundary.area ?? ''} m2 between the corners ${roof.outline.map((q) => q.join(',')).join(' - ')}. The engine keeps every room inside it.` : ''}${prevLine}\nRequest: ${request}` },
   ];
   seen.push(messages[1].content);
   let bad = 0, why = `the step limit of ${max} was reached`;

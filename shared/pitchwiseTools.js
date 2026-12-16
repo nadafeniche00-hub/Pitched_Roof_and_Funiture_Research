@@ -13,6 +13,7 @@ import { freeRects } from './doors.js';
 import { roofOptions } from './roofOptions.js';
 import { gradeWord, rankPlansWithWatcher, watchPlan } from './watcher.js';
 import { findCreativeSolutions } from './creativeSolutions.js';
+import { fitOutline } from './outlineFit.js';
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const countByType = (rooms) => rooms.reduce((m, r) => { if (r.type !== 'hall') m[r.type] = (m[r.type] || 0) + 1; return m; }, {});
@@ -28,9 +29,11 @@ export const TOOLS = {
 export function createSession(roomIn, { seed = 1, brief = null, firstBrief = null, boundary = null } = {}) {
   const b = brief ? sanitizeBrief(brief) : null;
   const fb = firstBrief ? sanitizeBrief(firstBrief) : b;
+  const fitted = fitOutline(sanitizeRoom(roomIn), boundary); // a sketched outline becomes part of the room: from here on every step measures against its walls
   return {
-    room: sanitizeRoom(roomIn),
+    room: fitted.room,
     boundary: boundary || null,
+    outlineNotes: fitted.notes,
     seed,
     brief: b && b.rooms.length ? b : null,
     firstBrief: fb && fb.rooms.length ? fb : null,
@@ -84,7 +87,7 @@ export function layoutFacts(session, i) {
     rooms: plan.rooms.filter((r) => r.type !== 'hall').map((r) => ({ id: r.id, type: r.type, wantedM2: session.brief.rooms.find((q) => q.id === r.id)?.area ?? null, countedM2: r1(r.counted), usableShare: Math.round(r.share * 100) })),
     warnings: plan.findings.filter((x) => x.severity === 'warn').map((x) => x.msg),
     missing: missingRooms(session.firstBrief, plan),
-    changes: [...(plan.adjusted || []), ...(session.spare ? [session.spare] : [])],
+    changes: [...(session.outlineNotes || []), ...(plan.adjusted || []), ...(session.spare ? [session.spare] : [])],
     furniture: f ? { placed: f.placed, total: f.total, byRoom: f.byRoom, passed: f.passed, problems: f.problems, seed: f.seed ?? session.seed } : null,
   };
 }
@@ -169,7 +172,7 @@ function doMakeLayouts(s, args) {
   });
   s.seed = seed; s.furnished = {};
   const c = { ...capacity(s.room, s.brief), have: countedArea(s.room, netRect(s.room, [0, 0, s.room.width, s.room.depth])).counted }; // between the outer walls
-  s.spare = !s.boundary && c.need < 0.6 * c.have ? `The roof gives ${c.have.toFixed(0)} m² of usable floor and this request needs about ${c.need.toFixed(0)} m²: there is room for more.` : null;
+  s.spare = c.need < 0.6 * c.have ? `The roof gives ${c.have.toFixed(0)} m² of usable floor and this request needs about ${c.need.toFixed(0)} m²: there is room for more.` : null;
   return { layouts: s.plans.map((_, i) => layoutFacts(s, i)).map(({ furniture, rooms, warnings, watch, ...x }) => ({ ...x, watch: forModel(watch), rooms, warnings: warnings.slice(0, 4) })) };
 }
 

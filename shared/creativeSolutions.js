@@ -5,6 +5,7 @@
 import { sanitizeRoom, roofHeight, dormerRect, stairRect, itemRects } from './engine.js';
 import { CATALOG } from './catalog.js';
 import { freeRects } from './doors.js';
+import { withOutline } from './outlineFit.js';
 import { typeOf } from './plans.js';
 import { creativeSpace, mezzanineOptions } from './roofOptions.js';
 import { inside, solveCreative } from './creativeNeufert.js';
@@ -28,11 +29,10 @@ export function eaveZoneDepth(room, targetH = 1.8) {
  * Units end at the partitions, every unit has free floor in front of it in its own room, and the way up to the mezzanine stands in one room.
  * With `items`, the furniture of the plan: no unit stands where a bed, a desk or a fixture is, or in front of one, or where a door opens. A built-in may replace a wardrobe, a chest or a shelf, and says
  * so (`replaces`). The way up stands clear of every piece.
- * null for a polygon outline: the solver knows rectangular attics only.
+ * On an outline that is not a rectangle the units stand only where its eaves wall is, and the deck only where there is floor below (shared/outline.js).
  */
 export function neufertSpace(roomIn, plan = null, { boundary = null, items = [], loft = { use: 'sleep', area: 8 } } = {}) {
-  if (boundary && !boundary.isRect) return null;
-  const room = sanitizeRoom(roomIn), W = room.width, box = inside(room), rooms = plan?.rooms?.length ? plan.rooms : null;
+  const room = sanitizeRoom(withOutline(roomIn, boundary)), W = room.width, box = inside(room), rooms = plan?.rooms?.length ? plan.rooms : null;
   const holds = (r, q, t = 0.02) => q[0] >= r.rect[0] - t && q[1] >= r.rect[1] - t && q[2] <= r.rect[2] + t && q[3] <= r.rect[3] + t;
   const roomOf = (q) => (rooms ? rooms.find((r) => holds(r, q)) || null : { id: 'attic', type: 'attic' });
   const walls = rooms ? rooms.flatMap((r) => [r.rect[0] < 0.25 ? 'left' : null, r.rect[2] > W - 0.25 ? 'right' : null].filter(Boolean).flatMap((side) => [r.rect[1], r.rect[3]].filter((y) => y > 0.4 && y < room.depth - 0.4).map((y) => ({ side, y })))) : [];
@@ -64,7 +64,7 @@ export function neufertSpace(roomIn, plan = null, { boundary = null, items = [],
  * Every number (m, m2, m3, angle) comes directly from the roof and plan geometry.
  */
 export function findCreativeSolutions(roomIn, plan = null, items = [], { boundary = null } = {}) {
-  const room = sanitizeRoom(roomIn);
+  const room = sanitizeRoom(withOutline(roomIn, boundary));
   const W = room.width, D = room.depth;
   const cr = creativeSpace(room);
   const mezAll = mezzanineOptions(room).filter((m) => m.ok).sort((a, b) => b.area - a.area);
@@ -253,7 +253,7 @@ export function findCreativeSolutions(roomIn, plan = null, items = [], { boundar
 
   // 5. Pocket / sliding door recommendation when rooms are compact or irregular
   const compactCount = rooms.filter((r) => r.type !== 'hall' && (r.counted || 0) < 9).length;
-  if (compactCount > 0 || (boundary && !boundary.isRect)) {
+  if (compactCount > 0 || room.outline) {
     solutions.push({
       id: 'pocket-doors',
       room: 'hall',
@@ -267,6 +267,7 @@ export function findCreativeSolutions(roomIn, plan = null, items = [], { boundar
     });
   }
 
+  if (room.outline && neufert) return { storage: [], storageM2: neufert.storageM2, storageM3: neufert.storageM3, customStorageM2: r1(customStorageM2), customStorageM3: r1(customStorageM3), neufert, mezzanine: null, mezzM2: 0, feasibleMezzanineOptions: 0, solutions }; // the rest below is measured on the full rectangle
   return {
     storage: cr.storage,
     storageM2: cr.storageM2,

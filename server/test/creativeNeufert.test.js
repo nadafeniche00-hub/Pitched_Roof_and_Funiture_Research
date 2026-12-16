@@ -115,7 +115,10 @@ test('in a floor plan no unit crosses a partition and the way up stands in one r
     if (n.mezzanine) { const r = plan.rooms.find((q) => q.id === n.mezzanine.room), a = n.mezzanine.access; assert.ok(r && a.x0 >= r.rect[0] - 0.021 && a.x1 <= r.rect[2] + 0.021 && a.y0 >= r.rect[1] - 0.021 && a.y1 <= r.rect[3] + 0.021, p.id); }
   }
   assert.ok(neufertSpace(sanitizeRoom(PRESETS.find((p) => p.id === 'typical').room)).mezzM2 > 0);
-  assert.equal(neufertSpace(attic(), null, { boundary: { isRect: false } }), null);
+  // on an L the units stand where the outline has floor and an eaves wall, none in the part that is cut away
+  const big = sanitizeRoom(PRESETS[0].room), { width: W, depth: D } = big, L = [[0, 0], [W, 0], [W, D / 2], [W / 2, D / 2], [W / 2, D], [0, D]].map(([x, y]) => ({ x, y })), n = neufertSpace(big, null, { boundary: { isRect: false, points: L } });
+  assert.ok(n.storage.length > 0);
+  for (const u of n.storage) assert.ok(u.side === 'left' ? u.y1 <= D - 0.36 : u.y1 <= D / 2 - 0.36, `${u.side} ${u.y0}-${u.y1}`);
 });
 
 test('prompt, facts and answers are JSON the engine can read', () => {

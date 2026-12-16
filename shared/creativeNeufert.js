@@ -16,6 +16,7 @@
 // depth is measured from the inner face of the side wall; height of a bed is the top of its mattress, deckHeight the top of the deck.
 import { sanitizeRoom, roofHeight, stairRect, dormerRect } from './engine.js';
 import { WALLS } from './knowledge.js';
+import { depthAt, outlineOf, standsClear } from './outline.js';
 import { ACCESS, BED, BODY, GUARD, LADDER_MAX, LOFT_WINDOW, STAIR, STORE, WORK, cite, postureFor } from './neufert.js';
 
 /** Our own limits, NOT from the book. */
@@ -46,6 +47,20 @@ const ys = (a, b, step = 0.25) => { const n = Math.max(2, Math.ceil((b - a) / st
 
 /** The clear inside of the attic floor: the outer walls stand inside the footprint. */
 export const inside = (room) => ({ x0: WALLS.outer, x1: room.width - WALLS.outer, y0: WALLS.outer, y1: room.depth - WALLS.outer });
+/** On an outline (shared/outline.js) a piece has to stand clear of its real walls too; on a plain rectangle the box says it all. */
+const clearOf = (room, r) => { const o = outlineOf(room); return !o || standsClear(o, r, WALLS.outer - T); };
+/** The stretches along y, between a and b, where the whole strip from x0 to x1 is floor between the walls: one on a rectangle, as many as there are wings on an outline. */
+function openRows(room, x0, x1, a, b) {
+  const o = outlineOf(room);
+  if (!o) return [[a, b]];
+  const xs = ys(x0, x1, 0.2), out = [];
+  for (let k = 0, run = null; ; k++) {
+    const y = r2(a + k * G);
+    if (y > b + 1e-9) break;
+    if (xs.every((x) => depthAt(o, x, y) >= WALLS.outer - 1e-6)) { if (run) run[1] = y; else out.push(run = [y, y]); } else run = null;
+  }
+  return out.filter(([p, q]) => q - p > 0.05);
+}
 const xAt = (room, side, u) => (side === 'left' ? WALLS.outer + u : room.width - WALLS.outer - u);
 /** Lowest clear height along a line parallel to the eaves, u metres from the inner face of the side wall. */
 const heightAt = (room, side, u, y0, y1) => Math.min(...ys(y0, y1).map((y) => roofHeight(room, xAt(room, side, u), y)));
@@ -92,6 +107,7 @@ export function checkCreativeNeufert(roomIn, p) {
     const front = heightAt(room, s.side, s.depth, s.y0, s.y1);
     if (front < s.height - T) return bad(tag, `the roof is only ${front.toFixed(2)} m high at its front edge, the unit is ${s.height} m`);
     const rect = unitRect(room, s);
+    if (!clearOf(room, rect)) return bad(tag, 'stands in an outer wall: the outline has no eaves there');
     if (st && overlap(rect, st)) return bad(tag, 'stands on the stair opening');
     const hit = units.find((q) => overlap(rect, q.rect));
     if (hit) return bad(tag, `overlaps ${hit.tag}`);
@@ -108,6 +124,7 @@ export function checkCreativeNeufert(roomIn, p) {
       const edge = Math.min(heightAt(room, 'left', m.x0 - WALLS.outer, m.y0, m.y1), heightAt(room, 'right', box.x1 - m.x1, m.y0, m.y1));
       if (edge <= m.deckHeight + T) bad(tag, `the deck at ${m.deckHeight} m goes through the roof, which is ${edge.toFixed(2)} m high at its edge`);
       else if (st && overlap([m.x0, m.y0, m.x1, m.y1], st)) bad(tag, 'covers the stair opening');
+      else if (!clearOf(room, [m.x0, m.y0, m.x1, m.y1])) bad(tag, 'reaches into an outer wall of the outline');
       else deck = { m, edge, rect: [m.x0, m.y0, m.x1, m.y1], area: (m.x1 - m.x0) * (m.y1 - m.y0) };
     }
     if (deck && a) {
@@ -115,6 +132,7 @@ export function checkCreativeNeufert(roomIn, p) {
       if (!ACCESS[a.type] || !rect.every(num) || a.x1 <= a.x0 || a.y1 <= a.y0) bad('access', `needs type (${ACCESS_TYPES.join(', ')}), x0, x1, y0, y1`);
       else if (a.x0 < box.x0 - T || a.x1 > box.x1 + T || a.y0 < box.y0 - T || a.y1 > box.y1 + T) bad('access', 'stands outside the room');
       else if (st && overlap(rect, st, 0.01)) bad('access', 'stands on the stair opening');
+      else if (!clearOf(room, rect)) bad('access', 'stands in an outer wall of the outline');
       else if (overlap(rect, deck.rect, 0.03)) bad('access', 'stands under the deck: it must lie outside and touch the edge of the deck');
       else { const hit = units.find((q) => overlap(rect, q.rect, 0.01)); if (hit) bad('access', `overlaps ${hit.tag}`); else way = { a, rect }; }
     }
@@ -145,7 +163,7 @@ export function checkCreativeNeufert(roomIn, p) {
       if (s.use === 'drawers') want(tag, 'drawer-height', WORK.floor.top - s.height, 0, cite(WORK.floor), () => `drawers end at ${WORK.floor.top} m, these are ${s.height} m high`);
     }
     const front = frontRect(room, s, strip), others = [...units.filter((q) => q.tag !== tag).map((q) => q.rect), ...(st ? [st] : []), ...(way ? [way.rect] : [])];
-    const free = front[0] >= box.x0 - T && front[2] <= box.x1 + T && !others.some((q) => overlap(front, q, 0.03));
+    const free = front[0] >= box.x0 - T && front[2] <= box.x1 + T && clearOf(room, front) && !others.some((q) => overlap(front, q, 0.03));
     checks.push({ item: tag, id: 'front', pass: free, got: free ? r2(strip) : 0, need: r2(strip), cite: cite(WORK.floor), msg: free ? '' : `the ${r2(strip)} m of floor in front of it is not free (stair opening, way up or another unit)` });
     const bay = bays.find((q) => q.side === s.side && overlap(rect, q.r, 0.03));
     if (bay) want(tag, 'dormer', LOFT_WINDOW.sill.v - s.height, 0, cite(LOFT_WINDOW.sill), () => `stands ${s.height} m high in front of the dormer window, at most ${LOFT_WINDOW.sill.v} m`);
@@ -192,7 +210,7 @@ export function checkCreativeNeufert(roomIn, p) {
       want('access', 'arrive', roofHeight(room, ...top) - h, A.arrive, cite(A), (g, q) => `only ${g} m above the deck where one steps off, a ${A.label} needs ${q} m`);
       want('access', 'foot', roofHeight(room, ...foot), STAIR.clearance.v, cite(STAIR.clearance), (g, q) => `only ${g} m clear height at its foot, ${q} m wanted`);
       const lr = at === 'y0' || at === 'y1' ? [a.x0, Math.min(foot[1], land[1]), a.x1, Math.max(foot[1], land[1])] : [Math.min(foot[0], land[0]), a.y0, Math.max(foot[0], land[0]), a.y1];
-      const freeLand = lr[0] >= box.x0 - T && lr[2] <= box.x1 + T && lr[1] >= box.y0 - T && lr[3] <= box.y1 + T && !(st && overlap(lr, st, 0.03)) && !units.some((q) => overlap(lr, q.rect, 0.03));
+      const freeLand = lr[0] >= box.x0 - T && lr[2] <= box.x1 + T && lr[1] >= box.y0 - T && lr[3] <= box.y1 + T && clearOf(room, lr) && !(st && overlap(lr, st, 0.03)) && !units.some((q) => overlap(lr, q.rect, 0.03));
       checks.push({ item: 'access', id: 'landing', pass: freeLand, got: freeLand ? PROJECT.landing : 0, need: PROJECT.landing, cite: 'project', msg: freeLand ? '' : `no ${PROJECT.landing} m of free floor before its first step` });
     }
     const pass = checks.slice(n0).every((c) => c.pass), open = 2 * (w + len) - (way ? Math.min(way.a.x1 - way.a.x0, way.a.y1 - way.a.y0) : 0);
@@ -227,7 +245,7 @@ function loftOptions(room, use, area) {
     const widths = [widest, 0.75 * widest, 0.5 * widest, 2.4, 1.8, 1.4, 1.0].filter((v) => v <= widest + 1e-9).map((v) => down(v / 2) * 2).filter((v) => v >= PROJECT.minDeckWidth);
     for (const w of [...new Set(widths)]) {
       const a = up(W2 - w / 2), b = r2(room.width - a);
-      const segs = st && st[0] < b && st[2] > a ? cut([[up(box.y0), down(box.y1)]], st[1], st[3]) : [[up(box.y0), down(box.y1)]];
+      const rows = openRows(room, a, b, up(box.y0), down(box.y1)), segs = st && st[0] < b && st[2] > a ? cut(rows, st[1], st[3]) : rows;
       for (const [s0, s1] of segs) for (const type of ACCESS_TYPES) {
         const A = ACCESS[type];
         if (roofX(W2) - deck < A.arrive || (type === 'ladder' && deck > LADDER_MAX)) continue;
@@ -293,7 +311,7 @@ export function solveCreative(roomIn, wishIn = {}, { pick = 0, full = false, acc
   const segs = {};
   const order = pick % 2 ? ['right', 'left'] : ['left', 'right'];
   for (const side of order) {
-    let s = [[up(box.y0), down(box.y1)]];
+    let s = openRows(room, xAt(room, side, 0), xAt(room, side, 0.6 + strip), up(box.y0), down(box.y1));
     const reach = side === 'left' ? [box.x0, box.x0 + 0.6 + strip] : [box.x1 - 0.6 - strip, box.x1];
     for (const r of [st, way ? [way.x0, way.y0, way.x1, way.y1] : null, way ? [way.x0, way.y0 - PROJECT.landing, way.x1, way.y1 + PROJECT.landing] : null]) if (r && r[0] < reach[1] && r[2] > reach[0]) s = cut(s, down(r[1]), up(r[3]));
     for (const w of walls) if (w.side === side) s = cut(s, down(w.y - 0.08), up(w.y + 0.08));

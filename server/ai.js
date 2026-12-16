@@ -15,6 +15,7 @@ import { defaultLinks } from '../shared/links.js';
 import { watchPlan } from '../shared/watcher.js';
 import { fitProblems } from '../shared/pitchwiseTools.js';
 import { findCreativeSolutions } from '../shared/creativeSolutions.js';
+import { withOutline } from '../shared/outlineFit.js';
 
 const cfg = () => ({
   url: (process.env.LLM_URL || '').replace(/\/+$/, ''),
@@ -194,8 +195,8 @@ export async function analyzeProvidedPlan(dataUrl, opts = {}) {
     throw Object.assign(new Error('Send a PNG, JPEG or WebP floor-plan image.'), { status: 400 });
   }
   const t0 = Date.now();
-  const room = sanitizeRoom(opts.room);
   const boundary = opts.boundary && typeof opts.boundary === 'object' ? opts.boundary : null;
+  const room = withOutline(sanitizeRoom(opts.room), boundary);
   const steps = [];
 
   // Stage 1: Grounding DINO + SAM 2.1 re-segmentation + deterministic pixel wall extraction

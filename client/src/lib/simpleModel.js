@@ -3,6 +3,7 @@
 import { itemRects, roofHeight, dormerRect, stairRect } from '@shared/engine.js';
 import { defOf, resolveDormer } from '@shared/params.js';
 import { WALLS } from '@shared/knowledge.js';
+import { outlineOf } from '@shared/outline.js';
 import { boundaryWallSegments, clipSegmentToPolygon, clipPolygonToRect } from '@shared/boundary.js';
 
 export const CUT = 1.2; // walls are drawn cut at this height, so the rooms stay visible
@@ -11,7 +12,7 @@ const E = 0.011;
 /** Partition walls as segments { vertical, at, from, to }: room edges inside the footprint, merged, door openings left out, and clipped to any sketched boundary polygon. */
 export function partitions(room, plan, boundary = null) {
   if (!plan) return [];
-  const lines = new Map(); // "v|3.20" -> intervals
+  const o = outlineOf(room), lines = new Map(); // "v|3.20" -> intervals
   for (const r of plan.rooms) {
     const [x0, y0, x1, y1] = r.rect;
     for (const [vertical, at, from, to, outer] of [[true, x0, y0, y1, x0 < E], [true, x1, y0, y1, x1 > room.width - E], [false, y0, x0, x1, y0 < E], [false, y1, x0, x1, y1 > room.depth - E]]) {
@@ -28,12 +29,14 @@ export function partitions(room, plan, boundary = null) {
     for (const [a, b] of spans) { const last = merged.at(-1); if (last && a <= last[1] + E) last[1] = Math.max(last[1], b); else merged.push([a, b]); }
     const gaps = (plan.doors || []).filter((d) => d.vertical === vertical && Math.abs((vertical ? d.mid[0] : d.mid[1]) - at) < 0.03)
       .map((d) => { const c = vertical ? d.mid[1] : d.mid[0]; return [c - d.width / 2, c + d.width / 2]; }).sort((a, b) => a[0] - b[0]);
+    if (o) for (const e of o.edges) if (!e.angled && (e.wall === 'W' || e.wall === 'E') === vertical && Math.abs(e.at - at) < 0.03) gaps.push([e.lo, e.hi]); // an outer wall of the outline stands there, not a partition
+    gaps.sort((a, b) => a[0] - b[0]);
     for (const [a, b] of merged) {
       let from = a;
       for (const [g0, g1] of gaps) {
         if (g1 <= from || g0 >= b) continue;
         if (g0 > from + E) out.push({ vertical, at, from, to: g0 });
-        from = g1;
+        from = Math.max(from, g1);
       }
       if (b > from + E) out.push({ vertical, at, from, to: b });
     }
