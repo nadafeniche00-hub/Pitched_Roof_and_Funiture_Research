@@ -16,6 +16,7 @@ import { defOf } from './params.js';
 import { DEFAULT_RULES, candidatesFor, evaluate, itemRects, mulberry32, occupancy } from './engine.js';
 import { checkLayout, layoutPenalty } from './rules.js';
 import { specFilter } from './patterns.js';
+import { bedToDoors } from './doors.js';
 
 export const LOOP_KINDS = {
   repeat: { label: 'Repeat', hint: 'Improve the layout piece by piece, keep only moves that raise the score.' },
@@ -33,9 +34,27 @@ function positionsFor(room, items, id, rules, jitter) {
   const it = items.find((i) => i.id === id);
   const { g, occ } = occupancy(room, items, id);
   const filter = specFilter(room, it.spec);
-  const cands = candidatesFor(g, occ, room, it, rules, { filter, jitter });
+  const minRatio = room.roomDoors && it.type.startsWith('bed_') ? rules.fitTolerance : undefined; // a bed in a plan: every place the check calls fine, the head wall is worth more than the last few percent of free side
+  const cands = candidatesFor(g, occ, room, it, rules, { filter, jitter, minRatio });
   if (cands.length || !filter) return { cands, relaxed: false };
   return { cands: candidatesFor(g, occ, room, it, rules, { filter: specFilter(room, it.spec, true), jitter }), relaxed: true };
+}
+
+const FAR = 0.4; // per metre between a bed and the door, up to 2 m
+/** A bed first looks for its place by the door of its room (bedToDoors), and only then for the cheapest one. Other pieces, and rooms without known doors: unchanged. */
+function byDoor(room, it, cands, pick = 0) {
+  const doors = it.type.startsWith('bed_') && room.roomDoors?.[it.spec?.room];
+  if (!doors?.length) return cands;
+  const def = defOf(it), gap = (b) => Math.min(...doors.map(({ swing: r }) => Math.hypot(Math.max(0, r[0] - b[2], b[0] - r[2]), Math.max(0, r[1] - b[3], b[1] - r[3]))));
+  const rank = new Map(cands.map((c) => { const b = itemRects(def, c.cand).body; return [c, [bedToDoors(doors, b, c.cand.rot), c.cost - FAR * Math.min(gap(b), 2)]]; })); // on the same wall: rather away from the door
+  const list = cands.slice().sort((a, b) => rank.get(a)[0] - rank.get(b)[0] || rank.get(a)[1] - rank.get(b)[1]);
+  // pick 1, 2, ...: the next places that really are other ones (another head wall, or 80 cm away from those before), for furnishPlan when the first one leaves no room for the rest
+  for (let k = 0; k < pick && list.length > 1; k++) {
+    const { x, y, rot } = list[0].cand, rest = list.filter((c) => c.cand.rot !== rot || Math.hypot(c.cand.x - x, c.cand.y - y) >= 0.8);
+    if (!rest.length) return [];
+    list.splice(0, list.length, ...rest);
+  }
+  return list;
 }
 
 const label = (items, id) => defOf(items.find((i) => i.id === id)).label;
@@ -65,11 +84,13 @@ export function* loopSteps(room, items, opts = {}) {
   yield frame(0, cur, m, { piece: null, accepted: true, note: fold ? 'Start: nothing placed' : 'Start' });
 
   if (fold) {
-    const order = cur.slice().sort((a, b) => difficulty(b) - difficulty(a)).map((it) => it.id);
+    const first = (it) => (room.roomDoors && it.type.startsWith('bed_') ? 1 : 0); // in a plan with doors the head wall of the bed decides the rest of the bedroom
+    const order = cur.slice().sort((a, b) => first(b) - first(a) || difficulty(b) - difficulty(a)).map((it) => it.id);
     const rectsHit = (a, b) => a[0] < b[2] - 1e-4 && b[0] < a[2] - 1e-4 && a[1] < b[3] - 1e-4 && b[1] < a[3] - 1e-4;
     for (let pass = 1; pass <= Math.min(maxIter, order.length); pass++) {
       const id = order[pass - 1];
-      const { cands, relaxed } = positionsFor(room, cur, id, rules, null);
+      const { cands: found, relaxed } = positionsFor(room, cur, id, rules, null);
+      const cands = byDoor(room, cur.find((it) => it.id === id), found, opts.bedPick);
       if (cands.length) {
         // Prefer the cheapest candidate whose body does not block any already-placed piece's front/back/side clearance zone
         const prevZones = cur.filter((p) => p.placed).flatMap((p) => {

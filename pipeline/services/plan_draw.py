@@ -72,16 +72,17 @@ def draw(scene, style=None, size=800):
         gap = [x - 0.08, y - h, x + 0.08, y + h] if o["vertical"] else [x - h, y - 0.08, x + h, y + 0.08]
         d.rectangle(P(gap), fill=paper)
         b = o["swing"]
-        # the leaf stands open along one side of the swing square, the arc leads back to the wall
+        # the open leaf lies towards the nearer side wall (hinge: 0 at the start of the opening, 1 at its end, shared/doors.js), the arc leads back to the wall
         into = (b[0] + b[2]) / 2 > x if o["vertical"] else (b[1] + b[3]) / 2 > y
-        hx, hy = (x, b[1]) if o["vertical"] else (b[0], y)
+        end = o.get("hinge", 0)
+        hx, hy = (x, b[3] if end else b[1]) if o["vertical"] else (b[2] if end else b[0], y)
         R = o["width"]
         arc = [hx - R, hy - R, hx + R, hy + R]
         if o["vertical"]:
-            a0, a1 = (0, 90) if into else (90, 180)
+            a0, a1 = ((270, 360) if into else (180, 270)) if end else ((0, 90) if into else (90, 180))
             leaf = [hx, hy, hx + (R if into else -R), hy]
         else:
-            a0, a1 = (0, 90) if into else (270, 360)
+            a0, a1 = ((90, 180) if into else (180, 270)) if end else ((0, 90) if into else (270, 360))
             leaf = [hx, hy, hx, hy + (R if into else -R)]
         d.arc(P(arc), a0, a1, fill=ink, width=lw)
         d.line(P(leaf), fill=ink, width=lw + 1)
@@ -113,15 +114,16 @@ def piece(d, it, b, ink, lw, fill, scale):
     t, tall = NAMES[it["type"]], h >= w
     box = lambda a, **k: d.rectangle([x0 + a[0] * w, y0 + a[1] * h, x0 + a[2] * w, y0 + a[3] * h], outline=ink, width=lw, **k)  # noqa: E731
     oval = lambda a, **k: d.ellipse([x0 + a[0] * w, y0 + a[1] * h, x0 + a[2] * w, y0 + a[3] * h], outline=ink, width=lw, **k)  # noqa: E731
+    back0 = it["rot"] in (0, 3)  # the back of the piece: rot 0 at the upper, 3 at the left end (1 right, 2 lower)
+    turn = lambda a: a if back0 else [1 - a[2], 1 - a[3], 1 - a[0], 1 - a[1]]  # noqa: E731
     if t == "bed":
         d.rectangle(b, outline=ink, width=lw, fill=fill((205, 220, 235)))
         n = 2 if it["type"] == "bed_double" else 1
-        head0 = it["rot"] in (0, 90)  # head at the upper or left end
         for k in range(n):
             a, c = (k + 0.12) / n, (k + 0.88) / n
-            lo, hi = (0.04, 0.2) if head0 else (0.8, 0.96)
+            lo, hi = (0.04, 0.2) if back0 else (0.8, 0.96)
             box([a, lo, c, hi] if tall else [lo, a, hi, c], fill=fill((255, 255, 255)))
-        e = 0.32 if head0 else 0.68
+        e = 0.32 if back0 else 0.68
         d.line([x0, y0 + e * h, x1, y0 + e * h] if tall else [x0 + e * w, y0, x0 + e * w, y1], fill=ink, width=lw)
     elif t == "cabinet":
         d.rectangle(b, outline=ink, width=lw, fill=fill((214, 188, 150)))
@@ -135,12 +137,13 @@ def piece(d, it, b, ink, lw, fill, scale):
         box([0.3, 0.3, 0.7, 0.7])
     elif t in ("sofa", "armchair"):
         d.rectangle(b, outline=ink, width=lw, fill=fill((190, 208, 190)))
-        box([0.1, 0.22, 0.9, 0.95] if not tall else [0.22, 0.1, 0.95, 0.9])
+        seat = turn([0.1, 0.22, 0.9, 0.95] if it["rot"] % 2 == 0 else [0.22, 0.1, 0.95, 0.9])
+        box(seat)
         if t == "sofa":
-            d.line([(x0 + x1) / 2, y0 + 0.22 * h, (x0 + x1) / 2, y1] if not tall else [x0 + 0.22 * w, (y0 + y1) / 2, x1, (y0 + y1) / 2], fill=ink, width=lw)
+            d.line([(x0 + x1) / 2, y0 + seat[1] * h, (x0 + x1) / 2, y0 + seat[3] * h] if not tall else [x0 + seat[0] * w, (y0 + y1) / 2, x0 + seat[2] * w, (y0 + y1) / 2], fill=ink, width=lw)
     elif t == "toilet":
-        box([0.05, 0, 0.95, 0.3] if tall else [0, 0.05, 0.3, 0.95], fill=fill((240, 248, 252)))
-        oval([0.12, 0.3, 0.88, 1] if tall else [0.3, 0.12, 1, 0.88], fill=fill((240, 248, 252)))
+        box(turn([0.05, 0, 0.95, 0.3] if tall else [0, 0.05, 0.3, 0.95]), fill=fill((240, 248, 252)))
+        oval(turn([0.12, 0.3, 0.88, 1] if tall else [0.3, 0.12, 1, 0.88]), fill=fill((240, 248, 252)))
     elif t == "sink":
         d.rectangle(b, outline=ink, width=lw, fill=fill((240, 248, 252)))
         oval([0.18, 0.18, 0.82, 0.82])

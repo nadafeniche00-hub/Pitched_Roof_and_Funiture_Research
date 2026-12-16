@@ -539,8 +539,11 @@ export function candidatesFor(g, occ, room, it, rules, opts = {}) {
   const cands = [];
   for (let rot = 0; rot < 4; rot++) {
     const { w, d } = bodySize(def, rot);
+    const lim = opts.filter && it.spec?.within; // a piece of a room: positions outside it fail the filter anyway (specFilter), so they are not measured
     for (let y = 0; y <= room.depth - d + EPS; y += step) {
+      if (lim && (y < lim[1] - step || y + d > lim[3] + step)) continue;
       for (let x = 0; x <= room.width - w + EPS; x += step) {
+        if (lim && (x < lim[0] - step || x + w > lim[2] + step)) continue;
         const cand = { ...it, x: Math.round(x * 20) / 20, y: Math.round(y * 20) / 20, rot };
         const r = evalOne(g, occ, false, def, cand, rules, false);
         if (r.hard || r.ratio < (opts.minRatio ?? 0.95)) continue;

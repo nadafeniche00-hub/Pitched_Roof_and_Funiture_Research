@@ -1,8 +1,9 @@
 // pitchWise Architectural Watcher: hard-gate verifier for layouts, circulation, furniture fit under the pitched roof, and sketched boundaries.
 // Pure functions of plain data (browser, Node, tests). Used by the live app, the agent, and the v2 training-data generator.
-import { evaluate, sanitizeRoom } from './engine.js';
+import { evaluate, itemRects, sanitizeRoom } from './engine.js';
 import { furnishPlan } from './furnish.js';
-import { freeRects } from './doors.js';
+import { bedToDoors, freeRects, roomDoors } from './doors.js';
+import { defOf } from './params.js';
 import { checkBoundaryConstraints } from './boundary.js';
 import { HALL_SHARE, planRoom, typeOf } from './plans.js';
 
@@ -98,6 +99,7 @@ export function watchPlan(roomIn, plan, { items = null, boundary = null, seed = 
     ...of('wall-dormer'),
     doorConflicts ? many(doorConflicts, 'pair of doors swings into the same corner', 'pairs of doors swing into the same corner') : null,
     total > 0 && passRate < 0.99 ? `${passed} of ${total} pieces of furniture fit` : null,
+    ...furn.items.filter((it) => it.placed && it.type.startsWith('bed_') && it.spec?.room && bedToDoors(roomDoors(plan, it.spec.room), itemRects(defOf(it), it).body, it.rot) >= 2).map((it) => `the bed in ${it.spec.room} stands by the door`),
     ...Object.entries(plan.pieces || {}).filter(([id]) => plan.rooms.some((r) => r.id === id)).flatMap(([id, x]) => [...(x.remove || []).map((t) => `no ${t.replace('_', ' ')} in ${id}`), ...Object.entries(x.replace || {}).map(([f, t]) => `${t.replace('_', ' ')} instead of ${f.replace('_', ' ')} in ${id}`)]),
   ].filter(Boolean);
 

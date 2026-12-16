@@ -97,6 +97,27 @@ test('no piece of furniture stands inside the swing of a door of the plan', () =
   }
 });
 
+test('a bed: head on a wall perpendicular to the wall with the door, never beside the door', async () => {
+  const { bedToDoors, roomDoors } = await import('../../shared/doors.js');
+  // a room 4 x 4 m, the door in its upper wall near the right end
+  const plan = { rooms: [{ id: 'hall', rect: [0, 0, 4, 2] }, { id: 'bed', rect: [0, 2, 4, 6] }], doors: [{ a: 'hall', b: 'bed', vertical: false, width: 0.9, mid: [3.2, 2] }] }, doors = roomDoors(plan, 'bed');
+  assert.deepEqual(doors.map((d) => [d.entry, d.low, d.vertical]), [[true, true, false]]);
+  assert.equal(bedToDoors(doors, [0.06, 3, 2.06, 4.6], 3), 0, 'head on the left wall');
+  assert.equal(bedToDoors(doors, [1, 3.94, 2.6, 5.94], 2), 1, 'head on the wall opposite the door');
+  assert.equal(bedToDoors(doors, [0.06, 2.06, 1.66, 4.06], 0), 2, 'head on the wall of the door');
+  assert.equal(bedToDoors(doors, [1.1, 2.06, 2.7, 4.06], 0), 3, 'right beside the door');
+  assert.equal(bedToDoors(doors, [1.94, 3.1, 3.94, 4.7], 1), 3, 'perpendicular, but in front of the opening leaf');
+  assert.equal(bedToDoors([], [0, 0, 1, 2], 0), 0, 'no door known: nothing to say');
+  // and in real plans: no bed beside the door of its room, most heads perpendicular
+  const ranks = [];
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const [p] = generatePlans(ATTIC, BRIEF, { seed });
+    for (const it of furnishPlan(ATTIC, p, { seed }).items.filter((i) => i.placed && i.type.startsWith('bed_'))) ranks.push(bedToDoors(roomDoors(p, it.spec.room), itemRects(defOf(it), it).body, it.rot));
+  }
+  assert.ok(ranks.length >= 6 && ranks.every((r) => r < 3), ranks.join());
+  assert.ok(ranks.filter((r) => r === 0).length > ranks.length / 2, ranks.join());
+});
+
 test('two doors that swing into the same corner are a finding', () => {
   const plan = { rooms: [{ id: 'hall', rect: [0, 0, 2, 2] }, { id: 'a', rect: [0, 2, 1, 4] }, { id: 'b', rect: [1, 2, 2, 4] }], doors: [{ a: 'hall', b: 'a', vertical: false, width: 0.9, mid: [0.55, 2] }, { a: 'hall', b: 'b', vertical: false, width: 0.9, mid: [1.45, 2] }] };
   assert.deepEqual(swingConflicts(plan), []); // 0.55 +- 0.45 = 0.1..1.0 and 1.0..1.9: they touch at x = 1.0, they do not overlap

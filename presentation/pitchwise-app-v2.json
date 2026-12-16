@@ -1,0 +1,20 @@
+{
+ "file": "pitchwise-app-v2.mp4",
+ "seconds": 52.9,
+ "frames": 377,
+ "MB": 3.2,
+ "errors": [],
+ "said": {
+  "asked": {
+   "seconds": 77,
+   "options": [
+    "Option 1 · 85 · B",
+    "Option 2 · 80 · B",
+    "Option 3 · 73 · B"
+   ]
+  },
+  "facts": [
+   "Measured by the engine\nRoom\tWanted m²\tCounted m²\tFurniture placed\nBedroom\t12\t15.2\t3 of 3\nBedroom\t12\t17.7\t3 of 3\nStudy\t8\t10.4\t2 of 2\nBathroom\t5\t5.6\t3 of 3\nChecks (Architectural Watcher)\n\nWatcher grade B (PASS WITH COMPROMISES) · slicing layout · 0 walk-throughs. Compromises: 1 room needs a new window.\n\nSelf-repair: nothing to repair, drawing checked by DINO. No layout under this roof can avoid this: 1 room needs a new window.\n\nFit check: 11 of 11 pieces pass without a warning.\n\nBedroom (bedroom-2): 17.7 m² counted, wanted 12 m².\nBedroom (bedroom-main) has no window yet. It needs a new window in the lower gable wall, about 1.0 m wide.\nThe model’s explanation (option 1)\n\nConcept layout for the roof storey: Option 1 is best, Watcher grade B, ok with one compromise: the main bedroom needs a new window, about 1.0 m wide in the lower gable wall. It places both bedrooms, the study, and the bathroom next to the main bedroom; 11/11 furniture pieces pass, 0 walk-throughs. Creative storage: (1) sloped built-in eaves wardrobe with pull-out drawers, 4.6 m run × 0.6 m deep, 4.7 m³; (2) low platform bed with under-bed drawers and knee-wall headboard niche, about 0.7 m³; (3) built-in under-slope desk run in the study, 1 m³. This is a concept layout, not a permit drawing.\n\nCreative furniture & storage\n\nCustom eaves & built-in storage: 13 m³ (7.3 m² across 9 measured ideas).\n\nChecked with Neufert: 11.5 m³ of eaves storage that a person can reach, clear of the beds, desks and fixtures in the plan.\n\nBedroom · shelves, right eaves: 4.65 m long, 0.60 m deep, 1.95 m high, 4.7 m³, in place of the chest drawn there (Neufert p. 28, 159).\nBedroom · shelves, left eaves: 3.60 m long, 0.60 m deep, 1.95 m high, 3.7 m³, in place of the chest drawn there (Neufert p. 28, 159).\nBathroom · shelves, right eaves: 1.40 m long, 0.60 m deep, 1.95 m high, 1.4 m³ (Neufert p. 28, 159).\nStudy · shelves, left eaves: 1.00 m long, 0.60 m deep, 1.95 m high, 1.0 m³ (Neufert p. 28, 159).\nBedroom · drawers, left eaves: 1.00 m long, 0.90 m deep, 0.90 m high, 0.8 m³ (Neufert p. 28, 102).\nMezzanine for sleeping: 8 m², deck at 2.20 m, 2.80 m free under the ridge. Way up: additional stair 21/21, 0.50 × 2.10 m, Stair hall. Guard rail 0.90 m (Neufert p. 28, 121, 122).\nBedroom · Sloped built-in eaves wardrobe & pull-out drawers (45° bevel) — 4.6 m run × 0.6 m deep (2.8 m² footprint, 4.7 m³ storage).\nBedroom · Low platform bed with under-bed storage drawers + knee-wall headboard niche — Headboard shelf 0.5 m deep along eave + ~0.7 m³ under-bed drawers.\nBedroom · Sloped built-in eaves wardrobe & pull-out drawers (45° bevel) — 4.6 m run × 0.9 m deep (3.1 m² footprint, 4.5 m³ storage).\nBedroom · Low platform bed with under-bed storage drawers + knee-wall headboard niche — Headboard shelf 0.5 m deep along eave + ~0.7 m³ under-bed drawers.\nStudy · Built-in under-slope desk run + recessed low-eave credenza — 1 m desk/credenza run × 0.6 m deep (1 m³ storage).\nBathroom · Recessed knee-wall vanity & concealed cistern / linen cabinet — 1.4 m built-in knee-wall cabinet (1.4 m³).\nRoof change options\n\nNow: 89% usable floor.\n\nknee wall +0.3 m: 92% floor (+3 pts), score 85\nknee wall +0.6 m: 96% floor (+7 pts), score 85\nsteeper by 8°: 91% floor (+2 pts), score 86\n2 dormers, both sides: 90% floor (+1 pts), score 93\n3 dormers: 91% floor (+3 pts), score 93\nknee +0.3 m and 2 dormers (best): 93% floor (+4 pts), score 92"
+  ]
+ }
+}

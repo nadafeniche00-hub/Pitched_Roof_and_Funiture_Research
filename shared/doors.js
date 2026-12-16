@@ -81,6 +81,29 @@ export function freeRects(plan) {
     : (y0 < d.mid[1] - 0.01 ? [x0, y1, x1, y1 + APPROACH] : [x0, y0 - APPROACH, x1, y0])))];
 }
 
+/**
+ * How a bed stands to the doors of its room, 0 = best. The head belongs on a wall perpendicular to the wall with the door: one sees the door from the bed, and nobody walks into its side.
+ *   0  head on a perpendicular wall   1  head on the wall opposite the door   2  head on the wall of the door, away from it   3  beside a door (less than BED_OFF from its swing)
+ * `doors` = roomDoors() of that room, `body` = the rectangle of the bed, `rot` as in the engine (0 head at y min, 1 x max, 2 y max, 3 x min). Without a door: 0.
+ */
+export const BED_OFF = 0.5;
+export function bedToDoors(doors, body, rot) {
+  if (!doors?.length) return 0;
+  const gap = (r) => Math.hypot(Math.max(0, r[0] - body[2], body[0] - r[2]), Math.max(0, r[1] - body[3], body[1] - r[3]));
+  if (doors.some((d) => gap(d.swing) < BED_OFF - 1e-6)) return 3;
+  const d = doors.find((q) => q.entry) || doors[0];
+  if ((rot % 2 === 1) !== d.vertical) return 0; // rot 1 and 3: the head is on a vertical wall
+  return (rot === 0 || rot === 3) === d.low ? 2 : 1;
+}
+
+/** The doors of one room for bedToDoors: their swing (on whichever side of the wall it lies), the direction of their wall, whether that wall is the one at the low end of the room, and which one leads in from the hall side. */
+export function roomDoors(plan, id) {
+  const rects = Object.fromEntries((plan.rooms || []).map((r) => [r.id, r.rect])), r = rects[id];
+  return r ? doorsOf(plan).filter((d) => d.a === id || d.b === id).map((d) => ({
+    swing: doorSwing(d, rects).rect, vertical: !!d.vertical, entry: d.b === id, low: Math.abs(d.vertical ? d.mid[0] - r[0] : d.mid[1] - r[1]) < Math.abs(d.vertical ? d.mid[0] - r[2] : d.mid[1] - r[3]),
+  })) : [];
+}
+
 const overlap = (a, b) => a[0] < b[2] - 1e-6 && b[0] < a[2] - 1e-6 && a[1] < b[3] - 1e-6 && b[1] < a[3] - 1e-6;
 
 /** Pairs of doors whose swings overlap (two leaves in the same corner of the floor), as [i, j] indices into plan.doors. */

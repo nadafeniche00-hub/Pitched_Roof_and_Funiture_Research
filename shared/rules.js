@@ -10,6 +10,7 @@ import { CATALOG } from './catalog.js';
 import { defOf } from './params.js';
 import { dormerRect, roofHeight, stairRect, windowRect } from './engine.js';
 import { WALLS } from './knowledge.js';
+import { bedToDoors } from './doors.js';
 
 const TOL = 0.1; // "touching a wall" - the 10 cm placement lattice
 const cm = (v) => Math.round(v * 100);
@@ -158,6 +159,15 @@ export const RULES = [
     title: 'Bed head against a wall',
     why: 'A bed head wants a wall (or the slope) behind it: stability, draught, and the room stays open on the other three sides.',
     check: ({ room }, p) => { const g = backGap(room, p.b, p.it.rot, p.it.spec?.within); return g > TOL ? `${p.def.label}: head is ${cm(g)} cm from the wall behind it` : null; },
+  },
+  {
+    id: 'bed-door', scope: 'item', severity: 'warn', when: isType('bed_double', 'bed_single'),
+    title: 'Bed away from the door',
+    why: 'The head of a bed belongs on a wall perpendicular to the wall with the door, and never right beside the door: one sees who comes in, and nobody walks into the bed. Known only for the rooms of a plan.',
+    check: ({ room }, p) => {
+      const rank = bedToDoors(room.roomDoors?.[p.it.spec?.room], p.b, p.it.rot);
+      return rank === 3 ? `${p.def.label} stands right beside a door` : rank === 2 ? `${p.def.label}: its head is on the wall with the door` : null;
+    },
   },
   {
     id: 'tall-against-wall', scope: 'item', severity: 'warn', when: isType('wardrobe', 'shelf'),

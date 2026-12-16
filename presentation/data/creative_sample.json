@@ -10,10 +10,11 @@
   {
    "note": "first plan",
    "grade": "B",
-   "score": 88,
+   "score": 84,
    "problems": [
     "1 room needs a new window",
-    "Bedroom (bed2) 6.5 m² instead of 14 m²"
+    "Bedroom (bed2) 6.5 m² instead of 14 m²",
+    "10 of 11 pieces of furniture fit"
    ],
    "rooms": [
     {
@@ -138,7 +139,7 @@
      "m2": 4
     }
    ],
-   "by": "rules",
+   "by": "model",
    "moves": [
     {
      "do": "swap_rooms",
@@ -148,7 +149,7 @@
    ]
   },
   {
-   "note": "resize_room",
+   "note": "arrange",
    "grade": "B",
    "score": 91,
    "problems": [
@@ -159,45 +160,45 @@
      "id": "hall",
      "type": "hall",
      "rect": [
-      2.06,
+      1.97,
       0,
-      4.739999999999999,
-      3.44
+      4.72,
+      3.69
      ],
-     "m2": 7.7
+     "m2": 8.6
     },
     {
      "id": "bed1",
      "type": "bedroom",
      "rect": [
       0,
-      3.44,
-      3.2,
+      3.69,
+      3.29,
       10
      ],
-     "m2": 15.7
+     "m2": 15.6
     },
     {
      "id": "bed2",
      "type": "bedroom",
      "rect": [
-      3.2,
-      3.44,
+      3.29,
+      3.69,
       8,
       10
      ],
-     "m2": 24.9
+     "m2": 23.4
     },
     {
      "id": "stu",
      "type": "study",
      "rect": [
-      4.739999999999999,
+      4.72,
       0,
       8,
-      3.44
+      3.69
      ],
-     "m2": 7.6
+     "m2": 8.3
     },
     {
      "id": "bath",
@@ -205,8 +206,8 @@
      "rect": [
       0,
       0,
-      2.06,
-      3.44
+      1.97,
+      3.69
      ],
      "m2": 4
     }
@@ -214,9 +215,18 @@
    "by": "model",
    "moves": [
     {
-     "do": "resize_room",
-     "room": "stu",
-     "area": 10
+     "do": "arrange",
+     "rows": [
+      [
+       "bath",
+       "hall",
+       "stu"
+      ],
+      [
+       "bed1",
+       "bed2"
+      ]
+     ]
     }
    ]
   }
@@ -274,10 +284,10 @@
     "id": "hall",
     "type": "hall",
     "rect": [
-     2.06,
+     1.97,
      0,
-     4.74,
-     3.44
+     4.72,
+     3.69
     ],
     "light": false
    },
@@ -286,8 +296,8 @@
     "type": "bedroom",
     "rect": [
      0,
-     3.44,
-     3.2,
+     3.69,
+     3.29,
      10
     ],
     "light": true
@@ -296,8 +306,8 @@
     "id": "bed2",
     "type": "bedroom",
     "rect": [
-     3.2,
-     3.44,
+     3.29,
+     3.69,
      8,
      10
     ],
@@ -307,10 +317,10 @@
     "id": "stu",
     "type": "study",
     "rect": [
-     4.74,
+     4.72,
      0,
      8,
-     3.44
+     3.69
     ],
     "light": true
    },
@@ -320,8 +330,8 @@
     "rect": [
      0,
      0,
-     2.06,
-     3.44
+     1.97,
+     3.69
     ],
     "light": false
    }
@@ -339,7 +349,7 @@
    },
    {
     "wall": "N",
-    "pos": 5.45,
+    "pos": 5.43,
     "width": 1
    },
    {
@@ -359,70 +369,74 @@
    {
     "mid": [
      2.63,
-     3.44
+     3.69
     ],
     "vertical": false,
     "width": 0.9,
     "swing": [
      2.18,
-     3.44,
+     3.69,
      3.08,
-     4.34
-    ]
+     4.59
+    ],
+    "hinge": 0
    },
    {
     "mid": [
-     3.958,
-     3.44
+     4.005,
+     3.69
     ],
     "vertical": false,
     "width": 0.9,
     "swing": [
-     3.508,
-     3.44,
-     4.408,
-     4.34
-    ]
+     3.555,
+     3.69,
+     4.455,
+     4.59
+    ],
+    "hinge": 0
    },
    {
     "mid": [
-     4.74,
-     2.682
+     4.72,
+     2.932
     ],
     "vertical": true,
     "width": 0.9,
     "swing": [
-     4.74,
-     2.232,
-     5.64,
-     3.132
-    ]
+     4.72,
+     2.482,
+     5.62,
+     3.382
+    ],
+    "hinge": 1
    },
    {
     "mid": [
-     2.06,
-     2.682
+     1.97,
+     2.932
     ],
     "vertical": true,
     "width": 0.9,
     "swing": [
-     1.16,
-     2.232,
-     2.06,
-     3.132
-    ]
+     1.07,
+     2.482,
+     1.97,
+     3.382
+    ],
+    "hinge": 1
    }
   ],
   "items": [
    {
     "type": "bed_double",
-    "rot": 0,
+    "rot": 1,
     "room": "bed1",
     "rect": [
-     0.5,
-     3.5,
-     2.1,
-     5.5
+     1.2,
+     5.1,
+     3.2,
+     6.7
     ]
    },
    {
@@ -430,21 +444,21 @@
     "rot": 1,
     "room": "bed1",
     "rect": [
-     2.5,
+     2.6,
      8.4,
-     3.1,
+     3.2,
      9.6
     ]
    },
    {
     "type": "bed_double",
-    "rot": 0,
+    "rot": 3,
     "room": "bed2",
     "rect": [
-     5.6,
-     3.5,
-     7.2,
-     5.5
+     3.4,
+     8,
+     5.4,
+     9.6
     ]
    },
    {
@@ -452,10 +466,10 @@
     "rot": 3,
     "room": "bed2",
     "rect": [
-     3.3,
-     4.4,
-     3.9,
-     5.6
+     3.4,
+     4.6,
+     4,
+     5.8
     ]
    },
    {
@@ -486,33 +500,44 @@
     "room": "bath",
     "rect": [
      0.4,
-     0.9,
+     1.8,
      1.1,
-     1.3
+     2.2
     ]
    },
    {
     "type": "basin",
+    "rot": 3,
+    "room": "bath",
+    "rect": [
+     0.5,
+     3,
+     0.95,
+     3.6
+    ]
+   },
+   {
+    "type": "shower",
     "rot": 0,
     "room": "bath",
     "rect": [
-     1.4,
+     1,
      0.4,
-     2,
-     0.85
+     1.9,
+     1.3
     ]
    }
   ],
   "storage": [
    [
     7.035,
-    5.5,
+    3.8,
     7.635,
     9.6
    ],
    [
     0.365,
-    6,
+    6.7,
     0.965,
     9.6
    ],
@@ -520,13 +545,13 @@
     7.035,
     1.8,
     7.635,
-    3.35
+    3.6
    ],
    [
     0.365,
-    1.3,
-    0.965,
-    2.2
+    4,
+    1.265,
+    5.1
    ]
   ]
  },
@@ -534,12 +559,12 @@
   {
    "use": "shelves",
    "side": "right",
-   "y0": 5.5,
+   "y0": 3.8,
    "y1": 9.6,
    "depth": 0.6,
    "height": 1.95,
-   "m3": 4.1,
-   "m2": 2.46,
+   "m3": 5.79,
+   "m2": 3.48,
    "posture": "stand",
    "ok": true,
    "replaces": [
@@ -556,12 +581,12 @@
   {
    "use": "shelves",
    "side": "left",
-   "y0": 6,
+   "y0": 6.7,
    "y1": 9.6,
    "depth": 0.6,
    "height": 1.95,
-   "m3": 3.66,
-   "m2": 2.16,
+   "m3": 2.9,
+   "m2": 1.74,
    "posture": "stand",
    "ok": true,
    "replaces": [
@@ -579,11 +604,11 @@
    "use": "shelves",
    "side": "right",
    "y0": 1.8,
-   "y1": 3.35,
+   "y1": 3.6,
    "depth": 0.6,
    "height": 1.95,
-   "m3": 1.55,
-   "m2": 0.93,
+   "m3": 1.8,
+   "m2": 1.08,
    "posture": "stand",
    "ok": true,
    "replaces": [],
@@ -596,58 +621,57 @@
    ]
   },
   {
-   "use": "shelves",
+   "use": "drawers",
    "side": "left",
-   "y0": 1.3,
-   "y1": 2.2,
-   "depth": 0.6,
-   "height": 1.95,
-   "m3": 0.9,
-   "m2": 0.54,
-   "posture": "stand",
+   "y0": 4,
+   "y1": 5.1,
+   "depth": 0.9,
+   "height": 0.9,
+   "m3": 0.89,
+   "m2": 0.99,
+   "posture": "floor",
    "ok": true,
    "replaces": [],
-   "room": "bath",
-   "roomLabel": "Bathroom",
+   "room": "bed1",
+   "roomLabel": "Bedroom",
    "cites": [
-    "Neufert p. 28 f. 16",
-    "Neufert p. 159 f. 1",
-    "Neufert p. 28 f. 19"
+    "Neufert p. 28 f. 19",
+    "Neufert p. 102 f. 7"
    ]
   }
  ],
- "storageM3": 10.2,
+ "storageM3": 11.4,
  "mezzanine": {
   "use": "sleep",
-  "x0": 3,
-  "x1": 5,
+  "x0": 2.8,
+  "x1": 5.2,
   "y0": 2.7,
-  "y1": 6.7,
+  "y1": 6.05,
   "deckHeight": 2.2,
   "access": {
-   "type": "stair",
-   "x0": 3.75,
-   "x1": 4.25,
-   "y0": 6.7,
-   "y1": 8.8
+   "type": "steep",
+   "x0": 3.7,
+   "x1": 4.3,
+   "y0": 6.05,
+   "y1": 7.2
   },
-  "m2": 8,
-  "edgeFree": 1.8,
+  "m2": 8.04,
+  "edgeFree": 1.6,
   "ridgeFree": 2.8,
   "guard": {
    "height": 0.9,
-   "run_m": 11.5,
+   "run_m": 10.9,
    "cite": "Neufert p. 122"
   },
   "ok": true,
   "room": "bed2",
   "roomLabel": "Bedroom",
-  "wayLabel": "additional stair 21/21",
-  "wayRun": 2.1,
-  "wayWide": 0.5,
+  "wayLabel": "space-saving stair 63 degrees",
+  "wayRun": 1.15,
+  "wayWide": 0.6,
   "cites": [
    "Neufert p. 28 f. 1",
-   "Neufert p. 121 f. 3",
+   "Neufert p. 122 f. 7",
    "Neufert p. 122"
   ]
  },

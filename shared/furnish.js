@@ -2,7 +2,9 @@
 // (spec.within is a hard limit) and to a wall rule, then the fold loop places them hardest-first.
 // Pure functions of plain data (browser, Node, tests). The programmes are rules of thumb for exploration.
 import { runLoop } from './iterate.js';
-import { freeRects } from './doors.js';
+import { bedToDoors, freeRects, roomDoors } from './doors.js';
+import { evaluate, itemRects } from './engine.js';
+import { defOf } from './params.js';
 import { netRect } from './plans.js';
 
 // [catalogue type, anchor] per room type. Kitchens have no catalogue pieces yet, so they stay empty.
@@ -35,14 +37,32 @@ export function programmeFor(plan, room) {
   return items;
 }
 
+const isBed = (it) => it.type.startsWith('bed_');
+const BED_COST = [0, 0.5, 1, 2]; // per bedToDoors
+
 /** Furnish a whole plan. Returns { items, placed, total, byRoom } (byRoom: room id -> { placed, total }). */
 export function furnishPlan(room, plan, opts = {}) {
   const items = programmeFor(plan, room);
   if (!items.length) return { items: [], placed: 0, total: 0, byRoom: {} };
   // the swing of every door of the plan stays free: it is part of the room for the engine (room.swings)
   const swings = freeRects(plan);
-  const { frames } = runLoop(swings.length ? { ...room, swings } : room, items, { kind: 'fold', seed: opts.seed ?? 1, rules: opts.rules, disabled: opts.disabled });
-  const out = frames.at(-1).items;
+  const doors = Object.fromEntries(plan.rooms.map((r) => [r.id, roomDoors(plan, r.id)]));
+  const real = swings.length ? { ...room, swings, roomDoors: doors } : room;
+  const run = (its, bedPick) => runLoop(real, its, { kind: 'fold', seed: opts.seed ?? 1, rules: opts.rules, disabled: opts.disabled, bedPick }).frames.at(-1).items;
+  let out = run(items, 0);
+  // a bedroom where something does not fit: try up to five other places for the bed and keep the one where most works. A piece that fits counts 1, the right head wall half a piece, a bed beside the door costs two, no bed at all more than anything else.
+  for (const id of swings.length ? new Set(out.filter(isBed).map((it) => it.spec.room)) : []) {
+    const value = (all) => {
+      const own = new Set(all.filter((it) => it.spec.room === id).map((it) => it.id)), fit = evaluate(real, all, { rules: opts.rules }).items.filter((c) => own.has(c.id) && c.status === 'ok').length;
+      return { fit, all: fit === own.size, v: fit - all.filter((it) => own.has(it.id) && isBed(it)).reduce((s, it) => s + (it.placed ? BED_COST[bedToDoors(doors[id], itemRects(defOf(it), it).body, it.rot)] : 9), 0) };
+    };
+    let best = value(out);
+    for (let pick = 1; pick <= 5 && !best.all; pick++) {
+      const other = new Map(run(items.filter((it) => it.spec.room === id), pick).map((it) => [it.id, it]));
+      const next = out.map((it) => other.get(it.id) || it), v = value(next);
+      if (v.v > best.v) { best = v; out = next; }
+    }
+  }
   const byRoom = {};
   for (const it of out) {
     const r = (byRoom[it.spec.room] ||= { placed: 0, total: 0 });
