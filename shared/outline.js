@@ -4,6 +4,7 @@
 // slanted side, around a recess an L-shaped room (shapeOf), as long as every arm of it is wide enough.
 // Pure geometry on plain data (browser, Node, tests). What a window, a stair or a dormer does on an outline is in outlineFit.js.
 import { WALLS } from './knowledge.js';
+import { drawsCurve, simplifyOutline } from './curves.js';
 
 const EDGE = 0.02; // a room edge within 2 cm of a wall line is on it
 const SPILL = 0.02; // m2 of a room outside the outline that counts as rounding
@@ -14,9 +15,14 @@ const MIN_MAIN = 0.6; // the largest rectangle in an L-shaped room holds at leas
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 const signedArea = (p) => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
 
-/** Points ([x, y] or { x, y }) -> a clean outline, or null when it is the full rectangle, crosses itself, or is no polygon inside the storey. */
+/**
+ * Points ([x, y] or { x, y }) -> a clean outline, or null when it is the full rectangle, crosses itself, or is no polygon inside the storey. A curve given as many points (more than 40, or short edges that
+ * turn little by little) is first reduced to straight facets on the floor's side of it (curves.js), so its walls are long enough for windows.
+ */
 export function cleanOutline(raw, width, depth) {
-  if (!Array.isArray(raw) || raw.length < 3 || raw.length > 40) return null;
+  if (!Array.isArray(raw) || raw.length < 3 || raw.length > 2000) return null;
+  if (raw.length > 40 || drawsCurve(raw)) raw = simplifyOutline(raw).map(([x, y]) => [Math.min(width, Math.max(0, x)), Math.min(depth, Math.max(0, y))]); // a corner on the fitted curve can lie a few cm past the given points
+  if (raw.length > 40) return null;
   let p = raw.map((q) => (Array.isArray(q) ? [+q[0], +q[1]] : [+q?.x, +q?.y]).map((v) => +v.toFixed(3)));
   if (!p.flat().every(num) || p.some(([x, y]) => x < -EDGE || y < -EDGE || x > width + EDGE || y > depth + EDGE)) return null;
   p = p.map(([x, y]) => [Math.min(width, Math.max(0, x)), Math.min(depth, Math.max(0, y))]);

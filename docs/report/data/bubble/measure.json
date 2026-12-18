@@ -1,0 +1,194 @@
+{
+ "qwen": {
+  "proposal": {
+   "storage": [
+    {
+     "use": "shelves",
+     "side": "right",
+     "y0": 0.4,
+     "y1": 3.95,
+     "depth": 0.6,
+     "height": 2
+    }
+   ],
+   "mezzanine": {
+    "use": "storage",
+    "x0": 3,
+    "x1": 5,
+    "y0": 6.85,
+    "y1": 9.6,
+    "deckHeight": 2.2,
+    "access": {
+     "type": "stair",
+     "x0": 3.75,
+     "x1": 4.25,
+     "y0": 4.75,
+     "y1": 6.85
+    }
+   }
+  },
+  "reward": 0.9833,
+  "parts": {
+   "storage": 1,
+   "loft": 0.917,
+   "wishes": 1,
+   "neufert": 1,
+   "low": 1
+  },
+  "storageM3": 4.06,
+  "mezzM2": 5.5,
+  "lowShare": 0.25,
+  "passShare": 1,
+  "failed": [
+   "reach",
+   "shelf-depth",
+   "front",
+   "below",
+   "centre",
+   "edge",
+   "width",
+   "kneel",
+   "touch",
+   "run",
+   "wide",
+   "arrive",
+   "foot",
+   "landing"
+  ],
+  "checks": 14,
+  "storage": [
+   {
+    "use": "shelves",
+    "side": "right",
+    "y0": 0.4,
+    "y1": 3.95,
+    "depth": 0.6,
+    "height": 2,
+    "m3": 4.06,
+    "m2": 2.13,
+    "posture": "stand",
+    "ok": true
+   }
+  ],
+  "mezz": {
+   "use": "storage",
+   "x0": 3,
+   "x1": 5,
+   "y0": 6.85,
+   "y1": 9.6,
+   "deckHeight": 2.2,
+   "access": {
+    "type": "stair",
+    "x0": 3.75,
+    "x1": 4.25,
+    "y0": 4.75,
+    "y1": 6.85
+   },
+   "m2": 5.5,
+   "edgeFree": 2.1,
+   "ridgeFree": 3.1,
+   "guard": {
+    "height": 0.9,
+    "run_m": 9,
+    "cite": "Neufert p. 122"
+   },
+   "ok": true
+  }
+ },
+ "solver": {
+  "proposal": {
+   "storage": [
+    {
+     "use": "shelves",
+     "side": "left",
+     "y0": 4,
+     "y1": 7.5,
+     "depth": 0.6,
+     "height": 2
+    }
+   ],
+   "mezzanine": {
+    "use": "storage",
+    "x0": 2.8,
+    "x1": 5.2,
+    "y0": 7.1,
+    "y1": 9.6,
+    "deckHeight": 2.2,
+    "access": {
+     "type": "stair",
+     "x0": 3.75,
+     "x1": 4.25,
+     "y0": 5,
+     "y1": 7.1
+    }
+   }
+  },
+  "reward": 1,
+  "parts": {
+   "storage": 1,
+   "loft": 1,
+   "wishes": 1,
+   "neufert": 1,
+   "low": 1
+  },
+  "storageM3": 4.03,
+  "mezzM2": 6,
+  "lowShare": 0.22,
+  "passShare": 1,
+  "failed": [
+   "reach",
+   "shelf-depth",
+   "front",
+   "below",
+   "centre",
+   "edge",
+   "width",
+   "kneel",
+   "touch",
+   "run",
+   "wide",
+   "arrive",
+   "foot",
+   "landing"
+  ],
+  "checks": 14,
+  "storage": [
+   {
+    "use": "shelves",
+    "side": "left",
+    "y0": 4,
+    "y1": 7.5,
+    "depth": 0.6,
+    "height": 2,
+    "m3": 4.03,
+    "m2": 2.1,
+    "posture": "stand",
+    "ok": true
+   }
+  ],
+  "mezz": {
+   "use": "storage",
+   "x0": 2.8,
+   "x1": 5.2,
+   "y0": 7.1,
+   "y1": 9.6,
+   "deckHeight": 2.2,
+   "access": {
+    "type": "stair",
+    "x0": 3.75,
+    "x1": 4.25,
+    "y0": 5,
+    "y1": 7.1
+   },
+   "m2": 6,
+   "edgeFree": 1.9,
+   "ridgeFree": 3.1,
+   "guard": {
+    "height": 0.9,
+    "run_m": 9.3,
+    "cite": "Neufert p. 122"
+   },
+   "ok": true
+  }
+ }
+}

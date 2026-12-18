@@ -1,0 +1,50 @@
+{
+  "task": "bubble_diagram",
+  "set": "test",
+  "ok": true,
+  "room": {
+    "width": 8,
+    "depth": 10,
+    "kneeWall": 1.3,
+    "pitch": 45,
+    "maxHeight": 5.5,
+    "dormers": [
+      {
+        "side": "left",
+        "center": 3
+      },
+      {
+        "side": "right",
+        "center": 7
+      }
+    ],
+    "stair": {
+      "x": 3.55,
+      "y": 0.3,
+      "w": 0.9,
+      "d": 2.4
+    }
+  },
+  "wish": {
+    "storage_m3": 4,
+    "hang_m": 0,
+    "bed": false,
+    "desk": false,
+    "loft": {
+      "use": "storage",
+      "area": 6
+    }
+  },
+  "targets": {
+    "storage_m3": 4,
+    "roofMax_m3": 19.78,
+    "hang_m": 0,
+    "bed": false,
+    "desk": false,
+    "low": 0.22,
+    "loft": {
+      "use": "storage",
+      "area": 6
+    }
+  }
+}

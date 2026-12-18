@@ -12,6 +12,7 @@ import { findCreativeSolutions } from './creativeSolutions.js';
 import { WALLS } from './knowledge.js';
 import { cleanOutline, depthAt, outlineOf, roomFits, spillOf } from './outline.js';
 import { withOutline } from './outlineFit.js';
+import { SAG, facetPath } from './curves.js';
 
 export const GRID_STEP = 0.5;
 export const MAX_W = 12;
@@ -48,10 +49,15 @@ export function boundsOfPts(pts) {
   return { minX, minY, maxX, maxY, width: +(maxX - minX).toFixed(2), depth: +(maxY - minY).toFixed(2) };
 }
 
-/** Normalize a sketched closed boundary to origin (0, 0), snap all points to 50 cm, and return roof width/depth + area. */
-export function normalizeBoundary(rawPts) {
+/**
+ * Normalize a sketched closed boundary to origin (0, 0), snap all points to 50 cm, and return roof width/depth + area. grid: another step for points that are measured, not sketched (0.01 keeps
+ * centimetres: a footprint from a survey, a curve given as facets).
+ */
+export function normalizeBoundary(rawPts, { grid = GRID_STEP } = {}) {
   if (!Array.isArray(rawPts) || rawPts.length < 3) return null;
-  const snapped = rawPts.map((p) => ({ x: snap50(p.x, 0, MAX_W), y: snap50(p.y, 0, MAX_D) }));
+  const g = grid > 0 ? grid : GRID_STEP, snap = (v, min, max) => +Math.min(max, Math.max(min, Math.round(Number(v) / g) * g)).toFixed(3);
+  const pts = rawPts.map((p) => (Array.isArray(p) ? { x: p[0], y: p[1] } : p)), b0 = boundsOfPts(pts); // shift first, so the clamps to MAX_W and MAX_D count from the outline's own corner
+  const snapped = pts.map((p) => ({ x: snap(p.x - (g === GRID_STEP ? 0 : b0.minX), 0, MAX_W), y: snap(p.y - (g === GRID_STEP ? 0 : b0.minY), 0, MAX_D) }));
   const clean = snapped.filter((p, i) => {
     const prev = snapped[(i - 1 + snapped.length) % snapped.length];
     return i === 0 || Math.hypot(p.x - prev.x, p.y - prev.y) > 1e-6;
@@ -59,13 +65,21 @@ export function normalizeBoundary(rawPts) {
   if (clean.length < 3) return null;
   const b = boundsOfPts(clean);
   if (b.width < MIN_SIZE || b.depth < MIN_SIZE) return null;
-  const width = Math.min(MAX_W, Math.max(MIN_SIZE, snap50(b.width, MIN_SIZE, MAX_W)));
-  const depth = Math.min(MAX_D, Math.max(MIN_SIZE, snap50(b.depth, MIN_SIZE, MAX_D)));
-  const points = clean.map((p) => ({ x: +(p.x - b.minX).toFixed(2), y: +(p.y - b.minY).toFixed(2) }));
+  const width = Math.min(MAX_W, Math.max(MIN_SIZE, snap(b.width, MIN_SIZE, MAX_W)));
+  const depth = Math.min(MAX_D, Math.max(MIN_SIZE, snap(b.depth, MIN_SIZE, MAX_D)));
+  const points = clean.map((p) => ({ x: +(p.x - b.minX).toFixed(3), y: +(p.y - b.minY).toFixed(3) }));
   const area = polygonArea(points);
   if (area < MIN_SIZE * MIN_SIZE * 0.5) return null;
   const isRect = Math.abs(area - width * depth) < 0.05;
   return { points, width, depth, area, isRect };
+}
+
+/**
+ * A boundary with curved walls: path items are [x, y] for a corner and { arc: [cx, cy, r, a0, a1] } for an arc (radians, y down, in path order). Each arc becomes straight facets on the floor's side
+ * of it (curves.js), points are kept to the centimetre.
+ */
+export function boundaryFromPath(path, { sag = SAG } = {}) {
+  return normalizeBoundary(facetPath(path, { sag }).map(([x, y]) => ({ x, y })), { grid: 0.01 });
 }
 
 /** Signed shoelace area (positive = clockwise in screen y-down coords, negative = counter-clockwise). */

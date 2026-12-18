@@ -1,0 +1,1 @@
+{"trained": "{\"rooms\":[{\"id\":\"r1\",\"type\":\"storage\"},{\"id\":\"r2\",\"type\":\"storage\"},{\"id\":\"r3\",\"type\":\"storage\"}],\"links\":[[\"r1\",\"r2\"],[\"r2\",\"r3\"]]}", "as downloaded": "{\"rooms\": [{\"id\": \"r1\", \"type\": \"storage\"}], \"links\": [[\"r1\", \"r2\"], [\"r1\", \"r3\"], [\"r1\", \"r4\"]]}"}
