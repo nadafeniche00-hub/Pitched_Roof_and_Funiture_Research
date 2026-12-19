@@ -33,12 +33,22 @@ export async function askSketch(file, room) {
   return j;
 }
 
+/** A bubble diagram read by our own DINO on the server: { brief, notes, program, objects, ms, model }. Throws with the server's message. */
+export async function askBubbles(file) {
+  const image = await shrink(file, 1400);
+  const r = await fetch('/api/ai/bubbles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image }) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error);
+  return j;
+}
+
 export default function AiAssist({ onBrief, onPlan }) {
   const [status, setStatus] = useState(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState(null);
   const file = useRef(null);
+  const diagram = useRef(null);
   useEffect(() => { fetch('/api/ai/status').then((r) => r.json()).then(setStatus).catch(() => setStatus({ llm: false })); }, []);
 
   const describe = async () => {
@@ -59,12 +69,26 @@ export default function AiAssist({ onBrief, onPlan }) {
     } catch (e) { setMsg({ ok: false, short: 'failed', text: e.message }); } finally { setBusy(''); if (file.current) file.current.value = ''; }
   };
 
+  const bubbles = async (f) => {
+    if (!f) return;
+    setBusy('bubbles'); setMsg(null);
+    try {
+      const j = await askBubbles(f);
+      onBrief(j.brief, j.at);
+      const p = j.program || { rooms: [], links: [] };
+      setMsg({ ok: true, short: `${j.brief.rooms.length} rooms · ${j.brief.links.length} links · ${(j.ms / 1000).toFixed(1)} s`,
+        text: `Read by ${j.model} in ${(j.ms / 1000).toFixed(1)} s: ${p.rooms.length} bubbles and ${p.links.length} lines on the diagram. ${j.notes.join('. ')}. Check the types and links.` });
+    } catch (e) { setMsg({ ok: false, short: 'failed', text: e.message }); } finally { setBusy(''); if (diagram.current) diagram.current.value = ''; }
+  };
+
   return (
     <div className="aiassist">
       <input className="aitext" value={text} placeholder="Describe it: 2 bedrooms, a bath next to them, a study of 6 m²  (or in German)" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && text.trim() && describe()} aria-label="Describe the flat" />
       <IconBtn icon="wand" label="Turn the description into rooms" cap={busy === 'brief' ? '…' : 'Describe'} disabled={!text.trim() || !!busy} onClick={describe} />
       <IconBtn icon="camera" label="Read a floor-plan sketch or photo (needs the model server)" cap={busy === 'sketch' ? 'Reading…' : 'Sketch'} disabled={!!busy} onClick={() => file.current?.click()} />
       <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => sketch(e.target.files[0])} />
+      <IconBtn icon="bubbles" label="Read a bubble diagram: rooms and links (our own DINO, needs the DINO service)" cap={busy === 'bubbles' ? 'Reading…' : 'Bubbles'} disabled={!!busy} onClick={() => diagram.current?.click()} />
+      <input ref={diagram} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => bubbles(e.target.files[0])} />
       <span className={`aipill ${status?.llm ? 'on' : ''}`} title={status?.llm ? `Models on the server: ${(status.served || []).join(', ') || 'unknown'}` : status?.hint || status?.error || ''}>
         {status === null ? '…' : (status.llm ? `${status.model} · server` : 'built-in rules') + (status.clip ? ' · CLIP' : '')}
       </span>

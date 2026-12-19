@@ -19,6 +19,38 @@ export function linksFrom(rooms, pos) {
   return out;
 }
 
+/**
+ * Positions where the bubbles of linked rooms touch and all others keep apart (here touching is what a link means), starting from where the bubbles were drawn
+ * (at: {id: [x, y]} in any units, e.g. the pixels of a read diagram) or from a ring. -> { pos, kept, wanted }: kept = links whose bubbles touch at the end.
+ */
+export function touchingPositions(rooms, links, at = null) {
+  const ids = rooms.map((r) => r.id), R = Object.fromEntries(rooms.map((r) => [r.id, radiusOf(r.area)]));
+  let pos = ringPositions(rooms);
+  if (at && ids.length > 1 && ids.every((id) => Array.isArray(at[id]))) {
+    const xs = ids.map((id) => at[id][0]), ys = ids.map((id) => at[id][1]);
+    const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(1, Math.max(...xs) - x0), h = Math.max(1, Math.max(...ys) - y0);
+    const k = Math.min((BW - 160) / w, (BH - 120) / h);
+    pos = Object.fromEntries(ids.map((id) => [id, [80 + (at[id][0] - x0) * k + (BW - 160 - w * k) / 2, 60 + (at[id][1] - y0) * k + (BH - 120 - h * k) / 2]]));
+  }
+  const key = (a, b) => [a, b].sort().join('|');
+  const want = new Set(links.map(([a, b]) => key(a, b)));
+  for (let it = 0; it < 800; it++) {
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const a = pos[ids[i]], b = pos[ids[j]], touch = R[ids[i]] + R[ids[j]];
+      let dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
+      if (d < 1e-3) { dx = 1; dy = 0.3; d = Math.hypot(dx, dy); }
+      const goal = want.has(key(ids[i], ids[j])) ? (d > touch ? touch : d < touch - 8 ? touch - 8 : null) : (d < touch + 14 ? touch + 14 : null);
+      if (goal === null) continue;
+      const m = ((d - goal) / d) * 0.25;
+      a[0] += dx * m; a[1] += dy * m; b[0] -= dx * m; b[1] -= dy * m;
+    }
+  }
+  const box = ids.reduce((q, id) => [Math.min(q[0], pos[id][0] - R[id]), Math.min(q[1], pos[id][1] - R[id]), Math.max(q[2], pos[id][0] + R[id]), Math.max(q[3], pos[id][1] + R[id])], [Infinity, Infinity, -Infinity, -Infinity]);
+  const sx = BW / 2 - (box[0] + box[2]) / 2, sy = BH / 2 - (box[1] + box[3]) / 2; // centre the group in the editor
+  pos = Object.fromEntries(ids.map((id) => [id, [pos[id][0] + sx, pos[id][1] + sy]]));
+  return { pos, kept: linksFrom(rooms, pos).filter(([a, b]) => want.has(key(a, b))).length, wanted: want.size };
+}
+
 /** Initial positions on a ring, bubbles of neighbours in the list touching. */
 export function ringPositions(rooms) {
   const pos = {};

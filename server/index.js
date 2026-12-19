@@ -18,6 +18,7 @@ import { scrapeUrl } from './scrape.js';
 import { guessType } from '../shared/furnitureTypes.js';
 import { aiStatus, briefFromText, planFromSketch, roofFromPhoto, analyzeProvidedPlan } from './ai.js';
 import { devOnly } from './devOnly.js';
+import { readBubbles } from './bubbles.js';
 import { runPitchWise, runQuick, askCreativeSolutions } from './pitchwise.js';
 import { watchPlan } from '../shared/watcher.js';
 import { listSavedSessions, saveSessionRecord, deleteSavedSession } from './sessionsStore.js';
@@ -27,6 +28,9 @@ app.use(cors());
 // a sketch photo is big: this route takes its own, larger body before the general small limit applies
 app.post('/api/ai/sketch', express.json({ limit: '12mb' }), async (req, res) => {
   try { res.json(await planFromSketch(req.body?.image, { rounds: req.body?.rounds, room: req.body?.room, reader: req.body?.reader })); } catch (e) { res.status(e.status || 502).json({ error: e.message || 'sketch reading failed' }); }
+});
+app.post('/api/ai/bubbles', express.json({ limit: '12mb' }), async (req, res) => {
+  try { res.json(await readBubbles(req.body?.image)); } catch (e) { res.status(e.status || 502).json({ error: e.message || 'bubble reading failed' }); }
 });
 app.post('/api/ai/roof', express.json({ limit: '12mb' }), async (req, res) => {
   try { res.json(await roofFromPhoto(req.body?.image)); } catch (e) { res.status(e.status || 502).json({ error: e.message || 'roof reading failed' }); }

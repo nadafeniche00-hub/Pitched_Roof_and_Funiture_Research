@@ -10,10 +10,10 @@ import { layoutActions } from '../store/layoutSlice.js';
 import { uiActions } from '../store/uiSlice.js';
 import { Icon, IconBtn } from './Icon.jsx';
 import Pop from './Pop.jsx';
-import BubbleEditor, { linksFrom, ringPositions } from './BubbleEditor.jsx';
+import BubbleEditor, { linksFrom, ringPositions, touchingPositions } from './BubbleEditor.jsx';
 import PuzzleEditor, { initialPieces } from './PuzzleEditor.jsx';
 import { Plan } from './PlanBuilder.jsx';
-import { askBrief, askSketch } from './AiAssist.jsx';
+import { askBrief, askBubbles, askSketch } from './AiAssist.jsx';
 import { Wordmark } from './Wordmark.jsx';
 import { PlanStep, ModelStep, RevitStep, UnrealStep } from './GuidedSteps.jsx';
 
@@ -117,6 +117,17 @@ function useDescribe(room) {
       importPlan(j.plan, f.name, `Sketch read by ${j.engine === 'segmentation' ? 'segmentation (' + j.model + ')' : j.model} in ${(j.ms / 1000).toFixed(1)} s`);
     } catch (e) { setSay({ ok: false, text: e.message }); } finally { setBusy(false); }
   };
+  const readDiagram = async (f) => { // a bubble diagram read by our own DINO: its rooms become bubbles, placed as drawn, the linked ones touching
+    if (!f) return;
+    setBusy(true); setSay(null);
+    try {
+      const j = await askBubbles(f);
+      const fitted = fitBrief(j.brief, capacity(room, j.brief).have);
+      const t = touchingPositions(fitted.rooms, fitted.links, j.at);
+      setBrief(fitted); setPos(t.pos); setPz({}); setRead(true); setSeed((n) => n + 1); setPick(0); setMode('bubbles');
+      setSay({ ok: true, text: `Read by ${j.model} in ${(j.ms / 1000).toFixed(1)} s: ${fitted.rooms.map((r) => r.type).join(', ')}; ${t.kept} of ${t.wanted} links shown as touching bubbles. ${j.notes.join('. ')}. Check the types and links.` });
+    } catch (e) { setSay({ ok: false, text: e.message }); } finally { setBusy(false); }
+  };
   const sample = async () => {
     try { importPlan(await (await fetch('/samples/sample-plan.json')).json(), 'sample plan'); } catch { setSay({ ok: false, text: 'The sample plan could not be loaded.' }); }
   };
@@ -145,7 +156,7 @@ function useDescribe(room) {
     : mode === 'puzzle' ? 'Place every room in the outline, or press Solve.'
     : 'Add at least one room.';
 
-  return { mode, setMode, brief, pos, setPos, setRooms, selected, setSelected, pz, setPz, text, setText, photo, busy, say, read, cap, plan, plans, pick, setPick, generated, blocker, describe, readSketch, sample, solve, furnish, reset, generate: () => { setSeed((n) => n + 1); setPick(0); } };
+  return { mode, setMode, brief, pos, setPos, setRooms, selected, setSelected, pz, setPz, text, setText, photo, busy, say, read, cap, plan, plans, pick, setPick, generated, blocker, describe, readSketch, readDiagram, sample, solve, furnish, reset, generate: () => { setSeed((n) => n + 1); setPick(0); } };
 }
 
 function Chooser({ onPick }) {
@@ -202,6 +213,7 @@ function Preview({ d, room }) {
 
 function Describe({ d, room }) {
   const file = useRef(null);
+  const diagram = useRef(null);
   if (!d.mode) return <Chooser onPick={d.setMode} />;
   return (
     <div className="gd-split">
@@ -213,6 +225,10 @@ function Describe({ d, room }) {
           <>
             <BubbleEditor rooms={d.brief.rooms} pos={d.pos} setPos={d.setPos} setRooms={d.setRooms} selected={d.selected} setSelected={d.setSelected} />
             <p className={d.cap.ok ? 'hint' : 'hint bad'}>Wanted {d.cap.need.toFixed(0)} m² (with hall) of {d.cap.have.toFixed(0)} m² usable on this roof.</p>
+            <div className="gd-row">
+              <IconBtn icon="upload" label="Read a picture of a bubble diagram (circles with room names, lines between them) with our own DINO" cap={d.busy ? 'Reading…' : 'Read a diagram'} disabled={d.busy} onClick={() => diagram.current?.click()} />
+              <input ref={diagram} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { d.readDiagram(e.target.files[0]); e.target.value = ''; }} />
+            </div>
           </>
         )}
         {d.mode === 'text' && (

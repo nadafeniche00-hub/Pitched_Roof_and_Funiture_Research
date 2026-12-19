@@ -12,7 +12,7 @@ import { Icon, IconBtn } from './Icon.jsx';
 import PuzzleEditor, { initialPieces } from './PuzzleEditor.jsx';
 import { fitBrief } from '@shared/roomTree.js';
 import { roomsFromPlanJson } from '@shared/planImport.js';
-import BubbleEditor, { linksFrom, ringPositions } from './BubbleEditor.jsx';
+import BubbleEditor, { linksFrom, ringPositions, touchingPositions } from './BubbleEditor.jsx';
 import { EXAMPLE_BRIEF, ROOM_TYPES, capacity, generatePlans, hallRect, planFromRects, sanitizeBrief, typeOf } from '@shared/plans.js';
 
 const COLOR = { hall: '#14161c', bedroom: '#1f4e8c', child: '#2b63a8', living: '#7a2f6b', kitchen: '#8a6038', study: '#1f6b45', bath: '#1d5c70', wc: '#144a5c', storage: '#5a3d22' };
@@ -87,9 +87,9 @@ export default function PlanBuilder() {
     } catch (e) { dispatch(uiActions.setToast(e.message)); }
   };
   const openPlanFile = async (file) => { try { importPlan(JSON.parse(await file.text()), file.name); } catch { dispatch(uiActions.setToast('That file is not valid JSON.')); } };
-  const useTreeBrief = (b) => {
+  const useTreeBrief = (b, at = null) => { // at: where the bubbles were drawn, when the brief was read from a bubble diagram
     const fitted = fitBrief(b, capacity(room, b).have);
-    setBrief(fitted); setPos(ringPositions(fitted.rooms)); setPz({}); setMode('bubbles');
+    setBrief(fitted); setPos(at ? touchingPositions(fitted.rooms, fitted.links, at).pos : ringPositions(fitted.rooms)); setPz({}); setMode('bubbles');
     dispatch(uiActions.setToast(`${fitted.rooms.length} rooms ready: drag the bubbles together or press Generate.`));
   };
 

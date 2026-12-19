@@ -6,6 +6,7 @@ Run from the project folder (needs a GPU with about 2 GB free, and dino_plans.sa
 POST /look   {scene}            -> {problems: [sentence], objects: [...], ms}    the repair loop and the Airflow DAG
 POST /picture {scene}           -> PNG with the boxes DINO found                 for people
 POST /find   {image: data URL}  -> {objects: [{label, score, box}]}              any drawn plan
+POST /bubbles {image: data URL} -> {program, brief, notes, objects, ms}          a bubble diagram read by the second DINO (dino_bubbles.safetensors, server/training/train_dino_bubbles.py)
 """
 import base64
 import io
@@ -95,9 +96,26 @@ def look_once(scene, size=800, mirror=False):
     return im, objects, sorted(set(problems))
 
 
+BUBBLES = Path(os.environ.get("DINO_BUBBLES", ROOT / "pipeline" / "data" / "pitchwise" / "bubbles"))
+_bubbles = {}
+
+
+def bubble_reader():
+    """The second DINO, loaded on first use: it reads bubble diagrams (a box per bubble with its room type, a box per line between two bubbles)."""
+    if "model" not in _bubbles:
+        import train_dino_bubbles as tb
+
+        if not (BUBBLES / tb.WEIGHTS).exists():
+            raise HTTPException(503, f"{BUBBLES / tb.WEIGHTS} is missing: the bubble reader is not trained yet (server/training/train_dino_bubbles.py)")
+        p, m = tb.load(BUBBLES)
+        m.eval()
+        _bubbles.update(tb=tb, proc=p, model=m)
+    return _bubbles
+
+
 @app.get("/health")
 def health():
-    return {"ok": True, "model": "grounding-dino-tiny trained on pitchWise drawings"}
+    return {"ok": True, "model": "grounding-dino-tiny trained on pitchWise drawings", "bubbles": (BUBBLES / "dino_bubbles.safetensors").exists()}
 
 
 @app.post("/look")
@@ -128,3 +146,20 @@ def find_in(req: Picture):
     except Exception as e:  # noqa: BLE001
         raise HTTPException(400, f"not an image: {e}") from e
     return {"image": {"w": im.width, "h": im.height}, "objects": [{"label": c, "score": round(s, 2), "box": [round(v) for v in b]} for c, s, b in find(proc, model, im)]}
+
+
+@app.post("/bubbles")
+def bubbles(req: Picture):
+    from bubble_read import read, to_brief
+
+    r = bubble_reader()
+    try:
+        im = ImageOps.exif_transpose(Image.open(io.BytesIO(base64.b64decode(req.image.split(",", 1)[1])))).convert("RGB")
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, f"not an image: {e}") from e
+    t0 = time.time()
+    got = r["tb"].find(r["proc"], r["model"], im)
+    prog = read(got, im.width, im.height)
+    brief, notes = to_brief(prog)
+    return {"image": {"w": im.width, "h": im.height}, "program": prog, "brief": brief, "notes": notes, "ms": int((time.time() - t0) * 1000),
+            "objects": [{"label": c, "score": round(s, 2), "box": [round(v) for v in b]} for c, s, b in got]}
