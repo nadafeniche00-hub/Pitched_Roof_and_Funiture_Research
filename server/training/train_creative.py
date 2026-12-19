@@ -246,7 +246,7 @@ class Judge:
     def __call__(self, tasks: list[dict], proposals: list[dict], mode: str = "neufert", detail: bool = False):
         k = len(self.p)
         for i, p in enumerate(self.p):
-            items = [{"room": t["room"], "wish": t["wish"], "targets": t["targets"], "proposal": q} for t, q in zip(tasks[i::k], proposals[i::k])]
+            items = [{"room": t["room"], "wish": t["wish"], "targets": t["targets"], "proposal": q, "solution": t.get("solution")} for t, q in zip(tasks[i::k], proposals[i::k])]
             p.stdin.write(json.dumps({"id": i, "mode": mode, "detail": detail, "items": items}) + "\n")
             p.stdin.flush()
         rewards, measures = [0.0] * len(tasks), [None] * len(tasks)
@@ -299,6 +299,9 @@ def summary(tasks, r, m) -> dict:
         "tasks": len(r), "reward": mean(r), "buildable": mean([float(x["gate"]) for x in m]), "allRules": mean([float(x["ok"]) for x in m]),
         "storage_m3": mean([x["storageM3"] if x["gate"] else 0.0 for x in m]), "mezzanine_m2": mean([x["mezzM2"] if x["gate"] else 0.0 for x in m]),
         "usableMezzanineWhereWanted": mean([float(x["gate"] and x["mezzM2"] > 0) for _, x in loft]),
+        # the new rule of the window experiment (reward_server.mjs windowFree): one dormer kept free, on the roofs that have dormers
+        "dormerKeptFree": mean([float(x.get("window", True)) for t, x in zip(tasks, m) if t["room"].get("dormers")]),
+        "allRulesAndWindow": mean([float(x["ok"] and x.get("window", True)) for x in m]),
         "parts": {k: mean([(x["parts"] or {}).get(k, 0.0) for x in m]) for k in ("storage", "loft", "wishes", "neufert", "low")},
     }
 
@@ -394,7 +397,7 @@ def grpo(a):
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.0)
     m0, _ = measure(model, val, judge, dev)
     best, t0 = m0["reward"] if a.reward == "neufert" else -1.0, time.time()
-    row = {"step": 0, "valReward": m0["reward"], "valBuildable": m0["buildable"], "valAllRules": m0["allRules"]}
+    row = {"step": 0, "valReward": m0["reward"], "valBuildable": m0["buildable"], "valAllRules": m0["allRules"], "valAllRulesAndWindow": m0["allRulesAndWindow"]}
     log(name, row)
     print(json.dumps(row), flush=True)
     save(model, name, {**row, "args": vars(a)})
@@ -435,13 +438,19 @@ def grpo(a):
         if step % a.every == 0 or step == a.steps:
             m, _ = measure(model, val, judge, dev)
             k = ((kl * mask).sum() / mask.sum()).item()
-            row = {"step": step, "sampledReward": round(sum(run[-a.every:]) / len(run[-a.every:]), 4), "kl": round(k, 4), "valReward": m["reward"], "valBuildable": m["buildable"], "valAllRules": m["allRules"], "seconds": round(time.time() - t0)}
+            row = {"step": step, "sampledReward": round(sum(run[-a.every:]) / len(run[-a.every:]), 4), "kl": round(k, 4), "valReward": m["reward"], "valBuildable": m["buildable"], "valAllRules": m["allRules"], "valAllRulesAndWindow": m["allRulesAndWindow"], "seconds": round(time.time() - t0)}
             log(name, row)
             print(json.dumps(row), flush=True)
             # the Neufert run keeps its best step on val; the sizes run is judged by what it was trained for, so its last step is kept
             if a.reward != "neufert" or m["reward"] > best:
                 best = max(best, m["reward"])
                 save(model, name, {**row, "args": vars(a)})
+        if a.stop:
+            from lora import memory_low
+            if memory_low(a.stop):
+                save(model, f"{name}_stopped", {"step": step, "args": vars(a)})
+                print(f"the machine runs short of memory: saved {name}_stopped at step {step} and stopped", flush=True)
+                break
     judge.close()
 
 
@@ -449,8 +458,9 @@ def grpo(a):
 def final(a):
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     test, judge, out = load({"test"}), Judge(a.workers), {}
+    paper = lambda props: round(sum(judge(test, props, mode="lara")[0]) / len(test), 4)  # every model also on the yardstick of the RLVR paper, not only on ours
     r, m = judge(test, [t["solution"] for t in test], detail=True)
-    out["engine (teacher, sets the targets)"] = summary(test, r, m)
+    out["engine (teacher, sets the targets)"] = {**summary(test, r, m), "paperReward": paper([t["solution"] for t in test])}
     asked = {json.loads(x)["task"] for x in open(OUT / "llm.jsonl", encoding="utf-8")} if (OUT / "llm.jsonl").exists() else set()
     same = [t for t in test if t["task"] in asked]  # the roofs the team's Qwen was asked about (creative_llm_check.mjs)
     for name in a.models.split(","):
@@ -460,11 +470,14 @@ def final(a):
         torch.manual_seed(a.seed)
         one, props = measure(model, test, judge, dev)
         ten, tens = measure(model, test, judge, dev, best_of=10, temp=0.7, top_p=0.9)
+        one["paperReward"] = paper(props)
         out[name] = {"one answer": one, "best of 10": ten, "on the roofs Qwen was asked": measure(model, same, judge, dev)[0] if same else None, "checkpoint": {k: v for k, v in info.items() if k != "args"}, "settings": info.get("args")}
         with open(OUT / f"answers_{name}.jsonl", "w", encoding="utf-8") as fh:
             fh.writelines(json.dumps({"task": t["task"], "one": p, "best10": q}) + "\n" for t, p, q in zip(test, props, tens))
     judge.close()
-    res = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "testTasks": len(test), "trainTasks": len(load({"train"})), "parameters": sum(p.numel() for p in Planner().parameters()), "results": out}
+    # models tested earlier stay in the file: a run with --models grpo_lara adds its line instead of replacing the others
+    prev = json.loads((OUT / "results.json").read_text(encoding="utf-8")).get("results", {}) if (OUT / "results.json").exists() else {}
+    res = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "testTasks": len(test), "trainTasks": len(load({"train"})), "parameters": sum(p.numel() for p in Planner().parameters()), "results": {**prev, **out}}
     (OUT / "results.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
     print(json.dumps(res, indent=2))
 
@@ -478,7 +491,8 @@ if __name__ == "__main__":
     s.add_argument("--lr", type=float, default=6e-4)
     s.add_argument("--every", type=int, default=5)
     g = sub.add_parser("grpo")
-    g.add_argument("--reward", choices=["neufert", "sizes"], default="neufert")
+    # lara: the RLVR paper's own reward, carried over. window: the Neufert reward plus one new rule the solver does not know (reward_server.mjs)
+    g.add_argument("--reward", choices=["neufert", "sizes", "lara", "window"], default="neufert")
     g.add_argument("--steps", type=int, default=600)
     g.add_argument("--tasks", type=int, default=128)
     g.add_argument("--group", type=int, default=4)  # the paper's G
@@ -490,9 +504,19 @@ if __name__ == "__main__":
     g.add_argument("--every", type=int, default=50)
     g.add_argument("--val", type=int, default=4000)
     f = sub.add_parser("final")
-    f.add_argument("--models", default="sft,grpo_sizes,grpo_neufert")
+    f.add_argument("--models", default="sft,grpo_sizes,grpo_lara,grpo_neufert")
     for q in (s, g, f):
         q.add_argument("--seed", type=int, default=7)
         q.add_argument("--workers", type=int, default=12)
+        # the shared GX10 (lora.py): at most --cap GiB of GPU memory, do not start below --need GiB free, save and stop below --stop GiB. 0 = off (a computer of its own)
+        q.add_argument("--cap", type=float, default=0)
+        q.add_argument("--need", type=float, default=0)
+        q.add_argument("--stop", type=float, default=0)
     ns = ap.parse_args()
+    if ns.need:
+        from lora import need_memory
+        need_memory(ns.need)
+    if ns.cap:
+        from lora import cap_memory
+        cap_memory(ns.cap)
     {"sft": sft, "grpo": grpo, "final": final}[ns.cmd](ns)

@@ -112,6 +112,8 @@ q = lambda s: {p: round(float(s.quantile(v)), 2) for p, v in zip(["p10", "p25", 
 gab = dw[(dw["roof"] == "gabled") & dw["pitch"].notna()]
 gab = gab[(gab["pitch"] >= 10) & (gab["pitch"] <= 70)]
 out["gabled_n"] = int(len(gab))
+# one row per gable dwelling, for testing the trained models on real roofs (server/training/real_roofs.mjs). Geometry and tile only: no ids, no addresses. Not committed
+(ROOT / "pipeline/data/lod2_gable_dwellings.json").write_text(json.dumps(gab[["tile", "zone", "span", "len", "pitch", "eave", "ridge", "area"]].round(3).to_dict("records")), encoding="utf-8")
 out["gabled_pitch"] = q(gab["pitch"])
 bins = np.arange(10, 75, 5)
 hist, _ = np.histogram(gab["pitch"], bins=bins)
