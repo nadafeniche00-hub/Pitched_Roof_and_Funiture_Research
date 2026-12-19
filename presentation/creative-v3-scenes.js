@@ -169,3 +169,43 @@ function a6(x, t, w, h) {
   addEventListener('keydown', (e) => { if (!here() || e.ctrlKey || e.metaKey || e.altKey) return; if (/^[1-5]$/.test(e.key)) { stop(e); FX.jump(+e.key - 1); } else if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key) && FX.k < 4) { stop(e); FX.jump(FX.k + 1); } else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key) && FX.k > 0) { stop(e); FX.jump(FX.k - 1); } }, true);
   addEventListener('click', (e) => { if (!here() || !stage.contains(e.target) || e.target.closest('#dots, #timer')) return; const tab = e.target.closest('.ft'); if (tab) { stop(e); return FX.jump(+tab.dataset.k); } const r = stage.getBoundingClientRect(), back = e.clientX - r.left < r.width * 0.2; if (back ? FX.k > 0 : FX.k < 4) { stop(e); FX.jump(FX.k + (back ? -1 : 1)); } }, true);
 }
+
+// ---------------------------------------------------------------- a10 our Qwen, trained: what the two stages changed. QR = qwen_result.json, QW = the whole stage-1 curve
+const ROWS10 = [['team’s Qwen 27B, not trained', 'team', C.m], ['our Qwen 7B, as downloaded', 'before', INK2], ['after stage 1: copy', 'stage1', '#7f9fce'], ['after stage 2: red pen', 'stage2', C.b]];
+const COLS10 = [['can be built', 'buildable'], ['keeps every Neufert rule', 'allRules'], ['usable mezzanine, if asked', 'usable']];
+function a10(x, t, w, h) {
+  const S = QR.same60, X0 = [470, 900, 1330], CW = 320, y0 = 116, RH = 72, BH = 46, pc = (v) => `${Math.round(v * 100)} %`;
+  // what each answer is worth, on the roofs the team's Qwen was also asked about
+  fade(x, P(t, 0, 0.5), () => { txt(x, `the same ${S.roofs} attics, never seen in training, one correction round`, 0, 30, 25, C.ink); COLS10.forEach(([n], j) => txt(x, n, X0[j], 80, 23, C.mute, 'left', 700)); });
+  ROWS10.forEach(([label, k, color], i) => {
+    const t0 = 0.5 + i * 1.0, u = P(t, t0, t0 + 0.9), y = y0 + i * RH; if (t < t0) return;
+    fade(x, P(t, t0, t0 + 0.3), () => txt(x, label, 440, y + BH / 2, 25, C.ink, 'right'));
+    COLS10.forEach(([, m], j) => { const v = S[k][m] * u, L = Math.max(4, v * CW), inside = S[k][m] >= 0.3; boxed(x, X0[j], y, L, BH, color, 3.5); fade(x, P(t, t0 + 0.3, t0 + 0.8), () => txt(x, pc(v), inside ? X0[j] + L - 14 : X0[j] + L + 14, y + BH / 2 + 1, 27, inside ? '#fff' : color === INK2 ? C.mute : color, inside ? 'right' : 'left')); });
+  });
+  // the small model of slide 7, as a dashed line: it scores 100 %, but it was made for this task alone
+  const ly = y0 + 3 * RH + BH; fade(x, P(t, 4.6, 5.2), () => { X0.forEach((px) => trace(x, [[px + CW, y0 - 14], [px + CW, ly + 10]], 1, C.ink, 3, [8, 8])); txt(x, `dashed: our small model (5.1 M weights), ${pc(S.small.allRules)} on all three, but it knows only this task`, X0[0], ly + 38, 21, C.mute, 'left', 700); });
+
+  // three panels: the two stages, and stage 2 against stage 1 roof by roof
+  const by = 440, bh = 400, bw = 556, bx = [0, 590, 1180], cx0 = 44, cw = 466, top = by + 104, bot = by + 318;
+  const panel = (i, t0, title, sub, foot) => { const u = P(t, t0, t0 + 0.5); if (u <= 0) return 0; fade(x, u, () => { boxed(x, bx[i], by, bw, bh, '#fff', 5); txt(x, title, bx[i] + 24, by + 36, 25, C.ink); txt(x, sub, bx[i] + 24, by + 70, 20, C.mute, 'left', 700); txt(x, foot, bx[i] + 24, by + bh - 30, 20, C.mute, 'left', 700); }); return u; };
+  // stage 1: the surprise falls while it copies the engine
+  if (panel(0, 5.2, 'stage 1 · copy the engine', `${en(QR.stage1.examples)} examples, ${QR.stage1.hours} h on the GX10`, 'the surprise falls: it learns the form')) {
+    const N = QW.loss.length, X = (k) => bx[0] + cx0 + (k / (N - 1)) * cw, Y = (l) => bot - (l / 1.2) * (bot - top), e = P(t, 5.6, 7.6), n = Math.max(2, Math.round(e * N)), pts = QW.loss.slice(0, n).map((l, k) => [X(k), Y(l)]);
+    trace(x, [[bx[0] + cx0, top - 6], [bx[0] + cx0, bot], [bx[0] + cx0 + cw, bot]], 1, C.ink, 4);
+    poly(x, [[X(0), bot], ...pts, [pts.at(-1)[0], bot]], C.lm, null); trace(x, pts, 1, C.m, 4);
+    txt(x, QW.loss[0].toFixed(2), X(0) + 14, Y(QW.loss[0]) - 4, 24, C.m); fade(x, P(t, 7.4, 7.9), () => { txt(x, QW.loss[N - 1].toFixed(2), X(N - 1), Y(QW.loss[N - 1]) - 26, 24, C.m, 'right'); txt(x, `step ${N}`, X(N - 1), bot + 22, 19, C.mute, 'right', 700); });
+  }
+  // stage 2: the checker's score on the check roofs; the best step is the one we keep
+  if (panel(1, 7.2, 'stage 2 · the red pen', `${en(QR.stage2.roofs)} new roofs, ${QR.stage2.answersPerRoof} answers each, ${QR.stage2.hours} h`, 'score on 64 check roofs, best kept')) {
+    const ck = QR.stage2.checks, M = ck.at(-1)[0], X = (s) => bx[1] + cx0 + (s / M) * cw, Y = (r) => bot - ((r - 0.7) / 0.3) * (bot - top), e = P(t, 7.6, 9.2), pts = ck.map((c) => [X(c[0]), Y(c[1])]);
+    trace(x, [[bx[1] + cx0, top - 6], [bx[1] + cx0, bot], [bx[1] + cx0 + cw, bot]], 1, C.ink, 4); trace(x, [[bx[1] + cx0, Y(1)], [bx[1] + cx0 + cw, Y(1)]], 1, C.line, 3, [6, 8]); txt(x, '1.00', bx[1] + cx0 + cw, Y(1) - 18, 18, C.mute, 'right', 700);
+    trace(x, pts, e, C.b, 4); ck.forEach((c, j) => { const g = P(t, 7.6 + (j / (ck.length - 1)) * 1.6 - 0.1, 7.7 + (j / (ck.length - 1)) * 1.6); if (g <= 0) return; const kept = c[0] === QR.stage2.kept; dot(x, pts[j][0], pts[j][1], (kept ? 13 : 8) * bounce(g), kept ? C.o : C.b, 3); });
+    txt(x, ck[0][1].toFixed(2), pts[0][0] + 16, pts[0][1] + 24, 22, C.b); fade(x, P(t, 9.2, 9.7), () => { const k = ck.findIndex((c) => c[0] === QR.stage2.kept); tag(x, `kept ${ck[k][1].toFixed(2)}`, pts[k][0], pts[k][1] - 42, C.o, 20, P(t, 9.2, 9.7)); txt(x, `step ${M}`, X(M), bot + 22, 19, C.mute, 'right', 700); });
+  }
+  // roof by roof: did stage 2 do better than stage 1 on the same new attic?
+  if (panel(2, 9.4, 'stage 2 against stage 1', `the same ${QR.paired.roofs} new attics, one by one`, `average ${QR.paired.mean > 0 ? '+' : '−'}${Math.abs(QR.paired.mean).toFixed(2)}, 95 %: ${QR.paired.range95.map((v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`).join(' to ')}`)) {
+    const p = QR.paired, kinds = [...Array(p.better).fill(C.b), ...Array(p.same).fill('#c3c8d0'), ...Array(p.worse).fill(C.m)], sp = 20, gx = bx[2] + (bw - 380) / 2, gy = by + 106;
+    kinds.forEach((c, j) => { const g = P(t, 9.9 + j * 0.011, 10.2 + j * 0.011); if (g > 0) dot(x, gx + (j % 20) * sp, gy + Math.floor(j / 20) * sp, 7.5 * bounce(g), c, 2); });
+    fade(x, P(t, 12.2, 12.7), () => { txt(x, `${p.better} better`, bx[2] + 24, by + 322, 23, C.b); txt(x, `${p.same} same`, bx[2] + 216, by + 322, 23, C.mute); txt(x, `${p.worse} worse`, bx[2] + 376, by + 322, 23, C.m); });
+  }
+}

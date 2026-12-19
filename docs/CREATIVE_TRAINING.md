@@ -43,7 +43,7 @@ LoD2 roofs + household wishes ──► engine solves (solveCreative) ──► 
 | `server/training/creative_task.mjs` | roofs, wishes, prompt, typical mistakes, questions on Neufert dimensions |
 | `server/training/generate_creative.mjs` | writes the training data to `server/training/out/creative/` (git-ignored) |
 | `server/training/train_creative.py` | the compact model: `sft`, `grpo`, `final` |
-| `pipeline/notebooks/30_train_qwen_creative.ipynb` | **the notebook for the GX10**: runs everything below in order (prepared, not run on Qwen yet) |
+| `pipeline/notebooks/30_train_qwen_creative.ipynb` | **the notebook for the GX10**: runs everything below in order (run on Qwen on 16 and 17 Dec 2026) |
 | `server/training/make_qwen_bundle.py` | packs scripts, engine and data for it: `pipeline/data/pitchwise/pitchwise_qwen.zip` (1 MB, git-ignored) |
 | `server/training/finetune_qwen_lora.py --creative` | stage 1 for Qwen |
 | `server/training/grpo_qwen_creative.py` | stage 2 for Qwen |
@@ -61,7 +61,7 @@ node server/training/generate_creative.mjs --n 96000 --workers 26 --sft 4000
 .venv/Scripts/python.exe server/training/train_creative.py final
 ```
 
-## 3. Results (15 Dec 2026)
+## 3. Results (15 and 17 Dec 2026)
 
 ### The compact model, 9,495 held-out roofs, one answer per roof
 
@@ -93,12 +93,36 @@ node server/training/generate_creative.mjs --n 96000 --workers 26 --sft 4000
 - 18 more of the 45 mezzanines with Neufert fail only on the plan size of the way up, 16 on height. These are the mistakes training has to remove.
 - A first wording of the ladder rule was unclear and is replaced; the table is the second measurement. The first gave 0 usable mezzanines and 0.60.
 
+### Qwen2.5-7B, trained by us on the GX10 (16 and 17 Dec 2026)
+
+Qwen2.5-7B-Instruct with a LoRA adapter (161.5 M of 7,777 M weights trained). Stage 1: 6,382 examples, 798 steps, 4.5 h, loss 1.11 to 0.08.
+Stage 2: 800 roofs stage 1 never saw, 4 answers each, the Neufert reward, 200 steps, 4.7 h; the adapter kept is step 100, the best on 64 check roofs (0.80 to 0.90).
+Then, once, the final test: 200 roofs no model saw, one correction round, the same judge as above. Result in `pipeline/data/pitchwise/qwen_creative_result.zip` (648 MB, git-ignored),
+numbers for the slides from `presentation/data/make_qwen_result.py`.
+
+The 60 roofs the team's Qwen was asked about:
+
+| | can be built | passes every rule | score | usable mezzanine, of 45 possible |
+|---|---|---|---|---|
+| the team's Qwen 27B with Neufert, not trained (above) | 80 % | 22 % | 0.56 | 5 |
+| our Qwen 7B as downloaded | 0 % | 0 % | 0.00 | 0 |
+| after stage 1, imitation | 93 % | 77 % | 0.85 | 36 |
+| **after stage 2, Neufert reward** | **97 %** | **83 %** | **0.88** | **34** |
+| the compact model | 100 % | 100 % | 0.999 | 45 |
+
+All 200 test roofs: stage 1 92.5 % / 79.5 % / 0.86, stage 2 96 % / 84 % / 0.89, eaves storage 4.6 to 5.2 m3, usable mezzanine 83 % to 80 %. 4.1 s a roof.
+
+- Stage 2 against stage 1, roof by roof: better on 100 roofs, worse on 52, the same on 48. The mean gain is +0.027, 95 % bootstrap range -0.009 to +0.062: **the gain is small and not proven**.
+  Can be built: 11 roofs better, 4 worse; every rule: 16 better, 7 worse.
+- The model as downloaded wrote no answer the engine could build (2 % on the val roofs before training): the format and the rules come from the training.
+- Rectangular attics only: the irregular outlines of 16 Dec are not in this training.
+
 ## 4. How to read this
 
 - **The engine's solver passes every rule by construction** and sets the targets. The compact model does not beat it. It shows that the reward teaches the rules, before the team's GPU is used for Qwen,
   which can also read a household's wishes in plain words.
-- **Qwen is not fine-tuned yet.** The data (6,382 training rows) and the notebook are ready (section 5). They need the GX10 and the team's go-ahead. The paper dropped its 8B model for repeating itself and drawing broken
-  shapes, so a 7B Qwen can fail the same way: look at the share of buildable answers after stage 1 first.
+- **Qwen 7B is fine-tuned now** (section 3). The paper dropped its 8B model for repeating itself and drawing broken shapes; our 7B did not: 89 % of its answers could be built after stage 1
+  (the gate for stage 2 was 60 %). The compact model still scores higher on this one task; Qwen is the model that can also read a household's wishes in plain words.
 - **Stage 2 needs roofs that stage 1 has not seen.** On its own training roofs the model already scored 0.994, and there was nothing left to learn.
 - The roofs are drawn from measured roof statistics (LoD2, Detmold), not real attics one by one. Structure, fire safety and the stair's building permit are not checked.
 - The mezzanine is checked against the floor plan only in the app (the way up stands in one room). The training roofs have no partitions.
@@ -116,9 +140,12 @@ What it loads: Qwen2.5-7B-Instruct, 15.24 GB, Apache 2.0, one fixed version. If 
 How the others are protected: at most 26 GiB of GPU memory for the training; it does not start below 28 GiB free; it saves and stops when the machine has less than 4 GiB left. The inventory of 31 Oct
 showed 33 GiB free.
 
-**How long does it take? Not known yet.** Each stage starts with a pilot that measures it: ten steps for stage 1, three for stage 2.
+**How long it took (16 and 17 Dec 2026):** stage 1 4.5 h (about 20 s a step, at most 18.2 GiB), stage 2 4.7 h (about 85 s a step, at most 21.5 GiB), the final tests (before, stage 1, stage 2, each on 200 roofs) about 1.1 h.
+The machine never had less than 11 GiB free. Each stage starts with a pilot that measures it: ten steps for stage 1, three for stage 2.
 
-Tested here: the whole notebook from the zip alone, on a random toy model (4 minutes). **Not tested:** the real Qwen, the ARM machine, and reading the adapter with other tools (it is saved in the `peft` format).
+Download the result through the JupyterLab file browser (right click, Download): the server refuses a direct `/files/...?download=1` link.
+
+Tested: the whole notebook from the zip alone, on a random toy model (4 minutes), then on the real Qwen on the GX10 (ARM). **Not tested:** reading the adapter with other tools (it is saved in the `peft` format).
 The learning rate of stage 2 (5e-6) is our choice for a 7B model; the paper used 1e-6 for 70B.
 
 ## 6. Grounding DINO, trained on our plan drawings (16 Dec 2026)
