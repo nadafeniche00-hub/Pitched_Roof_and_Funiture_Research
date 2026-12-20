@@ -1,4 +1,4 @@
-// pitchWise research report: the approach of the creative-space model (eaves storage and mezzanine), its four rewards, and the results of 18-19 Dec 2026.
+// pitchWise research report: the approach of the creative-space model (eaves storage and mezzanine), its four rewards, and the results of 18-20 Dec 2026 (the checker tested on 20 Dec).
 //   node docs/report/build_research.mjs          writes docs/report/pitchwise-research-approach.html and pitchWise-research-approach-19Dec2026.pdf
 //   node docs/report/build_research.mjs --html   only the HTML
 //   node docs/report/build_research.mjs --web    the page for the claude.ai artifact: pitchwise-research-approach.web.html (no local fonts, no PDF)
@@ -99,6 +99,39 @@ const blocker = (t) => { const room = sanitizeRoom(t.room), r = dormerRect(room,
 // the review kit
 const kitCount = (src) => KEY.roofs.filter((r) => r.letters.some((l) => l.source === src && l.passesOurCheck)).length;
 const KIT = { roofs: KEY.roofs.length, sources: [...new Set(KEY.roofs.flatMap((r) => r.letters.map((l) => l.source)))] };
+
+// ---------------------------------------------------------------- the checker under planted faults (server/training/plant_faults.mjs, 20 Dec 2026)
+const PF = J('creative/planted_faults.json'), PFC = PF.classes, at5 = (r) => r.sizes['0.05'];
+const pfTot = (k) => PFC.reduce((a, r) => a + at5(r)[k], 0), pfPlanted = pfTot('planted'), pfNoticed = pfTot('noticed'), pfNamed = pfTot('named');
+const pfTouch = PFC.find((r) => r.expect === 'touch'), pfMin = PFC.reduce((a, r) => (r.planted < a.planted ? r : a));
+const DECKIDS = ['below', 'edge', 'width', 'centre', 'kneel', 'sit-up', 'sit-work', 'bed-fits', 'desk-fits'], WAYIDS = ['access', 'touch', 'run', 'wide', 'ladder-height', 'arrive', 'foot', 'landing'];
+const PFG = [
+  ['cabinets: geometry the gate refuses', (r) => /^gate: (overlaps|the roof|must lie|stands on the stair)/.test(r.expect)],
+  ['cabinets: Neufert and project checks', (r) => !/^gate/.test(r.expect) && !DECKIDS.includes(r.expect) && !WAYIDS.includes(r.expect)],
+  ['the mezzanine deck', (r) => DECKIDS.includes(r.expect) || /goes through the roof/.test(r.expect)],
+  ['the way up', (r) => WAYIDS.includes(r.expect) || /under the deck/.test(r.expect)],
+];
+const GATENAME = { 'overlaps storage': 'gate: overlap', 'the roof is only': 'gate: through the roof', 'must lie between y': 'gate: past the gable', 'stands on the stair opening': 'gate: stair opening', 'goes through the roof': 'gate: deck in the roof', 'stands under the deck': 'gate: under the deck' };
+const pfCheck = (e) => (e.startsWith('gate: ') ? GATENAME[e.slice(6)] || e : e);
+const pfRel = (name) => PFC.reduce((a, r) => ({ tried: a.tried + r.relations[name].tried, v: a.v + r.relations[name].verdictChanged, d: a.d + r.relations[name].detailsChanged }), { tried: 0, v: 0, d: 0 });
+const MIRROR = PF.baseRelations['mirror end-end'];
+const relFaultV = Object.keys(PF.baseRelations).filter((k) => k !== 'cabinets reversed').reduce((a, k) => a + pfRel(k).v, 0);
+const relFaultD = Object.keys(PF.baseRelations).filter((k) => k !== 'cabinets reversed').reduce((a, k) => a + pfRel(k).d - pfRel(k).v, 0);
+const mirrorY = (room, pp) => {
+  const D = room.depth, r = JSON.parse(JSON.stringify(room)), q = JSON.parse(JSON.stringify(pp));
+  r.dormers = r.dormers.map((d) => ({ ...d, center: D - d.center }));
+  if (r.stair) r.stair.y = D - r.stair.y - r.stair.d;
+  q.storage = q.storage.map((u) => ({ ...u, y0: D - u.y1, y1: D - u.y0 }));
+  for (const o of [q.mezzanine, q.mezzanine?.access]) if (o) [o.y0, o.y1] = [D - o.y1, D - o.y0];
+  return [r, q];
+};
+const EXM = TEST.find((t) => t.task === MIRROR.examples[0].task), [EXMr, EXMp] = mirrorY(EXM.room, EXM.solution), exmC = checkCreativeNeufert(EXMr, EXMp);
+const exmBad = EXMp.storage.map((u, i) => (exmC.checks.some((k) => !k.pass && k.item === `storage ${i + 1}`) ? i : -1)).filter((i) => i >= 0);
+const exmFail = exmC.checks.find((k) => !k.pass), exmU0 = EXM.solution.storage[exmBad[0]], exmU1 = EXMp.storage[exmBad[0]];
+const exmR = sanitizeRoom(EXMr), exmDorm = exmR.dormers.map((d) => dormerRect(exmR, d)).find((r) => r[1] < exmU1.y1 && r[3] > exmU1.y0);
+const exmOut = Math.max(exmDorm[1] - exmU1.y0, exmU1.y1 - exmDorm[3]);
+if (!(checkCreativeNeufert(EXM.room, EXM.solution).ok && !exmC.ok && exmOut > 0 && exmOut < 1e-12)) console.warn('the mirror example no longer shows the rounding case');
+const CHECKER_AT = '4e01b2b (16 Dec 2026)';
 
 // ---------------------------------------------------------------- drawing helpers
 const C = { b: '#3f6fb5', o: '#dd8a4b', r: '#9c2f2b', ink: '#14161c', mute: '#6b7280', grey: '#8a8f98', light: '#b4b9c1', line: '#d9dce2', wall: '#efece6', lb: '#dbe5f3', lo: '#f6e3d2', lr: '#f1d6d3' };
@@ -245,6 +278,18 @@ function realChart({ w = 720 } = {}) {
   });
   return svg(w, h, g);
 }
+function pfTable() {
+  const sizes = ['0.01', '0.03', '0.05', '0.1'];
+  const dot = (r, z) => {
+    const c = r.sizes[z];
+    if (!c) return '<span class="dn">·</span>';
+    const v = c.named / c.planted, miss = c.predicted ? v < 0.999 : v > 0.001;
+    return `<i class="dt${v >= 0.999 ? ' on' : ''}${miss ? ' miss' : ''}"></i>${v > 0.001 && v < 0.999 ? ` ${(v * 100).toFixed(0)}` : ''}`;
+  };
+  const head = `<tr><th>kind of fault</th><th>expected check</th><th class="n">planted</th><th class="c">slack</th>${sizes.map((z) => `<th class="c">${Math.round(+z * 100)} cm</th>`).join('')}</tr>`;
+  const body = PFG.map(([name, f]) => `<tr class="g"><td colspan="8">${name}</td></tr>` + PFC.filter(f).map((r) => `<tr><td>${r.class}</td><td>${pfCheck(r.expect)}</td><td class="n">${en(r.planted)}</td><td class="c">${r.slack ? `${Math.round(r.slack * 100)} cm` : 'none'}</td>${sizes.map((z) => `<td class="c">${dot(r, z)}</td>`).join('')}</tr>`).join('')).join('');
+  return `<table class="pf"><thead>${head}</thead><tbody>${body}</tbody></table><p class="leg pfleg"><span><i class="dt on"></i> every planted fault named</span><span><i class="dt"></i> none named: inside the slack</span><span><i class="dt miss"></i> prediction failed</span><span><span class="dn">·</span> not planted at this size</span></p>`;
+}
 function approach() {
   const W = 720, box = (x, y, w, h, title, lines2, col = C.ink, fill = '#fff') => R(x, y, w, h, `fill="${fill}" stroke="${col}" stroke-width="1.3" rx="3"`) + T(x + 8, y + 15, title, { size: 9, weight: 700, fill: col }) + lines2.map((l, i) => T(x + 8, y + 28 + i * 11, l, { size: 7.6, fill: '#3a3e45' })).join('');
   const arrow = (x1, y1, x2, y2, col = C.ink, lab = '') => L(x1, y1, x2, y2, `stroke="${col}" stroke-width="1.2" marker-end="url(#ah)"`) + (lab ? T((x1 + x2) / 2, (y1 + y2) / 2 - 4, lab, { size: 7, anchor: 'middle', fill: C.mute }) : '');
@@ -323,7 +368,7 @@ const html = `<!DOCTYPE html>
 <style>
 ${FACES}
 @page { size: A4; margin: 17mm 17mm 18mm;
-  @bottom-left { content: "pitchWise · research report · 19 Dec 2026"; font: 7.5pt ${MONO}; color: #8a919d; }
+  @bottom-left { content: "pitchWise · research report · 20 Dec 2026"; font: 7.5pt ${MONO}; color: #8a919d; }
   @bottom-right { content: counter(page) " / " counter(pages); font: 7.5pt ${MONO}; color: #8a919d; } }
 @page :first { @bottom-left { content: none } @bottom-right { content: none } }
 * { box-sizing: border-box }
@@ -345,6 +390,10 @@ td { border-bottom: .5pt solid ${C.line}; padding: 2.4pt 4pt; vertical-align: to
 tr.hl td { font-weight: 700; background: #f5f7fb }
 table.checks td:first-child { width: 16% } table.checks td:last-child { width: 23% }
 table.res, table.real { table-layout: fixed } table.res th, table.real th { white-space: normal }
+table.pf { table-layout: fixed } table.pf col, table.pf th:nth-child(1) { width: 38% } table.pf th:nth-child(2) { width: 19% } table.pf th:nth-child(3) { width: 9% } table.pf th:nth-child(4) { width: 7% }
+table.pf td.c, table.pf th.c { text-align: center } table.pf td { padding-top: 1.2pt; padding-bottom: 1.2pt } table.pf tr.g td { font-weight: 700; padding-top: 5pt; border-bottom: 0.6pt solid #d9dce2 }
+.dt { display: inline-block; width: 6.5pt; height: 6.5pt; border-radius: 50%; border: 1pt solid #3f6fb5; vertical-align: -0.5pt; background: #fff } .dt.on { background: #3f6fb5 } .dt.miss { box-shadow: 0 0 0 1.4pt #fff, 0 0 0 2.5pt #9c2f2b }
+.dn { color: #b4b9c1 } .pfleg { margin-top: -6pt } .pfleg span { margin-right: 12pt }
 table.res td:first-child, table.res th:first-child { width: 21% }
 table.rw td:first-child { width: 15% } table.rw td:last-child { width: 33% }
 table.real td:first-child, table.real th:first-child { width: 24% }
@@ -391,7 +440,7 @@ code { font: 7.8pt ${MONO}; background: #f2f3f5; padding: 0 2pt }
 <svg width="0" height="0" style="position:absolute"><defs><pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fbf1e6"/><line x1="0" y1="0" x2="0" y2="4" stroke="#d9a372" stroke-width="1.4"/></pattern></defs></svg>
 
 <section class="cover">
-  <div class="eyebrow"><span>pitchWise</span> · research report · 19 December 2026</div>
+  <div class="eyebrow"><span>pitchWise</span> · research report · 20 December 2026</div>
   <h1>Verifiable <span class="kb">Neufert</span> rewards for the space under a <span class="ko">pitched roof</span></h1>
   <p class="sub">The approach behind pitchWise's creative-space model: a compact planner that proposes eaves storage and a mezzanine, trained first by imitating a solver and then by reinforcement learning against a checker built from Neufert dimensions. Four rewards compared on ${en(SPLIT.test)} held-out roofs and ${en(RT.length)} real roofs of Detmold.</p>
   <div class="find">
@@ -403,6 +452,7 @@ code { font: 7.8pt ${MONO}; background: #f2f3f5; padding: 0 2pt }
       <li><b>A new rule costs one check, not a new solver:</b> trained with a window rule the solver does not know, the model keeps a dormer free on ${pc(dk('grpo_window'))} of the roofs with dormers (solver ${pc(dk('engine'))}) and still keeps every old rule on ${pc(evr('grpo_window'))}.</li>
       <li><b>Real roofs:</b> ${pc(realAll('grpo_neufert', inR))} keep every rule where the roof lies inside the training range, ${pc(realAll('grpo_neufert', outR))} outside it. The failures sit on roofs wider or narrower than any training roof (${p1(catShare(3, 'grpo_neufert'))} and ${pc(catShare(4, 'grpo_neufert'))}), much less on flat ones; the solver keeps 100 %.</li>
       <li><b>The solver still wins on the old rules</b> (100 % on every set). What learning adds is the route for new rules and a model that can later read wishes in words.</li>
+      <li><b>The checker was tested too:</b> of ${en(pfPlanted)} faults planted in correct answers, every one larger than the slack of its check was named by that check. A flight 5 cm short of the deck passes (6 cm slack), and on ${MIRROR.verdictChanged} of ${en(MIRROR.tried)} roofs mirroring the attic flips a verdict, by rounding at a dormer edge.</li>
     </ul>
   </div>
   <div class="kf">
@@ -411,12 +461,13 @@ code { font: 7.8pt ${MONO}; background: #f2f3f5; padding: 0 2pt }
     <div style="--c:${C.ink}"><b>${p1(realAll('grpo_neufert', inR))} / ${p1(realAll('grpo_neufert', outR))}</b><span>% every rule on real roofs inside / outside the training range</span></div>
     <div style="--c:${C.o}"><b>${(params / 1e6).toFixed(2)} M</b><span>weights of the model, trained from zero; stage 2 took ${Math.min(...NAMES.slice(1).map(sec))}–${Math.max(...NAMES.slice(1).map(sec))} min a run</span></div>
   </div>
-  <div class="by">Nada Feniche · pitchWise, open research project · 19 December 2026<br>Experiments run and report compiled with Claude (Anthropic); see the AI-use note at the end. Every number is read from the result files listed in Appendix B.</div>
+  <div class="by">Nada Feniche · pitchWise, open research project · 20 December 2026 (first version 19 December)<br>Experiments run and report compiled with Claude (Anthropic); see the AI-use note at the end. Every number is read from the result files listed in Appendix B.</div>
 </section>
 
 <h2><span class="n">0</span>Summary</h2>
 <p>The storey under a pitched roof loses much of its floor to the slope: below about 1.80 m of clear height a person cannot stand, and these strips are usually left empty. pitchWise proposes how to use them: storage units along the eaves (drawers, shelves, wardrobes, a bed, a desk) and a mezzanine under the ridge with a way up. A deterministic solver already produces proposals that pass every rule. This report asks whether a learned model, trained against a <i>verifiable</i> reward, can match it, and what learning adds when a solver exists.</p>
 <p>A transformer of ${(params / 1e6).toFixed(2)} M weights was trained in two stages: imitation of the solver on ${en(SPLIT.train)} synthetic roofs, then Group Relative Policy Optimization (GRPO) on ${en(RL)} further roofs, with the reward computed by the same checker the app uses. Four rewards were compared: ours (a gate, then five parts including the share of Neufert checks passed), sizes only, the reward of Lara et al. (2026) carried over to this task, and ours plus a new window rule. The models were tested once, on ${en(SPLIT.test)} held-out roofs and on ${en(RT.length)} real gable roofs measured in the NRW LoD2 models of Detmold, with McNemar tests roof by roof.</p>
+<p>Because the same checker trains the models and grades them, it was tested as well: ${en(pfPlanted)} faults planted on purpose into correct answers, ${PFC.length} kinds covering all 30 kinds of check, and three changes to the attic that must not change any verdict (section 4.9).</p>
 
 <h2><span class="n">1</span>Problem and research questions</h2>
 <p>Under a pitched roof the clear height changes across the room: it starts at the knee wall, rises with the slope and ends at the ridge or the collar beam. A cabinet against the knee wall is used sitting or kneeling; a wardrobe needs standing height; a bed needs room to sit up; a mezzanine needs head room above its deck, clear height below it and a way up that arrives where a person can stand, kneel or crawl. These are dimensional rules. pitchWise takes them from Neufert's <i>Architects' Data</i> (4th edition, 2012), each with page and figure, and checks them in code.</p>
@@ -425,12 +476,14 @@ code { font: 7.8pt ${MONO}; background: #f2f3f5; padding: 0 2pt }
 <p><b>RQ1.</b> Does a verifiable reward built from Neufert dimensions improve a planner beyond imitation, compared with a reward on sizes only and with the published reward of Lara et al. (2026) carried over to the attic?</p>
 <p><b>RQ2.</b> Can a rule the solver does not know be added as one check in the reward, and be learned without losing the old rules?</p>
 <p><b>RQ3.</b> How do the trained models carry over to real roofs, inside and outside the range of the training roofs?</p>
+<p><b>RQ4.</b> Does the checker that trains and grades the models notice the mistakes it should, by the check that should notice them, and does its verdict stay the same when nothing that matters changes?</p>
 </div>
 
 <h2><span class="n">2</span>Related work</h2>
 <p><b>Verifiable rewards for plans.</b> Lara et al. (2026) train a language model to write floor plans as JSON and improve it with GRPO against rewards a program can compute: zero for an unreadable or overlapping plan, otherwise a match of the room graph against the real plan and the error of the total area (their equation 5). This report adopts their two-stage recipe and their group size, temperature and KL weight, and carries their reward over as the baseline. Their reward has no notion of height; under a roof, height is what decides whether a place can be used.</p>
 <p><b>GRPO.</b> Shao et al. (2024) replace the value network of PPO (Schulman et al., 2017) by the mean and spread of the rewards of a group of answers to the same prompt. With a checker as the reward, no learned reward model is needed.</p>
 <p><b>Data.</b> Plan datasets such as ResPlan (Abouagour &amp; Garyfallidis, 2025) and MSD (van Engelenburg et al., 2024) hold floor plans, not sections; none of the datasets checked for this project hold the clear height under a slope. The roofs here are therefore generated from measured statistics (NRW LoD2, Detmold), and the target proposals come from the solver.</p>
+<p><b>Testing the checker.</b> A test needs an oracle that says what a correct result is, and finding one is a long-standing limit of test automation (Barr et al., 2015). The oracle itself can be tested by planting faults and counting how many it notices, as in mutation analysis (Jia &amp; Harman, 2011), and by metamorphic relations, changes to the input that must not change the verdict (Chen et al., 2018). A second implementation written from the same description is no proof of independent judgement (Knight &amp; Leveson, 1986). Feniche (2026) applies these ideas to three projects, pitchWise among them, and draws four practices from them: some expected values from outside the code, planted faults with a detection rate per class of fault, the version of the checker beside every pass rate, and one observer that does not share the checker's rules. Section 4.9 applies the second and third to the checker of this report.</p>
 <p class="small"><i>This section is short; a full literature review is still to be done (section 7).</i></p>
 
 <h2><span class="n">3</span>Method</h2>
@@ -537,8 +590,13 @@ ${TABLE(['reward', 'what it scores', 'formula'], [
   <li><b>Measures:</b> buildable (passes the gate); <b>every rule</b> (buildable and every check passed, the main measure); our score (equation 1); the adapted reward of Lara et al.; dormer kept free (roofs with dormers); every rule + window.</li>
   <li><b>Paired test:</b> every model answers the same roofs, so two models are compared roof by roof. With <i>b</i> roofs fixed and <i>c</i> broken, McNemar's z = (<i>b</i> − <i>c</i>) / √(<i>b</i> + <i>c</i>); |z| ≥ 1.96 is not chance at the 5 % level (McNemar, 1947).</li>
   <li><b>Checkpoints:</b> the Neufert run keeps its best step on the validation roofs (step ${ckpt('grpo_neufert').step} of 600); the other runs keep their last step (section 6).</li>
+  <li><b>Checker version:</b> every number in this report was measured with <code>shared/creativeNeufert.js</code>, <code>neufert.js</code> and <code>engine.js</code> as of commit ${CHECKER_AT}.</li>
   <li><b>Compute:</b> stage 1 and the Neufert and sizes runs on a laptop GPU (RTX 5070); the Lara and window runs on the shared GX10 server, capped at 10 GiB of GPU memory. Stage 1 took ${Math.round(lastLog('sft').seconds / 60)} min, each stage 2 run ${Math.min(...NAMES.slice(1).map(sec))}–${Math.max(...NAMES.slice(1).map(sec))} min. One seed (7) for every run.</li>
 </ul>
+
+<h3><span class="n">3.10</span>Testing the checker (RQ4)</h3>
+<p>The solver's answer to each of the ${en(PF.roofs)} held-out roofs passes every check. Into each, one fault at a time was planted, of ${PFC.length} kinds (Table 6): ${PFC.filter((r) => /^gate/.test(r.expect)).length} that the gate must refuse (a cabinet drawn twice, a deck in the roof, a flight under the deck) and ${PFC.filter((r) => !/^gate/.test(r.expect)).length} that one Neufert or project check must name. Each of the 30 kinds of check has at least one kind of fault. A fault is <b>noticed</b> when the answer no longer passes, and <b>named</b> when the check that should catch it is among those that fail. The main size is 5 cm beyond the limit; on the first ${en(PF.sizesOnFirst)} roofs also 1, 3 and 10 cm. Before the runs, the slack each check grants was read from its code (2 cm on every measure, 3 cm on overlaps with floor strips and the deck, 6 cm on the flight touching the deck, none on cabinets overlapping each other or the stair opening) and the expected result was written down: a fault larger than the slack is named on every roof, a smaller one passes.</p>
+<p>The faults are placed with a second clear-height function written from the geometry (knee wall at the footprint line, the slope at the pitch, cut at the collar), not with the checker's helpers; at ${en(PF.heights.points)} points away from dormers it agreed with the engine ${PF.heights.maxDiff ? `to ${PF.heights.maxDiff} m` : 'exactly'}. Cabinets and decks next to a dormer are left out of the height faults. Three changes must not change a verdict: mirroring the attic left to right, mirroring it end to end, and reversing the list of cabinets. They were applied to every correct answer and, on the first ${en(PF.sizesOnFirst)} roofs, to every planted fault. Script: <code>server/training/plant_faults.mjs</code>.</p>
 
 <h2><span class="n">4</span>Results</h2>
 <h3><span class="n">4.1</span>Learning curves</h3>
@@ -571,30 +629,47 @@ ${partsTable}
 
 <h3><span class="n">4.5</span>Real roofs (RQ3)</h3>
 <p>On the ${en(RT.length)} real roofs of Detmold the picture splits by the training range (Table 5, Figure 8). Inside it (${realRows.filter(inR).length} roofs) the models keep every rule on ${p1(realAll('sft', inR))} (stage 1) to ${pc(realAll('grpo_neufert', inR))} (Neufert), close to the held-out roofs. Outside it (${realRows.filter(outR).length} roofs) they fall to ${p1(Math.min(...NAMES.map((n) => realAll(n, outR))))}–${pc(Math.max(...NAMES.map((n) => realAll(n, outR))))}. The solver keeps every rule everywhere, so the drop belongs to the learned models, not to the roofs. Figure 8 shows where: roofs that are only longer than 13 m are no problem (${pc(catShare(1, 'grpo_neufert'))} for the Neufert model), roofs that are only flatter than 24° cost some (${pc(catShare(2, 'grpo_neufert'))}), but roofs wider than 10.2 m or narrower than 5.2 m fail on most roofs (${pc(catShare(3, 'grpo_neufert'))} and ${pc(catShare(4, 'grpo_neufert'))}). The width decides the section, and with it every height check. Roof by roof inside and outside together, the Neufert reward beats stage 1 (${realPair('sft', 'grpo_neufert').fixed} fixed, ${realPair('sft', 'grpo_neufert').broken} broken, z = ${realPair('sft', 'grpo_neufert').mcnemar_z}) and the adapted Lara reward (${realPair('grpo_lara', 'grpo_neufert').fixed} / ${realPair('grpo_lara', 'grpo_neufert').broken}, z = ${realPair('grpo_lara', 'grpo_neufert').mcnemar_z}); Neufert and Neufert + window do not differ (${realPair('grpo_neufert', 'grpo_window').fixed} / ${realPair('grpo_neufert', 'grpo_window').broken}, z = ${realPair('grpo_neufert', 'grpo_window').mcnemar_z}). The window model keeps a dormer free on ${pc(realDorm('grpo_window'))} of the real roofs with dormers (solver ${pc(realDorm('engine'))}).</p>
+<p class="tcap"><b>Table 5.</b> Real roofs, every rule kept, one answer each. Inside range: pitch 24–58°, inner width 5.2–10.2 m and depth 5.5–13 m, like the training roofs.</p>
+${realTable}
 <div class="fig"><figure class="two" style="grid-template-columns:1fr 1fr 1fr;display:grid;gap:10pt;align-items:center">
   <div>${atticSVG(EX3.room, EX3.solution, { title: 'the solver', sub: `a ${blocker(EX3)} in front of the dormer`, cut: (() => { const r = dormerRect(sanitizeRoom(EX3.room), EX3.room.dormers[0]); return (r[1] + r[3]) / 2; })() })}</div>
   <div>${atticSVG(EX3.room, EX3p, { title: 'trained with the window rule', sub: 'the dormer stays free; every rule kept', cut: (() => { const r = dormerRect(sanitizeRoom(EX3.room), EX3.room.dormers[0]); return (r[1] + r[3]) / 2; })() })}</div>
   <div class="small" style="text-align:left"><p><b>Roof ${EX3.task}:</b> ${EX3.room.width} × ${EX3.room.depth} m, pitch ${EX3.room.pitch}°, knee wall ${EX3.room.kneeWall} m, one dormer on the ${EX3.room.dormers[0].side}.</p><p>Section A cuts through the dormer. The model keeps the wish (storage ${checkCreativeNeufert(EX3.room, EX3p).storageM3.toFixed(1)} m³ against the solver's ${checkCreativeNeufert(EX3.room, EX3.solution).storageM3.toFixed(1)} m³, target ${EX3.targets.storage_m3} m³) and moves the storage elsewhere along the eaves.</p></div>
 </figure>
 <figcaption style="margin-top:-6pt;margin-bottom:10pt"><b>Figure 7.</b> One held-out roof: the solver against the model trained with the window rule (one answer). ${LEGEND}</figcaption></div>
-<p class="tcap"><b>Table 5.</b> Real roofs, every rule kept, one answer each. Inside range: pitch 24–58°, inner width 5.2–10.2 m and depth 5.5–13 m, like the training roofs.</p>
-${realTable}
 
 
 <h3><span class="n">4.6</span>A review by architects (planned)</h3>
 <p>The checker trains and judges the models, so the results above measure them by what they were trained on. An independent judgement is planned: a blind review kit (<code>server/training/review_kit.mjs</code>) shows ${KIT.roofs} real roofs with three proposals each, under letters in random order: the solver, the Neufert model and the earlier hand rule. Reviewers rate each proposal and export a CSV; the key stays with us. On these ${KIT.roofs} roofs our checker passes the solver on ${kitCount('engine solver')} of ${KIT.roofs}, the model on ${kitCount('model, Neufert reward')} and the earlier rule on ${kitCount('earlier rule')}. The kit has not been sent yet.</p>
 
-<figure>${realChart()}<figcaption><b>Figure 8.</b> The ${en(RT.length)} real roofs in six groups: inside the training range, and by the limit they exceed (pitch 24–58°, inner width 5.2–10.2 m, depth 5.5–13 m). "Wider" and "narrower" include roofs that are also too long or too short. One answer per roof.</figcaption></figure>
+
 <h3><span class="n">4.7</span>The earlier hand rule</h3>
 <p>Before this work, pitchWise placed eaves cabinets by a fixed rule. Judged by the same checker it keeps every rule on ${pc(BASE.allRules)} of the held-out roofs, with a mean score of ${BASE.reward.toFixed(3)}, ${BASE.storage_m3.toFixed(2)} m³ of storage and no mezzanine; ${pc(BASE.cabinetsInFrontOfDormer)} of its cabinets stand in front of a dormer. It is the floor every later model is measured against.</p>
 
 <h3><span class="n">4.8</span>The language model (Qwen 7B)</h3>
 <p>The same checker also trains a language model that reads the household's wishes in words: Qwen2.5-7B-Instruct with LoRA adapters (Hu et al., 2021) of rank 64 (${QR.stage1.trainedM} M of ${en(QR.stage1.allM)} M weights trained), on the GX10 on 16–17 December. Stage 1 ran ${QR.stage1.steps} steps on ${en(QR.stage1.examples)} examples (${QR.stage1.hours} h); stage 2 (GRPO, ${QR.stage2.answersPerRoof} answers per roof on ${QR.stage2.roofs} roofs) ran ${QR.stage2.steps} steps (${QR.stage2.hours} h) and kept step ${QR.stage2.kept}. On 200 held-out roofs, untrained it built nothing; after stage 1 ${pc(QR.all200.stage1.buildable)} of its answers can be built and ${pc(QR.all200.stage1.allRules)} keep every rule; after stage 2 ${pc(QR.all200.stage2.buildable)} and ${pc(QR.all200.stage2.allRules)}. Stage 2 helped on average (+${QR.paired.mean.toFixed(3)} score), but the 95 % range (${QR.paired.range95[0].toFixed(3).replace('-', '−')} to +${QR.paired.range95[1].toFixed(3)}) includes zero: not shown beyond chance. On 60 roofs the team's untrained 27B model built ${pc(QR.same60.team.buildable)} and kept every rule on ${pc(QR.same60.team.allRules)}; the compact model of this report kept every rule on all 60. More roofs for the stage 2 statistics are planned (section 7).</p>
 
+<figure>${realChart()}<figcaption><b>Figure 8.</b> The ${en(RT.length)} real roofs in six groups: inside the training range, and by the limit they exceed (pitch 24–58°, inner width 5.2–10.2 m, depth 5.5–13 m). "Wider" and "narrower" include roofs that are also too long or too short. One answer per roof.</figcaption></figure>
+<h3><span class="n">4.9</span>Testing the checker (RQ4)</h3>
+<p>Of ${en(pfPlanted)} faults planted at 5 cm, ${en(pfNoticed)} were noticed and ${en(pfNamed)} were named by the expected check (Table 6). The rest are all of one kind: a flight that stops 5 cm short of the deck (${en(pfTouch.planted)} answers) passes its check, which grants 6 cm; ${pc(at5(pfTouch).noticed / pfTouch.planted)} of them were still noticed, through the landing. No fault was noticed for a wrong reason. Every kind of fault larger than its slack was named on every roof, the rarest included (${en(pfMin.planted)} answers, ${pfMin.class}). Of ${PF.predictions.cells} predictions, ${PF.predictions.held} held. The one that failed: a deck reaching 1 cm into the roof was refused, although 2 cm of slack had been predicted. The check refuses a deck whose edge comes within 2 cm of the roof, so its slack lies on the safe side.</p>
+<p class="tcap"><b>Table 6.</b> Planted faults named by the check that should name them. Each row is one kind of fault planted into the solver's correct answers; "planted" counts the answers at 5 cm. Slack: what the check allows, read from its code before the run. Sizes 1, 3 and 10 cm on the first ${en(PF.sizesOnFirst)} roofs. A fault noticed by another check only (the flight 5 cm short of the deck, through its landing) counts as not named.</p>
+${pfTable()}
+<div class="fig"><figure class="two" style="grid-template-columns:1fr 1fr 1fr;display:grid;gap:10pt;align-items:center">
+  <div>${atticSVG(EXM.room, EXM.solution, { title: 'as generated', sub: 'every rule kept', cut: (exmU0.y0 + exmU0.y1) / 2 })}</div>
+  <div>${atticSVG(EXMr, EXMp, { title: 'mirrored end to end', sub: `${exmFail.id} fails`, bad: exmBad, cut: (exmU1.y0 + exmU1.y1) / 2 })}</div>
+  <div class="small" style="text-align:left"><p><b>Roof ${EXM.task}:</b> ${EXM.room.width} × ${EXM.room.depth} m, pitch ${EXM.room.pitch}°, knee wall ${EXM.room.kneeWall} m.</p><p>The ${exmU0.use} runs from y = ${exmU0.y0} to ${exmU0.y1} m, exactly the width of the dormer. Mirrored, it runs from ${exmU1.y0.toFixed(2)} to ${exmU1.y1.toFixed(2)} m and sticks out of the dormer by ${(() => { const [m, e] = exmOut.toExponential(0).split('e'); return `${m} × 10<sup>${Number(e) < 0 ? '−' + -Number(e) : Number(e)}</sup>`; })()} m. The check then reads the slope at that end: ${exmFail.got} m above the mattress, ${exmFail.need} m needed to sit up.</p></div>
+</figure>
+<figcaption style="margin-top:-6pt;margin-bottom:10pt"><b>Figure 9.</b> The same answer, mirrored end to end: the drawings are the same, the verdicts are not. Section A cuts through the ${exmU0.use}. ${LEGEND}</figcaption></div>
+<p>The three changes that must not matter (Table 7): mirroring left to right changed no verdict. Reversing the cabinets changed none either, only which of two overlapping cabinets is blamed (${en(pfRel('cabinets reversed').d)} answers with a cabinet drawn twice). Mirroring end to end changed the verdict on ${MIRROR.verdictChanged} of ${en(MIRROR.tried)} correct answers. In each, a bed or a desk ends exactly on the edge of a dormer (Figure 9). Mirrored, its end lies about 10<sup>−15</sup> m outside the dormer, the check reads the slope there instead of the dormer, and the answer fails. On planted faults, mirroring changed ${relFaultV} verdict${relFaultV === 1 ? '' : 's'} and only the list of failed checks in ${relFaultD} more, with the same causes: the dormer edge, and overlaps of exactly the 1 or 3 cm the checker allows. In all of them rounding decided. They are few (${pc(MIRROR.verdictChanged / MIRROR.tried, 2)} of the correct answers), but they sit where the solver puts things: it places cabinets exactly at dormer edges and flights exactly at the allowed overlap, because it was tuned against this checker, and the model learned from its answers.</p>
+<p class="tcap"><b>Table 7.</b> Changes that must not change a verdict. Correct answers: the solver's, on every held-out roof. Planted faults: every fault on the first ${en(PF.sizesOnFirst)} roofs.</p>
+${TABLE(['change', 'correct answers', 'verdict changed', 'planted faults', 'verdict changed', 'only the failed checks changed'], Object.keys(PF.baseRelations).map((k) => { const b = PF.baseRelations[k], f = pfRel(k); return [k, en(b.tried), String(b.verdictChanged), en(f.tried), String(f.v), en(f.d - f.v)]; }))}
+
+
 <h2><span class="n">5</span>Discussion</h2>
 <p><b>RQ1: what the Neufert reward adds.</b> Rewarding sizes alone made the model worse than imitation (z = ${P('sft', 'grpo_sizes').mcnemar_z.toFixed(1)}): it learned to fill more volume and broke more height rules. The adapted reward of Lara et al. helped (z = ${P('sft', 'grpo_lara').mcnemar_z.toFixed(1)} against stage 1), because it still contains the gate and rewards matching the solver's program; but it rewards matching, not usability, and drifted down after step ${peak('grpo_lara', 'valAllRules').step}. Ours rewards the checks themselves and gave the best every-rule rate of the learned models on held-out and on real roofs. The gain is a few points on a high base (${pc(evr('sft'))} to ${pc(evr('grpo_neufert'))}), but it holds roof by roof (z = ${P('sft', 'grpo_neufert').mcnemar_z.toFixed(1)}) and it halves the failing roofs (${en(P('engine', 'sft').broken)} to ${en(P('engine', 'grpo_neufert').broken)}).</p>
 <p><b>RQ2: a new rule as a check.</b> The window rule was added in a few lines of the reward, the model was trained for 600 steps, and it now keeps a dormer free far more often than the solver, which would need new code to do so. The price is ${((evr('grpo_neufert') - evr('grpo_window')) * 100).toFixed(1)} points on the old rules, measurable roof by roof (z = ${P('grpo_neufert', 'grpo_window').mcnemar_z.toFixed(1)}) on held-out roofs, not on real ones (z = ${realPair('grpo_neufert', 'grpo_window').mcnemar_z}). This is the strongest argument for learning when a solver exists: rules change faster than solvers.</p>
 <p><b>RQ3: real roofs.</b> Inside the training range the models behave as on synthetic roofs; outside it they fail about every second roof. Figure 8 locates the gap: it is the width of the roof, which sets the whole section, far more than the pitch or the length. This is a limit of the training data, not of the method, and the next step is plain: generate roofs as wide and as narrow as the real stock.</p>
+<p><b>RQ4: the checker.</b> Within what it was written to check, the checker does its job: every planted fault larger than its slack was named, on every roof, by the check that should name it. Two things deserve attention. The slack is a choice: most of it follows the 5 cm grid of the proposals, but 6 cm on the flight touching the deck lets a stair stop 5 cm short of the deck, which a person would notice on the first step. And verdicts at the exact edge of a slack or a dormer are decided by rounding; the solver lands on such edges because it was built against the same checker, the shared origin Feniche (2026) warns about. What this test cannot show is whether the rules are right. The faults were planted with the numbers of <code>shared/neufert.js</code>, the file the checker reads, and written with the same assistant that helped write the checker. Whether those numbers match the book, and whether a plan that keeps them is good, needs a person (sections 4.6 and 7).</p>
 <p><b>Why not just use the solver?</b> On the rules it knows, the solver is better and should stay in the product as the fallback and the teacher. The learned planner is worth keeping where rules are added or changed, where many alternatives are wanted (best of 10), and as the base for the language model that reads wishes in words.</p>
 
 <h2><span class="n">6</span>Limits</h2>
@@ -602,7 +677,8 @@ ${realTable}
   <li><b>One seed per run.</b> The McNemar tests cover the sampling of roofs, not the variation between training runs. Small differences between runs (Neufert against Neufert + window on old rules) need several seeds before they are claimed.</li>
   <li><b>Checkpoints are not chosen alike.</b> The Neufert run keeps its best validation step (${ckpt('grpo_neufert').step}), the others their last. The Lara run peaked at ${pc(peak('grpo_lara', 'valAllRules').valAllRules)} on validation at step ${peak('grpo_lara', 'valAllRules').step}; with the same rule it might close part of the gap. Its comparison should be repeated with the same rule for all runs.</li>
   <li><b>The baseline is an adaptation.</b> The reward of Lara et al. was written for floor plans; its graph part was mapped to kinds of furniture and measured as intersection over union, our choice.</li>
-  <li><b>The checker trains and judges.</b> The models are measured by the rules they were trained on. The architects' review (section 4.6) is the independent test and has not been done.</li>
+  <li><b>The checker trains and judges.</b> The models are measured by the rules they were trained on. The planted faults (section 4.9) show that the checker applies its rules as written, not that the rules are right: the Neufert numbers have not been ticked against the book by a person, and the architects' review (section 4.6), the independent test, has not been done.</li>
+  <li><b>Verdicts on an edge.</b> On ${MIRROR.verdictChanged} of ${en(MIRROR.tried)} held-out roofs the verdict on the solver's answer depends on rounding at a dormer edge. A tolerance of a micrometre in the dormer test of <code>shared/engine.js</code> would remove it. It was not applied, because it would make a new checker version, and every number here was measured with the current one (commit ${CHECKER_AT}).</li>
   <li><b>What is not checked.</b> Structure, fire safety, the building permit and daylight are not checked; the deck thickness of 0.20 m is an assumption to be replaced by an engineer's number. The window rule is ours, not a building code.</li>
   <li><b>Real roofs are real only outside.</b> Pitch, span and length are measured; knee wall, dormers, stair and wishes are drawn. Nobody measured these attics inside.</li>
   <li><b>Simple roofs only.</b> One gable roof over a rectangle; irregular outlines are handled elsewhere in pitchWise, not by this model.</li>
@@ -616,6 +692,8 @@ ${realTable}
   <li>Run the Qwen stage 2 test on more roofs, so that its effect can be shown or ruled out.</li>
   <li>Add a second new rule to test RQ2 again.</li>
   <li>A full literature review for the related work.</li>
+  <li>Make the dormer test tolerant of rounding (checker version 2), run every result again and report what moves; consider 3 cm instead of 6 cm for a flight touching the deck.</li>
+  <li>Have a person tick the Neufert dimensions of <code>shared/neufert.js</code> against the book, page by page.</li>
 </ol>
 
 <h2><span class="n">A</span>Appendix: settings</h2>
@@ -639,6 +717,7 @@ ${TABLE(['step', 'file or command'], [
   ['paired comparison', '<code>server/training/compare_rewards.py</code> → <code>out/creative/compare_rewards.json</code>'],
   ['real roofs', '<code>pipeline/analysis/lod2_roofs.py</code>, <code>server/training/real_roofs.mjs</code>, <code>test_real_roofs.py</code>'],
   ['review kit', '<code>server/training/review_kit.mjs</code> → <code>out/review/</code>'],
+  ['planted faults and mirrors', '<code>server/training/plant_faults.mjs</code> → <code>out/creative/planted_faults.json</code>'],
   ['results read by this report', '<code>out/creative/results.json</code>, <code>*_log.jsonl</code>, <code>answers_*.jsonl</code>, <code>baseline.json</code>, <code>out/creative_real/</code>, <code>presentation/data/qwen_result.json</code>'],
   ['walk-through notebook', '<code>pipeline/notebooks/41_creative_training_walkthrough.ipynb</code>'],
   ['this report', '<code>node docs/report/build_research.mjs</code>'],
@@ -647,9 +726,14 @@ ${TABLE(['step', 'file or command'], [
 <h2><span class="n">C</span>References</h2>
 <div class="refs">
 <p>Abouagour, M. &amp; Garyfallidis, E. (2025). ResPlan: a large-scale vector-graph dataset of 17,000 residential floor plans. arXiv 2508.14006.</p>
+<p>Barr, E. T., Harman, M., McMinn, P., Shahbaz, M. &amp; Yoo, S. (2015). The oracle problem in software testing: a survey. <i>IEEE Transactions on Software Engineering</i> 41(5), 507–525. doi:10.1109/TSE.2014.2372785 ‡</p>
+<p>Chen, T. Y., Kuo, F.-C., Liu, H., Poon, P.-L., Towey, D., Tse, T. H. &amp; Zhou, Z. Q. (2018). Metamorphic testing: a review of challenges and opportunities. <i>ACM Computing Surveys</i> 51(1), 1–27. doi:10.1145/3143561 ‡</p>
+<p>Feniche, N. (2026). Who checks the code the AI wrote? Test oracles as headless watchers for AI-generated code and building models. Advanced Theory elective, Master of Integrated Design, TH OWL. Unpublished course paper, 17 December 2026.</p>
 <p>Hu, E. J. et al. (2021). LoRA: low-rank adaptation of large language models. arXiv 2106.09685.</p>
+<p>Jia, Y. &amp; Harman, M. (2011). An analysis and survey of the development of mutation testing. <i>IEEE Transactions on Software Engineering</i> 37(5), 649–678. doi:10.1109/TSE.2010.62 ‡</p>
+<p>Knight, J. C. &amp; Leveson, N. G. (1986). An experimental evaluation of the assumption of independence in multiversion programming. <i>IEEE Transactions on Software Engineering</i> SE-12(1), 96–109. doi:10.1109/TSE.1986.6312924 ‡</p>
 <p>Land NRW. LoD2 building models (CityGML), opengeodata.nrw.de, open data; 11 tiles of Detmold.</p>
-<p>Lara, Milios, Luo, Sharma, Luo, Beckham, Golemo &amp; Pal (2026). Generative floor plan design with LLMs via reinforcement learning with verifiable rewards. Findings of ACL 2026. arXiv 2605.14117.</p>
+<p>Lara, Milios, Luo, Sharma, Luo, Beckham, Golemo &amp; Pal (2026). Generative floor plan design with LLMs via reinforcement learning with verifiable rewards. Findings of ACL 2026, 26612–26627. doi:10.18653/v1/2026.findings-acl.1326 ‡; arXiv 2605.14117.</p>
 <p>McNemar, Q. (1947). Note on the sampling error of the difference between correlated proportions or percentages. <i>Psychometrika</i> 12(2), 153–157. †</p>
 <p>Neufert, E. &amp; Neufert, P. (2012). <i>Architects' Data</i>, 4th edition. Wiley-Blackwell. Only dimensions with page and figure are used.</p>
 <p>Qwen Team (2024). Qwen2.5 technical report. arXiv 2412.15115.</p>
@@ -657,7 +741,7 @@ ${TABLE(['step', 'file or command'], [
 <p>Shao, Z. et al. (2024). DeepSeekMath: pushing the limits of mathematical reasoning in open language models (GRPO). arXiv 2402.03300.</p>
 <p>Tancik, M. et al. (2020). Fourier features let networks learn high frequency functions in low dimensional domains. NeurIPS 2020. arXiv 2006.10739. †</p>
 <p>van Engelenburg, C. et al. (2024). MSD: a benchmark dataset for floor plan generation of building complexes. ECCV 2024. arXiv 2407.10121.</p>
-<p class="small" style="text-indent:0;padding:0;margin-top:5pt">† Added from memory for this report; check against the source before citing.</p>
+<p class="small" style="text-indent:0;padding:0;margin-top:5pt">† Added from memory for this report; check against the source before citing. ‡ Details taken from the reference list of Feniche (2026).</p>
 </div>
 
 <h2><span class="n">D</span>AI-use note</h2>
