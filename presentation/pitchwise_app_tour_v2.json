@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "url": "http://localhost:4000",
+  "mp4": "C:\\Users\\nadaf\\Desktop\\Pitched_Roof_and_Furniture\\presentation\\pitchwise_app_tour_v2.mp4",
+  "frames": 909,
+  "durationSec": 77.4,
+  "sizeMB": 5.23,
+  "checksPassed": 8,
+  "checksTotal": 8,
+  "checks": [
+    {
+      "name": "session_mode_loaded",
+      "passed": true,
+      "detail": "Detmold Test Suite rail & presets active"
+    },
+    {
+      "name": "watcher_ranked_layout",
+      "passed": true,
+      "detail": "Watcher grade B (PASS) \u00b7 ridge-spine corridor \u00b7 0 walk-throughs. | Fit check: 10 of 11 pieces pass without a warning (the others are red in the drawings)."
+    },
+    {
+      "name": "boundary_50cm_polygon_roof",
+      "passed": true,
+      "detail": "Sketched boundary: 9.0 \u00d7 10.0 m (74.3 m\u00b2, walls follow polygon). | Watcher grade B (PASS) \u00b7 polygon-fit layout \u00b7 0 walk-throughs."
+    },
+    {
+      "name": "spaces_50cm_evaluated",
+      "passed": true,
+      "detail": "3 sketched spaces furnished & checked live in 2D/3D"
+    },
+    {
+      "name": "session_sqlite_saved",
+      "passed": true,
+      "detail": "Persisted 2 session(s) ('L-Shape Roof Tour') to SQLite + disk"
+    },
+    {
+      "name": "guided_workflow_ok",
+      "passed": true,
+      "detail": "Guided steps (Technical plan, 3D preview, Revit) rendered"
+    },
+    {
+      "name": "expert_workbench_ok",
+      "passed": true,
+      "detail": "Expert workbench tabs (Section, 3D, Site) verified"
+    },
+    {
+      "name": "zero_page_errors",
+      "passed": true,
+      "detail": "0 uncaught page errors"
+    }
+  ],
+  "recordedAt": "2026-12-14T21:55:10Z"
+}
