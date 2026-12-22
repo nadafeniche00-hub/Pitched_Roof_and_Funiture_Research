@@ -1,0 +1,13 @@
+# Unreal Engine generated folders
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+
+# Prebuilt Cesium plugin binaries (1.2 GB)
+Plugins/CesiumForUnreal/
+
+# Local API keys & build logs
+Data/tiles_config.json
+Scripts/*.log

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salé Chronicles — Echoes of the Bou Regreg & Maâmora</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Chrono-Rift / Animus Transition Flash -->
+  <div id="rift-overlay">
+    <div class="rift-grid"></div>
+    <div class="rift-text">
+      <div id="rift-year">1270 CE</div>
+      <div id="rift-era">CHRONO-SHIFT ENGAGED</div>
+    </div>
+  </div>
+
+  <!-- Chrono-Vision Vignette -->
+  <div id="vision-overlay"></div>
+
+  <!-- Title / Splash Screen -->
+  <div id="start-screen">
+    <div class="start-card">
+      <div class="crest-badge">⚔ SALÉ CHRONICLES ⚓</div>
+      <h1>Echoes of the Bou Regreg &amp; Maâmora</h1>
+      <p class="subtitle">
+        Explore modern <strong>Rabat &amp; Salé</strong> until an ancient seal pulls you across history—from
+        <strong>Marinid Bab El Mrissa (1270)</strong>, through the <strong>Corsair Republic of Salé (1627)</strong>,
+        to <strong>Pasha Fennich's Era (1765)</strong> and the hidden <strong>Water Sources of Maâmora</strong>.
+      </p>
+      <div class="controls-grid">
+        <div><kbd>W A S D</kbd> Move / Sail Xebec</div>
+        <div><kbd>Mouse</kbd> Drag to orbit camera</div>
+        <div><kbd>Space</kbd> Jump / Double-Jump / Signal Shot</div>
+        <div><kbd>E</kbd> Interact / Synchronize / Awaken</div>
+        <div><kbd>B</kbd> Board / Leave Raïs Fennich Xebec</div>
+        <div><kbd>V</kbd> Chrono-Vision (Eagle Sense)</div>
+        <div><kbd>C</kbd> Historical Codex</div>
+        <div><kbd>Shift</kbd> Sprint / Full Sails</div>
+      </div>
+      <button id="btn-play" class="btn-primary">Begin Journey at Kasbah of the Udayas</button>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Compass + Era Banner -->
+    <div id="top-bar">
+      <div id="era-pill">
+        <span id="era-year">2026 CE</span>
+        <span id="era-name">Present Day — Modern Rabat &amp; Salé</span>
+      </div>
+      <div id="compass-wrap">
+        <div id="compass-track">
+          <span class="dir" data-deg="0">N</span>
+          <span class="dir" data-deg="45">NE</span>
+          <span class="dir" data-deg="90">E</span>
+          <span class="dir" data-deg="135">SE</span>
+          <span class="dir" data-deg="180">S</span>
+          <span class="dir" data-deg="225">SW</span>
+          <span class="dir" data-deg="270">W</span>
+          <span class="dir" data-deg="315">NW</span>
+        </div>
+        <div id="compass-marker" title="Active Objective">◆</div>
+        <div id="compass-center">▼</div>
+      </div>
+      <div id="timeline-bar">
+        <span class="t-node active" data-stage="0" title="Present Day (2026)">2026</span>
+        <span class="t-node" data-stage="1" title="Marinid Era (1270)">1270</span>
+        <span class="t-node" data-stage="2" title="Corsair Republic (1627)">1627</span>
+        <span class="t-node" data-stage="3" title="Pasha Fennich (1765)">1765</span>
+        <span class="t-node" data-stage="4" title="Maâmora Finale">Maâmora</span>
+      </div>
+    </div>
+
+    <!-- Left Objective Card -->
+    <div id="objective-card">
+      <div class="obj-label">CURRENT CHALLENGE</div>
+      <div id="obj-title">Awaken the Chrono Rift</div>
+      <div id="obj-desc">Walk to the glowing Andalusian seal on the Kasbah of the Udayas overlook and press [E].</div>
+      <div id="obj-progress"></div>
+      <div id="mode-indicator">Mode: <strong>On Foot (Parkour)</strong> · Press <kbd>B</kbd> near water for Xebec</div>
+    </div>
+
+    <!-- Bottom Center Interact Prompt -->
+    <div id="interact-prompt" class="hidden">
+      <kbd>E</kbd> <span id="interact-text">Inspect</span>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden"></div>
+
+    <!-- Bottom Left Quick Controls -->
+    <div id="quick-bar">
+      <button id="btn-vision" title="Chrono-Vision (V)">👁 Vision [V]</button>
+      <button id="btn-ship" title="Board / Leave Xebec (B)">⛵ Xebec [B]</button>
+      <button id="btn-codex" title="Historical Codex (C)">📜 Codex [C]</button>
+      <button id="btn-mute" title="Toggle Audio">🔊 Audio</button>
+    </div>
+
+    <!-- Bottom Right Mini-Map -->
+    <div id="minimap-wrap">
+      <canvas id="minimap" width="180" height="140"></canvas>
+      <div class="minimap-caption">Atlantic · Bou Regreg · Rabat / Salé · Maâmora</div>
+    </div>
+  </div>
+
+  <!-- Historical Codex Modal -->
+  <div id="codex-modal" class="hidden">
+    <div class="codex-card">
+      <div class="codex-header">
+        <h2>📜 Historical Codex of Salé &amp; Rabat</h2>
+        <button id="btn-close-codex">✕</button>
+      </div>
+      <div id="codex-list"></div>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div id="victory-modal" class="hidden">
+    <div class="victory-card">
+      <div class="crest-badge">✨ TIMELINE RESTORED — 2026 CE ✨</div>
+      <h2>Master of the Bou Regreg &amp; Maâmora!</h2>
+      <p>
+        You survived Salé's timeline—from the <strong>Marinid arsenal of Bab El Mrissa (1270)</strong>,
+        sailing the <strong>Raïs Fennich Xebec across La Barre (1627)</strong>,
+        following <strong>Pasha Tahar Fennich's aqueduct (1765)</strong>,
+        to awakening the <strong>Hidden Freshwater Springs of Maâmora</strong>.
+      </p>
+      <div class="victory-stats" id="victory-stats"></div>
+      <div class="victory-actions">
+        <button id="btn-freeroam" class="btn-primary">Free-Roam &amp; Time-Shift Freely</button>
+        <button id="btn-replay" class="btn-secondary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

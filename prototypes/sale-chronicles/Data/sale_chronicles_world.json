@@ -1,0 +1,177 @@
+{
+  "project": "Salé Chronicles",
+  "subtitle": "Echoes of the Bou Regreg & Maâmora",
+  "georeference_origin": {
+    "name": "Bou Regreg Mouth (Rabat-Salé)",
+    "latitude": 34.0335,
+    "longitude": -6.8355,
+    "height_meters": 0.0
+  },
+  "cesium": {
+    "google_photorealistic_3d_tiles_ion_asset_id": 2275207,
+    "cesium_world_terrain_ion_asset_id": 1,
+    "bing_maps_aerial_ion_asset_id": 2,
+    "note": "Configure either a Cesium ion token (with Google Photorealistic 3D Tiles asset 2275207) or a direct Google Maps Platform Map Tiles API key via Scripts/set_tiles_key.ps1."
+  },
+  "eras": [
+    {
+      "id": "era_0_present",
+      "index": 0,
+      "name": "Present Day — Rabat & Salé",
+      "year_label": "2026 CE",
+      "solar_time_hour": 14.5,
+      "atmosphere_mood": "Crisp Atlantic midday over modern Rabat-Salé Google 3D Tiles",
+      "beacon_color_rgb": [0.15, 0.85, 1.0],
+      "summary": "A modern visitor exploring the cliffs between the Kasbah of the Udayas and Salé accidentally awakens an ancient seal and gets pulled through Salé's timeline."
+    },
+    {
+      "id": "era_1_pre_corsair",
+      "index": 1,
+      "name": "Before the Corsairs — Marinid & Almohad Roots",
+      "year_label": "1196–1270 CE",
+      "solar_time_hour": 8.5,
+      "atmosphere_mood": "Warm morning mist rising from the Bou Regreg canal",
+      "beacon_color_rgb": [1.0, 0.72, 0.2],
+      "summary": "Long before the 17th-century rovers, Salé was an Almohad scholarly hub and a Marinid naval powerhouse centered on the monumental water-gate of Bab El Mrissa."
+    },
+    {
+      "id": "era_2_corsair",
+      "index": 2,
+      "name": "The Republic of Salé — Corsair Golden Age",
+      "year_label": "1627–1668 CE",
+      "solar_time_hour": 17.5,
+      "atmosphere_mood": "Sea of Thieves golden-hour turquoise swells and crimson sunset ramparts",
+      "beacon_color_rgb": [0.95, 0.25, 0.18],
+      "summary": "Andalusian Moriscos and local Salétin captains turn the Bou Regreg mouth into the autonomous Republic of Salé, darting across the shallow sandbar in fast lateen xebecs."
+    },
+    {
+      "id": "era_3_post_corsair_maamoura",
+      "index": 3,
+      "name": "After the Corsairs — Diplomacy & The Maâmora Springs",
+      "year_label": "1765 CE — Final Level",
+      "solar_time_hour": 16.2,
+      "atmosphere_mood": "Emerald-gold afternoon light filtering through Maâmora cork oaks",
+      "beacon_color_rgb": [0.2, 0.95, 0.45],
+      "summary": "In the era of Pasha Tahar Fennich and imperial diplomacy, Salé's lifeblood depends on the ancient stone aqueduct feeding freshwater springs from the Maâmora Forest. Restore the springs to reopen the rift home."
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm_kasbah_udayas",
+      "order": 1,
+      "name": "Kasbah of the Udayas — The Chrono Rift",
+      "era_id": "era_0_present",
+      "latitude": 34.0320,
+      "longitude": -6.8365,
+      "height_meters": 36.0,
+      "role": "Prologue Start & Corsair Citadel",
+      "challenge_title": "Awaken the Rift",
+      "challenge_objective": "Climb to the Kasbah cliff overlooking Salé and inspect the glowing Andalusian seal to trigger the time jump.",
+      "codex_entry": "Perched on the rocky spur above the Bou Regreg mouth, the Kasbah of the Udayas began as an Almohad ribat in the 12th century and later became the fortified seat of the Republic of Bou Regreg in 1627."
+    },
+    {
+      "id": "lm_bab_el_mrissa",
+      "order": 2,
+      "name": "Bab El Mrissa — Marinid Sea Gate",
+      "era_id": "era_1_pre_corsair",
+      "latitude": 34.0361,
+      "longitude": -6.8247,
+      "height_meters": 18.0,
+      "role": "Level 1 — Before the Corsairs",
+      "challenge_title": "Chart the Buried Canal",
+      "challenge_objective": "Trace the ancient silted-up harbor channel from the Bou Regreg into Bab El Mrissa and unlock the Marinid shipyard blueprints.",
+      "codex_entry": "Built around 1260–1270 by Marinid Sultan Abu Yusuf Yaqub, Bab El Mrissa was a towering fortified water-gate allowing warships to sail directly from the Bou Regreg into an enclosed arsenal inside Salé's ramparts."
+    },
+    {
+      "id": "lm_great_mosque_sale",
+      "order": 3,
+      "name": "Great Mosque of Salé (Al-Masjid Al-A'zam)",
+      "era_id": "era_1_pre_corsair",
+      "latitude": 34.0412,
+      "longitude": -6.8318,
+      "height_meters": 28.0,
+      "role": "Level 1 — Pre-Corsair Lore Node",
+      "challenge_title": "Echoes of the Medina",
+      "challenge_objective": "Traverse Salé's historic medina rooftops to recover the Almohad chronicle fragment near the Great Mosque.",
+      "codex_entry": "Enlarged by Almohad Caliph Yaqub al-Mansur in 1196, the Great Mosque of Salé anchored the city's intellectual and civic life centuries before the corsair republic."
+    },
+    {
+      "id": "lm_borj_adoumoue",
+      "order": 4,
+      "name": "Borj Adoumoue — Skala of Salé",
+      "era_id": "era_2_corsair",
+      "latitude": 34.0378,
+      "longitude": -6.8355,
+      "height_meters": 20.0,
+      "role": "Level 2 — Corsair Golden Age",
+      "challenge_title": "Bastion of the Rovers",
+      "challenge_objective": "Scale the coastal bastion watching the Atlantic, ignite the signal brazier, and spot the safe channel across the sandbar.",
+      "codex_entry": "Guard tower of Salé's Atlantic wall, Borj Adoumoue ('Tower of Tears') protected the city's seaward flank and coordinated coastal watch over incoming vessels approaching the Bou Regreg."
+    },
+    {
+      "id": "lm_bou_regreg_sandbar",
+      "order": 5,
+      "name": "The Bou Regreg Sandbar (La Barre)",
+      "era_id": "era_2_corsair",
+      "latitude": 34.0348,
+      "longitude": -6.8405,
+      "height_meters": 6.0,
+      "role": "Level 2 — Corsair Navigation Challenge",
+      "challenge_title": "Cross La Barre",
+      "challenge_objective": "Follow the shallow-draft corsair buoy line across the estuary mouth where deep-hulled European galleons could not follow.",
+      "codex_entry": "The shifting sandbar at the mouth of the Bou Regreg was Salé's greatest natural defense: shallow-draft corsair xebecs slipped across at speed while heavier warships risked running aground."
+    },
+    {
+      "id": "lm_hassan_tower",
+      "order": 6,
+      "name": "Hassan Tower — The Sea Compass",
+      "era_id": "era_2_corsair",
+      "latitude": 34.0241,
+      "longitude": -6.8228,
+      "height_meters": 48.0,
+      "role": "Level 2 — High-Point Synchronization",
+      "challenge_title": "Synchronize the Skyline",
+      "challenge_objective": "Reach the vantage near Hassan Tower to align the maritime sightline used by Bou Regreg captains returning from the Atlantic.",
+      "codex_entry": "Begun in 1195 under Yaqub al-Mansur, the unfinished red-sandstone minaret of Hassan Tower stood high above the Bou Regreg valley, serving sailors for centuries as an unmistakable coastal landmark."
+    },
+    {
+      "id": "lm_sale_fennich_quarter",
+      "order": 7,
+      "name": "Historic Salé Medina — Legacy of Pasha Fennich",
+      "era_id": "era_3_post_corsair_maamoura",
+      "latitude": 34.0385,
+      "longitude": -6.8295,
+      "height_meters": 22.0,
+      "role": "Level 3 — After the Corsairs",
+      "challenge_title": "The Diplomat's Seal",
+      "challenge_objective": "Uncover the post-corsair maritime charter in the heart of Salé and locate the eastern aqueduct trail toward Maâmora.",
+      "codex_entry": "In the 18th century, prominent Salé Morisco families such as the Fennich lineage (including Pasha and ambassador Tahar Fennich) guided Salé from its corsair heyday into an era of imperial diplomacy, port governance, and civic rebuilding."
+    },
+    {
+      "id": "lm_sale_aqueduct",
+      "order": 8,
+      "name": "Ancient Aqueduct of Salé (Aïn Barka Trail)",
+      "era_id": "era_3_post_corsair_maamoura",
+      "latitude": 34.0415,
+      "longitude": -6.8120,
+      "height_meters": 28.0,
+      "role": "Level 3 -> Final Level Bridge",
+      "challenge_title": "Follow the Stone Water-Line",
+      "challenge_objective": "Trace the historic masonry aqueduct arches eastward out of Salé toward the edge of the Maâmora forest.",
+      "codex_entry": "Historic stone aqueducts carried fresh water from inland springs toward Salé's fountains, mosques, and gardens—linking the coastal medina directly to the water table of the Maâmora plateau."
+    },
+    {
+      "id": "lm_maamoura_springs",
+      "order": 9,
+      "name": "Maâmora Forest — The Hidden Water Sources",
+      "era_id": "era_3_post_corsair_maamoura",
+      "latitude": 34.0490,
+      "longitude": -6.7580,
+      "height_meters": 70.0,
+      "role": "FINAL LEVEL — Treasure & Return Portal",
+      "challenge_title": "The Hidden Springs of Maâmora",
+      "challenge_objective": "Navigate the cork-oak groves of Maâmora, uncover the hidden freshwater source & ancient relic, and restore the water-line to reopen the portal back to 2026.",
+      "codex_entry": "Stretching east of Salé, the vast Maâmora cork-oak forest was historically vital both for shipbuilding timber and for the freshwater aquifers and springs that sustained Salé through every era—before, during, and after the corsairs."
+    }
+  ]
+}
